@@ -147,7 +147,7 @@ var uid = 0,
 				reportPage: 'Wikipédia:Pedidos/Revisão de nomes de usuário',
 				vandalismPage: 'Wikipédia:Pedidos/Notificações de vandalismo',
 				confirm: true,        // confirmar aviso repetido em 24 h ou discussão editada há < 1 min
-				experienced: 500      // indicar conta experiente com mais de N edições (0 = não indicar)
+				experienced: 5000     // indicar conta experiente com mais de N edições (0 = não indicar)
 			}
 		}
 	};
@@ -2569,7 +2569,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 ronda.news = [
 	'Avisar: usuário bloqueado aparece no topo, com o prazo, e enviar um aviso pede confirmação',
 	'Avisar: conta com muitas edições ganha a indicação de experiente (limite em Preferências › Avisos)',
-	'Filas › Páginas novas pequenas: vale o tamanho atual; as ampliadas depois de criadas ficam de fora'
+	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */

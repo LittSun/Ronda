@@ -5,8 +5,8 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
 
 ## 0.10.1 — 28/11/2026
 - **Avisar com usuário bloqueado**: o diálogo mostra no topo o bloqueio ativo (total ou parcial, até quando ou sem prazo, quem bloqueou e o motivo; para IPs, também o bloqueio de um intervalo que inclui o IP). Ao enviar, o Ronda pede confirmação, com o prazo do bloqueio: **Enviar mesmo assim** ou **Cancelar**. As notificações de bloqueio e o Vandalismo repetido não pedem essa confirmação (campo `blocked` do catálogo).
-- **Avisar com conta experiente**: com mais de 500 edições, uma nota diz que um aviso padronizado provavelmente não surtirá efeito. O limite fica em *Preferências › Avisos* (0 desliga).
-- **Filas › Páginas novas pequenas**: vale o tamanho atual da página, não o da criação. Ficam de fora as criadas pequenas e depois ampliadas até o limite ou além, as que viraram redirecionamento e as eliminadas; quando o tamanho mudou, a linha mostra o de agora.
+- **Avisar com conta experiente**: com mais de 5000 edições, uma nota diz que um aviso padronizado provavelmente não surtirá efeito. O limite fica em *Preferências › Avisos* (0 desliga).
+- **Páginas novas pequenas** (a fila que já existia em Filas): ao carregar, confere o tamanho atual de cada página e deixa de mostrar as que já foram ampliadas até o limite ou além depois de criadas (por exemplo, criadas vazias por engano e depois preenchidas), assim como as que viraram redirecionamento ou foram eliminadas. Quando o tamanho mudou, a linha mostra o de agora.
 
 ## 0.10.0 — 28/11/2026
 - **Filtro de abusos com descrição**: a fila Filtro de abusos mostra cada filtro como "número: descrição", não só o número.

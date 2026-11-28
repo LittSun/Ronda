@@ -72,7 +72,7 @@ Substitui os avisos do DiffTools e o menu "Aviso" do FastButtons, com um catálo
 - **Nome impróprio**: aviso, com observação opcional (parâmetro 1 da predefinição, como no FastButtons), e, opcionalmente, pedido em WP:Pedidos/Revisão de nomes de usuário (marcado por padrão no caso ofensivo/difamatório).
 - **Situação do usuário** (`loadStanding`, uma consulta junto da discussão): para contas, `list=users` com `editcount|blockinfo`; para IPs, `list=blocks` com `bkip` (inclui bloqueios de intervalo). Se falhar, o diálogo abre sem ela.
   - **Bloqueado**: o topo do diálogo mostra o bloqueio ativo (`ronda.warnings.blockOf`: o total antes do parcial e, entre eles, o que termina por último), com o prazo, quem bloqueou, o motivo sem a marcação de ligações e, para IPs, o intervalo. Ao enviar, a confirmação mostra o prazo (`blockText`) e pede **Enviar mesmo assim**; ela não depende de `warnings.confirm` e não aparece quando só há avisos com `blocked: true` (notificações de bloqueio e Vandalismo repetido).
-  - **Conta experiente**: com mais de `warnings.experienced` edições (padrão 500; 0 desliga), uma nota diz que um aviso padronizado provavelmente não surtirá efeito (`ronda.warnings.experienced`).
+  - **Conta experiente**: com mais de `warnings.experienced` edições (padrão 5000; 0 desliga), uma nota diz que um aviso padronizado provavelmente não surtirá efeito (`ronda.warnings.experienced`).
 
 ### Manutenção (múltipla escolha)
 - Lista todas as marcações do catálogo, agrupadas por tema (fontes e referências, formatação e estilo, categorias, conteúdo, perspectiva global, estado da página), um quadro por grupo. As que já estão na página aparecem marcadas no topo, e desmarcar remove.
@@ -335,7 +335,7 @@ window.rondaConfig = {
 		reportPage: 'Wikipédia:Pedidos/Revisão de nomes de usuário',
 		vandalismPage: 'Wikipédia:Pedidos/Notificações de vandalismo',
 		confirm: true,                  // confirmar aviso repetido (24 h) ou discussão editada há < 1 min
-		experienced: 500                // indicar conta experiente com mais de N edições (0 = não indicar)
+		experienced: 5000               // indicar conta experiente com mais de N edições (0 = não indicar)
 	}
 };
 ```

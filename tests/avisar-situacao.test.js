@@ -168,7 +168,7 @@ test( 'Avisar: conta experiente ganha a indicação, com o limite das preferênc
 	const a = ambiente( { editcount: 12345 } );
 	const $dlg = await abrir( a );
 
-	assert.match( $dlg.find( '.ronda-warn-experienced' ).text(), /^Fulano tem 12\.345 edições \(mais de 500\), uma conta experiente/ );
+	assert.match( $dlg.find( '.ronda-warn-experienced' ).text(), /^Fulano tem 12\.345 edições \(mais de 5\.000\), uma conta experiente/ );
 
 	const b = ambiente( { editcount: 12345 }, { rondaConfig: { warnings: { experienced: 20000 } } } );
 
@@ -201,7 +201,7 @@ test( 'Preferências: o limite de conta experiente fica em Avisos e é salvo', a
 	const $n = a.$( '.ronda-dialog .ronda-row' ).filter( ( i, el ) => a.$( el ).children( 'label' ).text().startsWith( 'Indicar conta experiente' ) ).find( 'input' );
 
 	assert.strictEqual( $n.closest( 'fieldset' ).children( 'legend' ).text(), 'Avisos' );
-	assert.strictEqual( $n.val(), '500' );
+	assert.strictEqual( $n.val(), '5000' );
 	$n.val( '0' );
 	a.$( '.ronda-dialog .ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.ate( () => a.escritas( 'options' ).length > 0 );
