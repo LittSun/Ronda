@@ -231,6 +231,77 @@ function suggest( prev ) {
 	return { level: prev.level + 1, block: false };
 }
 
+/** Prazo de um bloqueio em milissegundos (sem prazo = Infinity) */
+function expiryTime( expiry ) {
+	return !expiry || /^(infinit|indefinit|never)/i.test( expiry ) ? Infinity : Date.parse( expiry );
+}
+
+/**
+ * Bloqueio ativo do usuário, a partir da consulta do Avisar: list=users (blockinfo)
+ * para contas; list=blocks (bkip, que inclui os bloqueios de intervalo) para IPs.
+ * Com vários bloqueios, vale o total antes do parcial e, entre eles, o que termina por último.
+ * @return {Object|null} { expiry, infinite, by, reason, partial, range }
+ */
+function blockOf( q, user ) {
+	var u = ( ( q && q.users ) || [] )[ 0 ],
+		list = ( ( q && q.blocks ) || [] ).map( function ( b ) {
+			return { expiry: b.expiry, by: b.by, reason: b.reason || '', user: b.user,
+				partial: !!b.partial || !$.isEmptyObject( b.restrictions || {} ) };
+		} ),
+		b;
+
+	if ( u && u.blockid ) {
+		list.push( { expiry: u.blockexpiry, by: u.blockedby, reason: u.blockreason || '', partial: !!u.blockpartial } );
+	}
+	b = list.sort( function ( x, y ) {
+		var tx = expiryTime( x.expiry ),
+			ty = expiryTime( y.expiry );
+
+		return ( Number( x.partial ) - Number( y.partial ) ) || ( tx === ty ? 0 : tx < ty ? 1 : -1 );
+	} )[ 0 ];
+	if ( !b ) {
+		return null;
+	}
+	return {
+		expiry: b.expiry,
+		infinite: expiryTime( b.expiry ) === Infinity,
+		by: b.by || '',
+		reason: b.reason,
+		partial: b.partial,
+		// Bloqueio de um intervalo que inclui o IP (ex.: 192.0.2.0/24)
+		range: b.user && b.user !== user && /\//.test( b.user ) ? b.user : null
+	};
+}
+
+/** "Fulano tem um bloqueio total até 30/11/2026, 15:00." (ou "… sem prazo (indefinido).") */
+function blockText( block, user ) {
+	var kind = ronda.msg( block.partial ? 'patrulha-aviso-bloqueio-parcial' : 'patrulha-aviso-bloqueio-total' );
+
+	return block.infinite
+		? ronda.msg( 'patrulha-bloqueado-indefinido', user, kind )
+		: ronda.msg( 'patrulha-bloqueado-ate', user, new Date( block.expiry ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ), kind );
+}
+
+/** Motivo do bloqueio sem a marcação de ligações: [[alvo|texto]] → texto, [[alvo]] → alvo */
+function plainReason( text ) {
+	return String( text || '' )
+		.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
+		.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+}
+
+/** Algum dos avisos escolhidos pede confirmação por o usuário estar bloqueado? (as notificações de bloqueio, não) */
+function blockedConfirm( chosen, block ) {
+	return !!block && chosen.some( function ( c ) {
+		return !c.item.blocked;
+	} );
+}
+
+/** Usuário experiente: mais de `limit` edições (warnings.experienced; 0 desliga) */
+function experienced( edits, limit ) {
+	limit = Number( limit ) || 0;
+	return limit > 0 && typeof edits === 'number' && edits > limit;
+}
+
 /**
  * Plano de reversão.
  * @param {Array} revs Revisões da mais nova para a mais antiga (rvendid = oldId)
@@ -285,7 +356,11 @@ ronda.warnings = {
 	summaryFor: summaryFor,
 	previous: previous,
 	suggest: suggest,
-	confirmations: confirmations
+	confirmations: confirmations,
+	blockOf: blockOf,
+	blockText: blockText,
+	blockedConfirm: blockedConfirm,
+	experienced: experienced
 };
 
 ronda.revert = {
@@ -348,6 +423,30 @@ function loadTalk( user ) {
 	} );
 }
 
+/**
+ * Situação do usuário para o Avisar: bloqueio ativo e, para contas, o número de edições.
+ * Nunca rejeita: se a consulta falhar, o diálogo abre sem essas informações.
+ * @return {Promise} { block: blockOf() ou null, edits: número ou null }
+ */
+function loadStanding( user ) {
+	var isIP = mw.util.isIPAddress( user, true ),
+		params = isIP
+			? { action: 'query', list: 'blocks', bkip: user, bkprop: 'user|by|expiry|reason|flags', bklimit: 10 }
+			: { action: 'query', list: 'users', ususers: user, usprop: 'editcount|blockinfo' };
+
+	return ronda.api.get( params ).then( function ( data ) {
+		var q = ( data && data.query ) || {},
+			u = ( q.users || [] )[ 0 ];
+
+		return {
+			block: blockOf( q, user ),
+			edits: u && !u.missing && !u.invalid && typeof u.editcount === 'number' ? u.editcount : null
+		};
+	}, function () {
+		return $.Deferred().resolve( { block: null, edits: null } ).promise();
+	} );
+}
+
 function loadRevertPlan( ctx ) {
 	return ronda.api.get( {
 		action: 'query',
@@ -387,12 +486,6 @@ function userLinks( user ) {
 	);
 }
 
-/**
- * @param {Object} ctx
- * @param {string} mode 'revert' | 'warn'
- * @param {Object} talk Resultado de loadTalk()
- * @param {Object|null} plan Resultado de loadRevertPlan()
- */
 /** "a", "a e b", "a, b e c" */
 function listText( values ) {
 	return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
@@ -426,7 +519,14 @@ function checksField( f, $params ) {
 	};
 }
 
-function showForm( ctx, mode, talk, plan ) {
+/**
+ * @param {Object} ctx
+ * @param {string} mode 'revert' | 'warn'
+ * @param {Object} talk Resultado de loadTalk()
+ * @param {Object|null} plan Resultado de loadRevertPlan()
+ * @param {Object} [standing] Resultado de loadStanding(): { block, edits }
+ */
+function showForm( ctx, mode, talk, plan, standing ) {
 	var $dlg, $revertBox, $warnBox, cbForce, cbRollback, cbPatrol, $comment, rcid, $revertNow,
 		revertedEarly = false,
 		user = ctx.targetUser,
@@ -452,6 +552,26 @@ function showForm( ctx, mode, talk, plan ) {
 		userLinks( user ),
 		document.createTextNode( talk.exists ? '' : ronda.msg( 'patrulha-discussao-ainda-nao-criada' ) )
 	) ) );
+
+	standing = standing || {};
+
+	// Bloqueio ativo: até quando, por quem e o motivo (ao enviar, o Ronda pede confirmação)
+	if ( standing.block ) {
+		// Texto vindo da wiki (motivo, autor) sempre como nó de texto, nunca como HTML
+		$content.append( ronda.ui.message( 'error', $( '<span class="ronda-warn-blocked"></span>' ).append(
+			$( '<b></b>' ).text( blockText( standing.block, user ) ),
+			document.createTextNode( ( standing.block.range ? ' ' + ronda.msg( 'patrulha-bloqueio-intervalo', standing.block.range ) : '' )
+				+ ( standing.block.by ? ' ' + ronda.msg( 'patrulha-bloqueio-por', standing.block.by ) : '' )
+				+ ( standing.block.reason ? ' ' + ronda.msg( 'patrulha-bloqueio-motivo', plainReason( standing.block.reason ) ) : '' ) )
+		) ) );
+	}
+
+	// Usuário experiente: um aviso padronizado provavelmente não surtirá efeito
+	if ( experienced( standing.edits, cfg().experienced ) ) {
+		$content.append( ronda.ui.message( 'highlight', $( '<span class="ronda-warn-experienced"></span>' ).text(
+			ronda.msg( 'patrulha-usuario-experiente', user, standing.edits.toLocaleString( 'pt-BR' ), Number( cfg().experienced ).toLocaleString( 'pt-BR' ) )
+		) ) );
+	}
 
 	/* ---------------- Reversão ---------------- */
 
@@ -773,10 +893,17 @@ function showForm( ctx, mode, talk, plan ) {
 		}, ronda.fail );
 	}
 
-	/** Pede confirmação (aviso repetido em 24 h, discussão editada há menos de 1 min) */
+	/**
+	 * Pede confirmação: usuário bloqueado (sempre, exceto se só houver notificações de bloqueio);
+	 * aviso repetido em 24 h e discussão editada há menos de 1 min (warnings.confirm)
+	 */
 	function confirmThen( chosen, go ) {
 		var issues = chosen.length && cfg().confirm !== false ? confirmations( chosen, talk, Date.now() ) : [],
 			$c;
+
+		if ( blockedConfirm( chosen, standing.block ) ) {
+			issues.unshift( blockText( standing.block, user ) );
+		}
 
 		if ( !issues.length ) {
 			go();
@@ -1126,9 +1253,10 @@ function open( ctx, mode ) {
 
 	$.when(
 		loadTalk( ctx.targetUser ),
-		mode === 'revert' ? loadRevertPlan( ctx ) : null
-	).then( function ( talk, plan ) {
-		showForm( ctx, mode, talk, plan );
+		mode === 'revert' ? loadRevertPlan( ctx ) : null,
+		loadStanding( ctx.targetUser )
+	).then( function ( talk, plan, standing ) {
+		showForm( ctx, mode, talk, plan, standing );
 	}, ronda.fail );
 }
 
@@ -2366,7 +2494,11 @@ var MAX = 10,
 			return { list: 'recentchanges', rctype: 'new', rcnamespace: 0, rcshow: ronda.can( 'patrol' ) ? '!redirect|!patrolled' : '!redirect',
 				rcprop: 'user|comment|title|sizes|ids', rclimit: 500 };
 		}, pick: function ( list ) {
-			return smallNewPages( list, smallPageBytes() );
+			// O tamanho que vale é o atual: criadas pequenas e depois ampliadas ficam de fora
+			return loadSmallPages( list, smallPageBytes() );
+		}, note: function ( item ) {
+			return typeof item.curlen === 'number' && item.curlen !== item.newlen
+				? ronda.msg( 'patrulha-fila-pequenas-nota', item.curlen ) : null;
 		}, key: 'recentchanges', link: 'rcid', empty: ronda.msg( 'patrulha-fila-pequenas-vazia', smallPageBytes() ) },
 		// Páginas novas de contas novas: idade e edições da conta (newAccounts) ficam nas preferências
 		{ id: 'PNC', label: ronda.msg( 'patrulha-fila-contas' ), title: ronda.msg( 'patrulha-fila-contas-dica', newAccountLimits().days, newAccountLimits().edits ), params: function () {
@@ -2551,14 +2683,79 @@ function newAccountPages( list, info, limits, now ) {
 
 ronda.lists.newAccountPages = newAccountPages;
 
-/** Páginas novas pequenas: criações com menos de `bytes` bytes, das mais recentes para as mais antigas */
-function smallNewPages( list, bytes ) {
+/**
+ * Páginas novas pequenas: criações com menos de `bytes` bytes, das mais recentes para as mais antigas.
+ * Com `current` (prop=info por título), vale também o estado atual: ficam de fora as que hoje têm
+ * `bytes` ou mais (criadas vazias por engano e depois ampliadas), as que viraram redirecionamento
+ * e as eliminadas. Cada item que fica ganha `curlen`, o tamanho atual.
+ * @param {Object[]} list páginas novas (recentchanges)
+ * @param {number} bytes tamanho máximo (exclusivo)
+ * @param {Object} [current] { título: { length, redirect, missing } }; título ausente = estado desconhecido
+ */
+function smallNewPages( list, bytes, current ) {
+	var seen = {};
+
 	return list.filter( function ( item ) {
-		return ( item.newlen || 0 ) < bytes;
+		var now = current && current[ item.title ];
+
+		if ( seen[ item.title ] || ( item.newlen || 0 ) >= bytes ) {
+			return false;
+		}
+		seen[ item.title ] = true;
+		if ( now ) {
+			if ( now.missing || now.redirect || ( now.length || 0 ) >= bytes ) {
+				return false;
+			}
+			item.curlen = now.length;
+		}
+		return true;
 	} ).slice( 0, MAX );
 }
 
 ronda.lists.smallNewPages = smallNewPages;
+
+/**
+ * Páginas novas pequenas pelo tamanho atual: consulta o prop=info das criadas pequenas,
+ * de 50 em 50 e na ordem da lista, até ter MAX páginas que continuam pequenas (no máximo 200 títulos).
+ * Só entram as páginas já consultadas.
+ */
+function loadSmallPages( list, bytes ) {
+	var titles = [],
+		checked = {},
+		current = {};
+
+	list.forEach( function ( item ) {
+		if ( ( item.newlen || 0 ) < bytes && titles.indexOf( item.title ) === -1 ) {
+			titles.push( item.title );
+		}
+	} );
+
+	function found() {
+		return smallNewPages( list.filter( function ( item ) {
+			return checked[ item.title ];
+		} ), bytes, current );
+	}
+
+	function next( start ) {
+		var chunk = titles.slice( start, start + 50 ),
+			result = found();
+
+		if ( !chunk.length || start >= 200 || result.length >= MAX ) {
+			return $.Deferred().resolve( result ).promise();
+		}
+		return ronda.api.get( { action: 'query', titles: chunk.join( '|' ), prop: 'info' } ).then( function ( data ) {
+			chunk.forEach( function ( t ) {
+				checked[ t ] = true;
+			} );
+			( ( data && data.query && data.query.pages ) || [] ).forEach( function ( p ) {
+				current[ p.title ] = { length: p.length, redirect: !!p.redirect, missing: !!p.missing };
+			} );
+			return next( start + 50 );
+		} );
+	}
+
+	return next( 0 );
+}
 
 /**
  * Filtro de abusos: só as ocorrências cuja edição foi gravada (com revid); as

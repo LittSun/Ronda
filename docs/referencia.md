@@ -70,6 +70,9 @@ Substitui os avisos do DiffTools e o menu "Aviso" do FastButtons, com um catálo
 - Avisos só para IPs ou só para contas aparecem conforme o caso.
 - **Favoritos**: a estrela ao lado de cada aviso o põe no grupo **Favoritos**, no topo da lista, no Avisar e no Reverter. A lista fica salva na conta (opção `userjs-ronda-favoritos`, separada das preferências) e vale em qualquer navegador.
 - **Nome impróprio**: aviso, com observação opcional (parâmetro 1 da predefinição, como no FastButtons), e, opcionalmente, pedido em WP:Pedidos/Revisão de nomes de usuário (marcado por padrão no caso ofensivo/difamatório).
+- **Situação do usuário** (`loadStanding`, uma consulta junto da discussão): para contas, `list=users` com `editcount|blockinfo`; para IPs, `list=blocks` com `bkip` (inclui bloqueios de intervalo). Se falhar, o diálogo abre sem ela.
+  - **Bloqueado**: o topo do diálogo mostra o bloqueio ativo (`ronda.warnings.blockOf`: o total antes do parcial e, entre eles, o que termina por último), com o prazo, quem bloqueou, o motivo sem a marcação de ligações e, para IPs, o intervalo. Ao enviar, a confirmação mostra o prazo (`blockText`) e pede **Enviar mesmo assim**; ela não depende de `warnings.confirm` e não aparece quando só há avisos com `blocked: true` (notificações de bloqueio e Vandalismo repetido).
+  - **Conta experiente**: com mais de `warnings.experienced` edições (padrão 500; 0 desliga), uma nota diz que um aviso padronizado provavelmente não surtirá efeito (`ronda.warnings.experienced`).
 
 ### Manutenção (múltipla escolha)
 - Lista todas as marcações do catálogo, agrupadas por tema (fontes e referências, formatação e estilo, categorias, conteúdo, perspectiva global, estado da página), um quadro por grupo. As que já estão na página aparecem marcadas no topo, e desmarcar remove.
@@ -214,7 +217,7 @@ Portado do "Listar" do FastButtons. Mostra até 10 páginas de cada lista, uma p
 - **Edições a revisar**: uma consulta a `list=recentchanges` com `rcshow=!patrolled|oresreview` e `rcprop=oresscores` (extensão ORES da wiki, mesmo limite dos filtros de Mudanças recentes); as de provável má-fé (*goodfaith* < 50%) vêm primeiro e, em cada grupo, da mais danosa para a menos;
 - **Grandes remoções**: até 500 mudanças recentes no domínio principal (sem robôs; com o direito `patrol`, só as não autopatrulhadas), filtradas no navegador (`ronda.lists.bigRemovals`): as que tiraram pelo menos `removals.bytes` bytes (padrão 2000), sem reversões (`mw-rollback`, `mw-undo`, `mw-manual-revert`) e sem as já desfeitas (`mw-reverted`). Cada linha mostra a porcentagem da página que saiu.
 - **Filtro de abusos** (direito `abusefilter-log`): até 200 ocorrências de `list=abuselog` (com `aflfilter` quando `abuseLog.filters` tem números), das quais ficam só as que têm `revid`, ou seja, edições gravadas (`ronda.lists.savedAbuseHits`): as impedidas e as que só avisaram, sem salvar, ficam de fora. Uma linha por edição, com cada filtro ligado à ocorrência (Especial:Registro de abusos/N).
-- **Páginas novas pequenas**: até 500 páginas novas no domínio principal, sem redirecionamentos (com o direito `patrol`, só as não patrulhadas), das quais ficam as com menos de `smallPages.bytes` bytes (padrão 1000; `ronda.lists.smallNewPages`). Abrem com o link de patrulha.
+- **Páginas novas pequenas**: até 500 páginas novas no domínio principal, sem redirecionamentos (com o direito `patrol`, só as não patrulhadas). Das criadas com menos de `smallPages.bytes` bytes (padrão 1000), uma consulta `prop=info` (de 50 em 50 títulos, até juntar 10 ou chegar a 200) traz o estado atual, e ficam só as que **continuam** com menos de `smallPages.bytes` bytes: as ampliadas depois de criadas, as que viraram redirecionamento e as eliminadas saem (`ronda.lists.smallNewPages( lista, bytes, atual )`). Quando o tamanho mudou, a linha mostra o de agora. Abrem com o link de patrulha.
 - **Páginas novas de contas novas**: até 100 páginas novas no domínio principal, sem redirecionamentos (com o direito `patrol`, só as não patrulhadas), e uma consulta `list=users` (`registration|editcount`) para até 50 autores. Ficam as de contas registradas há até `newAccounts.days` dias e com até `newAccounts.edits` edições (padrão 30 e 100) e as de IPs; contas sem data de registro (muito antigas) ficam de fora (`ronda.lists.newAccountPages`). Cada linha mostra a idade da conta e as edições.
 - **Páginas novas sem `<ref>`**: até 50 páginas novas no domínio principal, sem redirecionamentos (com o direito `patrol`, só as não patrulhadas), e uma consulta com o texto atual de todas (`prop=revisions`, `rvprop=content`). Ficam as que não têm nenhuma tag `<ref>` fora de comentários (`ronda.lists.hasRefTag` e `withoutRefs`), sem as eliminadas, as que viraram redirecionamento e as marcadas para eliminação.
 - **Eliminação rápida**: páginas em Categoria:!Páginas para eliminação rápida.
@@ -331,7 +334,8 @@ window.rondaConfig = {
 		marker: true,                   // marca oculta depois de cada aviso
 		reportPage: 'Wikipédia:Pedidos/Revisão de nomes de usuário',
 		vandalismPage: 'Wikipédia:Pedidos/Notificações de vandalismo',
-		confirm: true                   // confirmar aviso repetido (24 h) ou discussão editada há < 1 min
+		confirm: true,                  // confirmar aviso repetido (24 h) ou discussão editada há < 1 min
+		experienced: 500                // indicar conta experiente com mais de N edições (0 = não indicar)
 	}
 };
 ```
@@ -375,6 +379,7 @@ Cada item de `ronda.catalog.warnings` aceita:
 | `ip` | `true` só para IPs, `false` só para contas |
 | `welcome` / `subst` / `sign` | `false` desliga as boas-vindas junto, o `subst:` ou a assinatura |
 | `report` | `'default'` ou `'optional'`: oferece o pedido de revisão de nome de usuário |
+| `blocked` | `true` para avisos feitos para quem já está bloqueado (notificações de bloqueio): não pedem a confirmação de usuário bloqueado |
 
 As predefinições de boas-vindas usadas com "Incluir boas-vindas" ficam em `ronda.catalog.welcome`.
 

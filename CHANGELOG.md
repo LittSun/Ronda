@@ -3,6 +3,11 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.10.1 — 28/11/2026
+- **Avisar com usuário bloqueado**: o diálogo mostra no topo o bloqueio ativo (total ou parcial, até quando ou sem prazo, quem bloqueou e o motivo; para IPs, também o bloqueio de um intervalo que inclui o IP). Ao enviar, o Ronda pede confirmação, com o prazo do bloqueio: **Enviar mesmo assim** ou **Cancelar**. As notificações de bloqueio e o Vandalismo repetido não pedem essa confirmação (campo `blocked` do catálogo).
+- **Avisar com conta experiente**: com mais de 500 edições, uma nota diz que um aviso padronizado provavelmente não surtirá efeito. O limite fica em *Preferências › Avisos* (0 desliga).
+- **Filas › Páginas novas pequenas**: vale o tamanho atual da página, não o da criação. Ficam de fora as criadas pequenas e depois ampliadas até o limite ou além, as que viraram redirecionamento e as eliminadas; quando o tamanho mudou, a linha mostra o de agora.
+
 ## 0.10.0 — 28/11/2026
 - **Filtro de abusos com descrição**: a fila Filtro de abusos mostra cada filtro como "número: descrição", não só o número.
 - **Escolher filtros pela descrição**: em *Preferências › Filas*, um botão abre a lista de todos os filtros (`list=abusefilters`), com número, descrição e marcas (privado, protegido, suprimido, desativado), busca e duas colunas: **Fila** (os mostrados na fila) e **Alerta**. No topo, o que a conta vê no registro, pelos direitos: filtros públicos, privados, protegidos, suprimidos, registros ocultos e detalhes privados (IP). Filtros cujo registro a conta não vê (a API esconde o número de ocorrências deles) ficam esmaecidos e desabilitados, com o motivo na dica.
