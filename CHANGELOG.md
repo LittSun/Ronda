@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.12.0 — 29/11/2026
+- **Detectar VDA na própria página**: no Informações e no Propor eliminação, a linha Detectar VDA consulta a API do detector de cópia (`copyvios.toolforge.org/api.json`) e mostra a maior semelhança encontrada ("82% — cópia suspeita", a partir de 75%; "cópia possível", a partir de 40%), a fonte e quantas fontes foram comparadas. **verificar** usa só os links externos do artigo, sem gastar a cota de buscas da ferramenta; **buscar na web** também usa o buscador (cerca de mil buscas por dia, para todas as wikis); **relatório completo** abre o detector, como antes. Nada é consultado sem clique, uma verificação por vez, e o resultado fica guardado na sessão. No Informações, cópia suspeita ou possível ganha o atalho **propor eliminação**.
+
 ## 0.11.0 — 29/11/2026
 - **Filas › Alertas**: fila própria para os filtros com alerta (só aparece quando há algum), com as ocorrências recentes, inclusive as impedidas, cada uma com o filtro (número e descrição, ligado ao registro), o resultado e a hora. Mostra **!** enquanto houver ocorrência nova; abrir a fila tira esse selo e o do botão Filas (antes, bastava abrir as Filas). O **ver na fila** das notificações abre direto essa fila.
 - **Monitorar este filtro**: na página de um filtro (*Especial:Filtro de abusos/número*), um botão liga o alerta daquele filtro, sem passar pelas preferências e sem recarregar; com o alerta ligado, vira **Deixar de monitorar**.

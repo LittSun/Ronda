@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.11.0',
+		version: '0.12.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2571,11 +2571,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 ronda.news = [
-	'Avisar: usuário bloqueado aparece no topo, com o prazo, e enviar um aviso pede confirmação',
-	'Avisar: conta com muitas edições ganha a indicação de experiente (limite em Preferências › Avisos)',
-	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas',
-	'Filas › Alertas: as ocorrências dos filtros com alerta, com "!" quando há novidade',
-	'Monitorar este filtro: botão na página de cada filtro de abusos, que liga ou desliga o alerta'
+	'Detectar VDA: verificar cópia sem sair da página, com a porcentagem de semelhança e a fonte, no Informações e no Propor eliminação'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
