@@ -116,6 +116,8 @@ test( 'Verificar cópia: só com clique; primeiro só os links (sem a cota), a b
 	assert.strictEqual( pedidos[ 1 ].use_engine, 1 );
 	assert.match( $w.text(), /82% — cópia suspeita — exemplo\.com\/texto/ );
 	assert.match( $w.text(), /com busca na web: 1 fonte\(s\), resultado guardado pela ferramenta/ );
+	assert.match( $w.text(), /via Earwig's Copyvio Detector, de The Earwig/ );
+	assert.strictEqual( $w.find( '.ronda-vda-via a' ).attr( 'href' ), 'https://copyvios.toolforge.org/' );
 
 	// De novo na mesma sessão: vem da sessão, sem outro pedido
 	a.ronda.copyvio.check( 'Teste', true );

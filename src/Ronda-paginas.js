@@ -2292,6 +2292,7 @@ ronda.copyvioUrl = function ( title ) {
  *   guardado na sessão por título; a própria ferramenta também guarda resultados.
  */
 var VDA_API = 'https://copyvios.toolforge.org/api.json',
+	VDA_SITE = 'https://copyvios.toolforge.org/',
 	vdaQueue = $.Deferred().resolve().promise(),
 	vdaMemo = {};
 
@@ -2369,7 +2370,8 @@ function vdaWidget( ctx, onSuspect ) {
 					.text( ronda.msg( 'paginas-vda-resultado', v.pct, ( v.level === 'suspected' ? ronda.msg( 'paginas-vda-suspeito' ) : v.level === 'possible' ? ronda.msg( 'paginas-vda-possivel' ) : ronda.msg( 'paginas-vda-nenhum' ) ) ) ),
 				v.url ? [ document.createTextNode( ' — ' ), $( '<a target="_blank" rel="noopener nofollow"></a>' ).attr( 'href', v.url ).text( v.url.replace( /^https?:\/\/(www\.)?/, '' ).slice( 0, 60 ) ) ] : null,
 				$( '<span class="ronda-feed-muted"></span>' ).text( ' (' + ronda.msg( engine ? 'paginas-vda-com-web' : 'paginas-vda-so-links', v.sources ) +
-					( v.cached ? ronda.msg( 'paginas-vda-cache' ) : '' ) + ')' )
+					( v.cached ? ronda.msg( 'paginas-vda-cache' ) : '' ) + ')' ),
+				vdaCredit()
 			);
 			if ( engine ) {
 				$web.remove();
@@ -2394,6 +2396,12 @@ function vdaWidget( ctx, onSuspect ) {
 	return $box.append( $links, ' · ', $web, ' · ',
 		$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page ) ).text( ronda.msg( 'paginas-vda-relatorio' ) ),
 		' ', $out );
+}
+
+/** Atribuição: "via Earwig's Copyvio Detector, de The Earwig" */
+function vdaCredit() {
+	return $( '<span class="ronda-feed-muted ronda-vda-via"></span>' ).append( document.createTextNode( ' ' + ronda.msg( 'paginas-vda-via' ) + ' ' ),
+		$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', VDA_SITE ).text( ronda.msg( 'paginas-vda-credito' ) ) );
 }
 
 ronda.copyvio = { check: vdaCheck, summary: vdaSummary, widget: vdaWidget };

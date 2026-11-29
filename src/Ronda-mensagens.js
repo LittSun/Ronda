@@ -453,6 +453,8 @@ window.rondaMessages = {
 	'paginas-vda-demorou': 'a ferramenta demorou demais; tente o relatório completo',
 	'paginas-vda-indisponivel': 'a ferramenta não respondeu',
 	'paginas-vda-propor': 'propor eliminação',
+	'paginas-vda-via': '— via',
+	'paginas-vda-credito': 'Earwig\'s Copyvio Detector, de The Earwig',
 	'paginas-info-recriacao': 'Recriação',
 	'paginas-info-recriada': 'recriada: já foi eliminada em $1',
 	'paginas-info-recriada-alerta': 'recriação ainda não patrulhada: a página já foi eliminada em $1',

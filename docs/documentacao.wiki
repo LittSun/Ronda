@@ -146,7 +146,7 @@ No formulário de edição, {{Usuário:Little Sunshine/Ronda/Botão|Manutenção
 * '''verificar''' compara o texto com os links externos do próprio artigo. É rápido e não gasta a cota de buscas da ferramenta;
 * '''buscar na web''' também procura cópias por um buscador. Use quando precisar: a cota é de cerca de mil buscas por dia, dividida com todas as wikis;
 * '''relatório completo''' abre o detector numa aba nova, com as partes iguais destacadas.
-O resultado mostra a maior semelhança encontrada (por exemplo, "82% — cópia suspeita", a partir de 75%; "cópia possível" a partir de 40%) e a fonte. Nada é consultado sem clique, e cada página é verificada uma vez por sessão.
+O resultado mostra a maior semelhança encontrada (por exemplo, "82% — cópia suspeita", a partir de 75%; "cópia possível" a partir de 40%) e a fonte. Nada é consultado sem clique, e cada página é verificada uma vez por sessão. Os resultados vêm do [https://copyvios.toolforge.org/ Earwig's Copyvio Detector, de The Earwig], creditado junto de cada resultado.
 
 * '''Rápida''': apresenta apenas as regras aplicáveis ao tipo de página. Para redirecionamentos, oferece R1 e R2 e avisa sobre afluentes. Insere {{tl|ER}} com regra e observação opcional; em predefinições, userboxes e páginas transcluídas, usa <code><nowiki><noinclude></nowiki></code> para evitar que a marcação apareça nas páginas que as incluem. Pode avisar o criador com {{tl|Aviso-ER}} ou {{tl|Aviso-não remova}}, exceto nas regras técnicas C1, D1, D2, P1, R1, R2 e G1. Na mesma edição da discussão, é possível mandar um '''aviso a mais''' escolhido na lista de avisos (por exemplo, vandalismo ou spam), com nível escolhido ou sugerido. Num artigo antigo ou com interwikis, o formulário mostra no topo quando ele foi criado e quantos interwikis tem e lembra que, se o problema for vandalismo ou uma edição recente, o melhor costuma ser restaurar uma versão anterior. Os limites (por padrão, um ano e três interwikis) ficam em '''Preferências… › Eliminação rápida'''; 0 desliga cada critério.
 * '''Semirrápida''': sugere uma justificativa editável conforme o assunto. Usa {{tl|ESR-banda}}, {{tl|ESR-bio}}, {{tl|ESR-matrad}} ou {{tl|ESR-arquivo}} nos casos correspondentes, com aviso opcional ao criador.
@@ -324,5 +324,6 @@ As predefinições e os avisos são os mesmos da comunidade; os critérios para 
 * '''FastButtons:''' Racso, Macy, Danilo.mac, Helder, !Silent e demais colaboradores.
 * '''DiffTools / Reversão e avisos:''' Lorian, Helder, !Silent e Albertoleoncio.
 * Recursos de reversão rápida, confirmações, ações em lote e preferências inspirados no '''Twinkle''' (AzaToth e colaboradores da Wikipédia em inglês).
+* Verificação de cópia (Detectar VDA) pelo [https://copyvios.toolforge.org/ '''Earwig's Copyvio Detector'''], de The Earwig.
 
 {{Usuário:Little Sunshine/Scripts/Navbox}}
