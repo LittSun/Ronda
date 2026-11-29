@@ -160,22 +160,24 @@ const version = ( function () {
 
 /**
  * Markdown do CHANGELOG → wikitexto. Cobre o que o arquivo usa: títulos "## ",
- * listas "- " (e aninhadas), **negrito**, `código` e [texto](endereço).
+ * listas "- " (e aninhadas), **negrito**, *itálico*, `código` e [texto](endereço).
  * Fora do código, {{ e [[ ficam em <nowiki> para não virarem predefinição ou ligação.
  */
 function inlineWiki( line ) {
-	const parts = line.split( /(`[^`]*`)/ );
+	// O código vira marcador antes do resto, para o **negrito** poder conter `código`
+	const codes = [];
+	const text = line.replace( /`([^`]*)`/g, ( m, c ) => {
+		codes.push( '<code><nowiki>' + c + '</nowiki></code>' );
+		return '\u0000' + ( codes.length - 1 ) + '\u0000';
+	} );
 
-	return parts.map( ( part, i ) => {
-		if ( i % 2 ) {
-			return '<code><nowiki>' + part.slice( 1, -1 ) + '</nowiki></code>';
-		}
-		return part
-			.replace( /\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '[$2 $1]' )
-			.replace( /\[([^\]]+)\]\(([^)\s]+)\)/g, '$1' ) // ligações para arquivos do repositório: só o texto
-			.replace( /\{\{|\}\}|\[\[|\]\]/g, ( m ) => '<nowiki>' + m + '</nowiki>' )
-			.replace( /\*\*([^*]+)\*\*/g, "'''$1'''" );
-	} ).join( '' );
+	return text
+		.replace( /\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '[$2 $1]' )
+		.replace( /\[([^\]]+)\]\(([^)\s]+)\)/g, '$1' ) // ligações para arquivos do repositório: só o texto
+		.replace( /\{\{|\}\}|\[\[|\]\]/g, ( m ) => '<nowiki>' + m + '</nowiki>' )
+		.replace( /\*\*([^*]+)\*\*/g, "'''$1'''" )
+		.replace( /\*([^*\s][^*]*?)\*/g, "''$1''" )
+		.replace( /\u0000(\d+)\u0000/g, ( m, i ) => codes[ i ] );
 }
 
 function changelogWiki( md, docPage ) {

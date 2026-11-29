@@ -157,3 +157,57 @@ test( 'Alerta: a primeira consulta só marca o ponto de partida; as seguintes av
 	a.ronda.abuse.clearBadge();
 	assert.ok( !a.$( '.ronda-btn-listar' ).hasClass( 'ronda-btn-alert' ) );
 } );
+
+test( 'Fila Alertas: só com filtros de alerta; mostra também as impedidas, com "!" quando há novidade, e abrir tira o selo', async () => {
+	const a = criar( { rights: [ 'edit', 'abusefilter-log' ], rondaConfig: { abuseLog: { alert: [ 3 ] } },
+		responder: ( p ) => p.list === 'abuselog' ? { query: { abuselog: [ oc( 12, 3, 0, 'Gama' ), oc( 11, 3, 501, 'Beta' ) ] } } : undefined } );
+
+	a.window.mw.storage.set( 'ronda-filtro-novos', '2' );
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'listar' ).open( a.ronda.ctx );
+	const $link = a.$( '[data-fila="FAL"]' );
+
+	assert.strictEqual( $link.length, 1 );
+	assert.strictEqual( $link.find( '.ronda-alert-badge' ).text(), '!' );
+	$link.trigger( 'click' );
+	await a.esperar( 60 );
+	const linhas = Array.from( a.$( '#ronda-toolbar .ronda-feed li' ).map( ( i, el ) => a.$( el ).text() ).get() );
+
+	assert.strictEqual( linhas.length, 2, 'a impedida também aparece' );
+	assert.match( linhas[ 0 ], /^Gama · Fulano · 3: Filtro 3 · impedida · / );
+	assert.strictEqual( a.$( '[data-fila="FAL"] .ronda-alert-badge' ).length, 0 );
+	assert.strictEqual( a.window.mw.storage.get( 'ronda-filtro-novos' ), null );
+
+	const b = criar( { rights: [ 'edit', 'abusefilter-log' ] } );
+
+	b.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	b.ronda.getModule( 'listar' ).open( b.ronda.ctx );
+	assert.strictEqual( b.$( '[data-fila="FAL"]' ).length, 0, 'sem filtros de alerta, sem a fila' );
+} );
+
+test( 'Monitorar este filtro: só em Especial:Filtro de abusos/N; liga e desliga o alerta sem recarregar', async () => {
+	const ctx = { type: 'special', special: 'AbuseFilter', ns: -1, page: 'Especial:Filtro de abusos/217', title: 'Filtro de abusos/217' };
+	const a = criar( { rights: [ 'edit', 'abusefilter-log' ], ctx, config: { wgPageName: 'Especial:Filtro_de_abusos/217', wgCanonicalSpecialPageName: 'AbuseFilter' } } );
+	const m = a.ronda.getModule( 'monitorar-filtro' );
+
+	assert.ok( m.isAvailable( ctx ) );
+	assert.ok( !m.isAvailable( Object.assign( {}, ctx, { special: 'AbuseLog' } ) ) );
+	let ligado;
+
+	a.ronda.abuse.toggleWatch( 217 ).then( ( on ) => {
+		ligado = on;
+	} );
+	await a.ate( () => ligado !== undefined );
+	assert.strictEqual( ligado, true );
+	assert.deepStrictEqual( Array.from( a.ronda.abuse.alertFilters() ), [ 217 ] );
+
+	ligado = undefined;
+	a.ronda.abuse.toggleWatch( 217 ).then( ( on ) => {
+		ligado = on;
+	} );
+	await a.ate( () => ligado !== undefined );
+	assert.strictEqual( ligado, false );
+	assert.strictEqual( a.ronda.abuse.alertFilters().length, 0 );
+	// Ligar o alerta começa a consulta a cada minuto: fechar a janela para os timers pararem
+	a.window.close();
+} );

@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.10.1',
+		version: '0.11.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2123,6 +2123,10 @@ ronda.openPreferences = function () {
 
 /* Preferências salvas pelo diálogo (opção userjs-ronda) e, por cima, window.rondaConfig */
 ronda.PREFS_OPTION = 'userjs-ronda';
+
+ronda.savePrefs = function ( changes, opts ) {
+	return savePrefs( changes, opts );
+};
 /* Opções fixas da ferramenta: não vêm das preferências salvas, nem das gravadas
  * por versões antigas do diálogo (ex.: o sumário, usado para rastrear as edições) */
 ronda.LOCKED_PREFS = [ 'summarySuffix', 'tag' ];
@@ -2570,6 +2574,8 @@ ronda.news = [
 	'Avisar: usuário bloqueado aparece no topo, com o prazo, e enviar um aviso pede confirmação',
 	'Avisar: conta com muitas edições ganha a indicação de experiente (limite em Preferências › Avisos)',
 	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas'
+	'Filas › Alertas: as ocorrências dos filtros com alerta, com "!" quando há novidade',
+	'Monitorar este filtro: botão na página de cada filtro de abusos, que liga ou desliga o alerta'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
@@ -2620,14 +2626,24 @@ window.addEventListener( 'error', function ( e ) {
 	};
 }() );
 
-/** Grava uma ou mais preferências do diálogo (caminho → valor) e recarrega */
-function savePrefs( changes ) {
+/**
+ * Grava uma ou mais preferências (caminho → valor) e recarrega a página.
+ * Com opts.reload === false, só atualiza a configuração em uso, sem recarregar nem avisar.
+ */
+function savePrefs( changes, opts ) {
 	var prefs = $.extend( true, { _v: ronda.PREFS_VERSION }, ronda.savedPrefs );
 
 	Object.keys( changes ).forEach( function ( path ) {
 		setPath( prefs, path, changes[ path ] );
 	} );
 	return saveOption( ronda.PREFS_OPTION, JSON.stringify( prefs ) ).then( function () {
+		if ( opts && opts.reload === false ) {
+			ronda.savedPrefs = prefs;
+			Object.keys( changes ).forEach( function ( path ) {
+				setPath( ronda.config, path, changes[ path ] );
+			} );
+			return;
+		}
 		// O tema muda na hora; as demais opções precisam recarregar a página
 		if ( Object.keys( changes ).join() === 'theme' ) {
 			ronda.savedPrefs = prefs;
