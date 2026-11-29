@@ -2247,6 +2247,8 @@ function resultText( result ) {
 	} ).filter( Boolean ).join( ', ' ) || ronda.msg( 'patrulha-filtro-so-registro' );
 }
 
+ronda.abuseResultText = resultText;
+
 function isAvailable( ctx ) {
 	return ronda.isUserContext( ctx );
 }
@@ -2360,6 +2362,22 @@ var MAX = 10,
 			} );
 			return $note;
 		}, key: 'abuselog', link: 'revid', sizes: false, empty: ronda.msg( 'patrulha-fila-abusos-vazia' ) },
+		// Filtros com alerta: todas as ocorrências (também as impedidas), da mais recente para a mais antiga
+		{ id: 'FAL', label: ronda.msg( 'patrulha-fila-alertas' ), title: ronda.msg( 'patrulha-fila-alertas-dica' ), right: 'abusefilter-log',
+			show: function () {
+				return ronda.abuse.alertFilters().length > 0;
+			}, params: function () {
+				return { list: 'abuselog', aflfilter: ronda.abuse.alertFilters().join( '|' ), afllimit: MAX,
+					aflprop: 'ids|filter|user|title|action|result|timestamp|revid' };
+			}, pick: function ( list ) {
+				ronda.abuse.clearBadge();
+				return list;
+			}, note: function ( e ) {
+				return $( '<span class="ronda-feed-muted"></span>' ).append(
+					$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:AbuseLog/' + e.id ) ).text( ronda.abuse.label( e.filter_id, e.filter ) ),
+					document.createTextNode( ' · ' + ronda.abuseResultText( e.result ) + ' · ' +
+						new Date( e.timestamp ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ) ) );
+			}, key: 'abuselog', link: 'revid', sizes: false, empty: ronda.msg( 'patrulha-fila-alertas-vazia' ) },
 		// Páginas novas pequenas: o tamanho máximo (smallPages.bytes) fica nas preferências
 		{ id: 'PNP', label: ronda.msg( 'patrulha-fila-pequenas' ), title: ronda.msg( 'patrulha-fila-pequenas-dica', smallPageBytes() ), params: function () {
 			// Com o direito de patrulhar, só as ainda não patrulhadas
@@ -2695,7 +2713,7 @@ function render( $out, def, list ) {
 	list.slice( 0, MAX ).forEach( function ( item ) {
 		var params = def.link === 'diff' ? { diff: 'cur', oldid: item.old_revid || 'prev' }
 				: def.link === 'rcid' ? { redirect: 'no', rcid: item.rcid }
-					: def.link === 'revid' ? { diff: item.revid } : null,
+					: def.link === 'revid' ? ( item.revid ? { diff: item.revid } : null ) : null,
 			$link = $( '<a></a>' ).attr( 'href', mw.util.getUrl( item.title, params ) ).text( item.title ),
 			$li = $( '<li></li>' ).append( $link ),
 			dano = def.scores ? prob( item, 'damaging' ) : null,
@@ -2769,10 +2787,12 @@ function open( ctx, listId ) {
 
 		$bar.append( document.createTextNode( ronda.msg( 'patrulha-listar-rotulo' ) ) );
 		LISTS.filter( function ( def ) {
-			return !def.right || ronda.can( def.right );
+			return ( !def.right || ronda.can( def.right ) ) && ( !def.show || def.show() );
 		} ).forEach( function ( def, i ) {
 			$bar.append( i ? document.createTextNode( ' · ' ) : '', $( '<a href="#" role="button"></a>' )
 				.text( def.label )
+				// Alertas: "!" enquanto houver ocorrência nova
+				.append( def.id === 'FAL' && ronda.abuse.badgeCount() ? $( '<span class="ronda-alert-badge ronda-alert-badge-after">!</span>' ) : null )
 				.attr( 'title', def.title )
 				.on( 'click', function ( e ) {
 					e.preventDefault();
@@ -2786,8 +2806,6 @@ function open( ctx, listId ) {
 		if ( listId ) {
 			$bar.find( '[data-fila="' + listId + '"]' ).trigger( 'click' );
 		}
-		// Abrir as Filas dá os alertas do filtro por vistos
-		ronda.abuse.clearBadge();
 	} );
 }
 
@@ -2834,6 +2852,7 @@ var CACHE_KEY = 'ronda-filtros',
 	BADGE_KEY = 'ronda-filtro-novos',
 	POLL = 60e3,
 	names = {},
+	started = false,
 	infoPromise = null;
 
 function session() {
@@ -3020,15 +3039,25 @@ function alertFilters() {
 }
 
 function badge( n ) {
+	var $fal = $( '[data-fila="FAL"]' );
+
 	$( '#ronda-toolbar .ronda-btn-listar' ).toggleClass( 'ronda-btn-alert', n > 0 )
 		.attr( 'data-alerta', n > 0 ? ronda.msg( 'patrulha-af-alerta-selo', n ) : null );
+	// Com as Filas abertas, o "!" também na fila Alertas
+	if ( n > 0 && $fal.length && !$fal.find( '.ronda-alert-badge' ).length ) {
+		$fal.append( $( '<span class="ronda-alert-badge ronda-alert-badge-after">!</span>' ) );
+	}
 }
 
+function badgeCount() {
+	return Number( mw.storage.get( BADGE_KEY ) || 0 );
+}
+
+/** Ocorrências vistas: tira o selo do botão Filas e da fila Alertas */
 function clearBadge() {
-	if ( window.localStorage ) {
-		mw.storage.remove( BADGE_KEY );
-	}
+	mw.storage.remove( BADGE_KEY );
 	badge( 0 );
+	$( '[data-fila="FAL"] .ronda-alert-badge' ).remove();
 }
 
 /**
@@ -3058,7 +3087,7 @@ function notifyHits( hits ) {
 	}
 	$msg.append( $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'patrulha-af-alerta-fila' ) ).on( 'click', function ( ev ) {
 		ev.preventDefault();
-		ronda.lists.open( 'FA' );
+		ronda.lists.open( 'FAL' );
 	} ) );
 	mw.notify( $msg, { title: ronda.msg( 'patrulha-af-alerta-titulo' ), type: 'warn', autoHide: false, tag: 'ronda-filtro' } );
 }
@@ -3093,10 +3122,11 @@ function poll() {
 }
 
 function start() {
-	if ( !alertFilters().length || !ronda.can( 'abusefilter-log' ) ) {
+	if ( started || !alertFilters().length || !ronda.can( 'abusefilter-log' ) ) {
 		return;
 	}
-	badge( Number( mw.storage.get( BADGE_KEY ) || 0 ) );
+	started = true;
+	badge( badgeCount() );
 	info();
 	poll();
 	setInterval( poll, POLL );
@@ -3116,8 +3146,67 @@ ronda.abuse = {
 	fresh: fresh,
 	poll: poll,
 	clearBadge: clearBadge,
-	alertFilters: alertFilters
+	badgeCount: badgeCount,
+	alertFilters: alertFilters,
+	toggleWatch: toggleWatch
 };
+
+/* ---------------- Monitorar este filtro (Especial:Filtro de abusos/N) ---------------- */
+
+/** Número do filtro da página Especial:Filtro de abusos/N, ou null */
+function pageFilter( ctx ) {
+	var m = ctx.special === 'AbuseFilter' && /\/(\d+)$/.exec( mw.config.get( 'wgPageName' ) || '' );
+
+	return m ? Number( m[ 1 ] ) : null;
+}
+
+/** Liga ou desliga o alerta de um filtro (preferência abuseLog.alert), sem recarregar */
+function toggleWatch( id ) {
+	var cur = alertFilters(),
+		on = cur.indexOf( id ) === -1,
+		next = on ? cur.concat( [ id ] ) : cur.filter( function ( n ) {
+			return n !== id;
+		} );
+
+	return ronda.savePrefs( { 'abuseLog.alert': next }, { reload: false } ).then( function () {
+		mw.notify( ronda.msg( on ? 'patrulha-af-monitorando' : 'patrulha-af-nao-monitorando', label( id ) ),
+			{ title: ronda.msg( 'core-nome' ), type: 'success' } );
+		if ( on && !started ) {
+			start();
+		}
+		return on;
+	} );
+}
+
+function watchLabel( id ) {
+	return ronda.msg( alertFilters().indexOf( id ) === -1 ? 'patrulha-af-monitorar' : 'patrulha-af-deixar-de-monitorar' );
+}
+
+ronda.registerModule( {
+	id: 'monitorar-filtro',
+	label: ronda.msg( 'patrulha-af-monitorar' ),
+	title: ronda.msg( 'patrulha-af-monitorar-dica' ),
+	order: 49,
+	isAvailable: function ( ctx ) {
+		return !!pageFilter( ctx ) && ronda.can( 'abusefilter-log' );
+	},
+	open: function ( ctx ) {
+		var id = pageFilter( ctx );
+
+		toggleWatch( id ).then( function () {
+			$( '#ronda-toolbar .ronda-btn-monitorar-filtro' ).button( 'option', 'label', watchLabel( id ) );
+		}, ronda.fail );
+	}
+} );
+
+// O rótulo certo (monitorar ou deixar de monitorar) depois que a barra aparece
+mw.hook( 'ronda.ready' ).add( function () {
+	var id = ronda.ctx && pageFilter( ronda.ctx );
+
+	if ( id ) {
+		$( '#ronda-toolbar .ronda-btn-monitorar-filtro' ).button( 'option', 'label', watchLabel( id ) );
+	}
+} );
 
 mw.hook( 'ronda.ready' ).add( start );
 

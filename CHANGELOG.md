@@ -3,6 +3,11 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.11.0 — 29/11/2026
+- **Filas › Alertas**: fila própria para os filtros com alerta (só aparece quando há algum), com as ocorrências recentes, inclusive as impedidas, cada uma com o filtro (número e descrição, ligado ao registro), o resultado e a hora. Mostra **!** enquanto houver ocorrência nova; abrir a fila tira esse selo e o do botão Filas (antes, bastava abrir as Filas). O **ver na fila** das notificações abre direto essa fila.
+- **Monitorar este filtro**: na página de um filtro (*Especial:Filtro de abusos/número*), um botão liga o alerta daquele filtro, sem passar pelas preferências e sem recarregar; com o alerta ligado, vira **Deixar de monitorar**.
+- Histórico de versões na wiki: o negrito com código dentro (como em **Páginas novas sem `<ref>`**) e o itálico passam a virar a formatação da wiki.
+
 ## 0.10.0 — 28/11/2026
 - **Filtro de abusos com descrição**: a fila Filtro de abusos mostra cada filtro como "número: descrição", não só o número.
 - **Escolher filtros pela descrição**: em *Preferências › Filas*, um botão abre a lista de todos os filtros (`list=abusefilters`), com número, descrição e marcas (privado, protegido, suprimido, desativado), busca e duas colunas: **Fila** (os mostrados na fila) e **Alerta**. No topo, o que a conta vê no registro, pelos direitos: filtros públicos, privados, protegidos, suprimidos, registros ocultos e detalhes privados (IP). Filtros cujo registro a conta não vê (a API esconde o número de ocorrências deles) ficam esmaecidos e desabilitados, com o motivo na dica.

@@ -1194,3 +1194,7 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 .ronda-af-table tr.ronda-af-off {
 	opacity: 0.5;
 }
+
+.ronda-alert-badge-after {
+	margin: 0 0 0 0.35em;
+}
