@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.12.0',
+		version: '0.13.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -64,6 +64,8 @@ var uid = 0,
 			},
 			// Buscar em segundo plano os dados dos painéis Usuário e Informações
 			prefetch: true,
+			// Atalho da paleta de comandos ('' = desligado); Ctrl vale também como Cmd no Mac
+			paletteKey: 'Ctrl+K',
 			// Barra personalizada (Preferências › Barra), com as chaves de ronda.moduleKey
 			toolbar: {
 				order: [],    // ordem escolhida; botões fora da lista vêm depois, na ordem padrão
@@ -1795,6 +1797,7 @@ ronda.PREFS = [
 	[ 'unlink.currentNamespace', ronda.msg( 'core-desligar-tambem-no-dominio-da-propria' ), 'check' ],
 	[ 'maintenance.namespaces', ronda.msg( 'core-dominios-do-botao-manutencao-ex-0' ), 'list' ],
 	{ section: 'Barra' },
+	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
 	[ 'toolbar', ronda.msg( 'core-barra-intro' ), 'toolbar' ]
 ];
 
@@ -2345,6 +2348,20 @@ function undoRecord( e ) {
 ronda.undo = {
 	current: null,
 
+	/** Há algo para desfazer? */
+	available: function () {
+		return !!undoGroup();
+	},
+
+	/** Desfaz o grupo atual */
+	runCurrent: function () {
+		var g = undoGroup();
+
+		if ( g ) {
+			ronda.undo.run( g );
+		}
+	},
+
 	/** Notificação com o botão Desfazer para o grupo atual */
 	offer: function ( afterLoad ) {
 		var g = undoGroup(),
@@ -2571,7 +2588,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 ronda.news = [
-	'Detectar VDA: verificar cópia sem sair da página, com a porcentagem de semelhança e a fonte, no Informações e no Propor eliminação'
+	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
@@ -2808,6 +2825,7 @@ ronda.openMeta = function () {
 		}() );
 
 		item( ronda.msg( 'core-meta-preferencias' ), ronda.openPreferences, true );
+		item( ronda.msg( 'core-paleta-meta', ronda.palette.keyLabel() ), ronda.palette.open );
 		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
 		page( mw.util.getUrl( ronda.CHANGELOG_PAGE ), ronda.msg( 'core-meta-historico' ) );
 		item( ronda.msg( 'core-meta-informar-erro' ), ronda.openReport, true );
@@ -3048,6 +3066,235 @@ ronda.start = function () {
 		mw.hook( 'ronda.ready' ).fire( ronda );
 	} );
 };
+
+/* ------------------------------------------------------------------ *
+ * Paleta de comandos (Ctrl+K, editável em Preferências › Barra):
+ * tudo o que o Ronda faz nesta página, por busca, sem mouse.
+ * Ignora o atalho dentro de campos de texto e editores (lá, Ctrl+K insere link).
+ * ------------------------------------------------------------------ */
+
+ronda.palette = ( function () {
+	var USE_KEY = 'ronda-comandos-uso',
+		$open = null;
+
+	/** "Ctrl+Shift+K" → { ctrl, alt, shift, key } ou null */
+	function parseKey( text ) {
+		var parts = String( text || '' ).toLowerCase().split( '+' ).map( function ( x ) {
+				return x.trim();
+			} ).filter( Boolean ),
+			k = { ctrl: false, alt: false, shift: false, key: parts.pop() || '' };
+
+		parts.forEach( function ( m ) {
+			if ( m === 'ctrl' || m === 'control' || m === 'cmd' || m === 'meta' ) {
+				k.ctrl = true;
+			} else if ( m === 'alt' || m === 'option' ) {
+				k.alt = true;
+			} else if ( m === 'shift' ) {
+				k.shift = true;
+			}
+		} );
+		return k.key ? k : null;
+	}
+
+	function matches( e, k ) {
+		return !!k && ( e.ctrlKey || e.metaKey ) === k.ctrl && e.altKey === k.alt && e.shiftKey === k.shift &&
+			String( e.key || '' ).toLowerCase() === k.key;
+	}
+
+	/** Campo de texto, área de edição ou editor visual: o atalho é deles */
+	function typing( el ) {
+		return !!el && ( /^(input|textarea|select)$/i.test( el.nodeName ) || el.isContentEditable ||
+			$( el ).closest( '[contenteditable="true"], .ve-ce-surface, .CodeMirror, .cm-editor' ).length > 0 );
+	}
+
+	function keyLabel() {
+		return String( ronda.config.paletteKey || '' ).trim() || ronda.msg( 'core-paleta-sem-atalho' );
+	}
+
+	function usage() {
+		try {
+			return JSON.parse( mw.storage.get( USE_KEY ) || '{}' ) || {};
+		} catch ( e ) {
+			return {};
+		}
+	}
+
+	function used( id ) {
+		var u = usage();
+
+		u[ id ] = ( u[ id ] || 0 ) + 1;
+		mw.storage.set( USE_KEY, JSON.stringify( u ) );
+	}
+
+	function norm( t ) {
+		return String( t ).toLowerCase().normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' );
+	}
+
+	/** Comandos desta página: { id, label, group, hint, run } */
+	function commands() {
+		var ctx = ronda.ctx || {},
+			list = [];
+
+		ronda.modules.forEach( function ( m ) {
+			var ok;
+
+			try {
+				ok = m.isAvailable( ctx );
+			} catch ( e ) {
+				ok = false;
+			}
+			if ( ok ) {
+				list.push( { id: 'mod:' + m.id, label: m.label, group: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
+					hint: m.title || '', run: function () {
+						m.open( ctx );
+					} } );
+			}
+		} );
+		( ronda.lists && ronda.lists.available ? ronda.lists.available() : [] ).forEach( function ( q ) {
+			list.push( { id: 'fila:' + q.id, label: ronda.msg( 'core-paleta-fila', q.label ), group: ronda.msg( 'core-paleta-grupo-filas' ),
+				hint: q.title || '', run: function () {
+					ronda.lists.open( q.id );
+				} } );
+		} );
+		if ( ronda.undo.available() ) {
+			list.push( { id: 'desfazer', label: ronda.msg( 'core-desfazer' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.undo.runCurrent } );
+		}
+		list.push(
+			{ id: 'prefs', label: ronda.msg( 'core-meta-preferencias' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openPreferences },
+			{ id: 'meta', label: ronda.msg( 'core-paleta-meta-painel' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openMeta },
+			{ id: 'simulacao', label: ronda.msg( ronda.config.dryRun ? 'core-paleta-simulacao-desligar' : 'core-paleta-simulacao-ligar' ),
+				group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+					savePrefs( { dryRun: !ronda.config.dryRun } );
+				} },
+			{ id: 'doc', label: ronda.msg( 'core-meta-documentacao' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+				location.href = mw.util.getUrl( ronda.DOC_PAGE );
+			} },
+			{ id: 'historico', label: ronda.msg( 'core-meta-historico' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+				location.href = mw.util.getUrl( ronda.CHANGELOG_PAGE );
+			} },
+			{ id: 'erro', label: ronda.msg( 'core-meta-informar-erro' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openReport }
+		);
+		ronda.THEMES.forEach( function ( t ) {
+			if ( t[ 0 ] !== ( ronda.config.theme || '' ) ) {
+				list.push( { id: 'tema:' + t[ 0 ], label: ronda.msg( 'core-paleta-tema', t[ 1 ] ), group: ronda.msg( 'core-paleta-grupo-temas' ), run: function () {
+					ronda.applyTheme( t[ 0 ] );
+					savePrefs( { theme: t[ 0 ] } );
+				} } );
+			}
+		} );
+		return list;
+	}
+
+	/** Filtra por todas as palavras digitadas; os mais usados primeiro */
+	function filter( list, q ) {
+		var words = norm( q ).split( /\s+/ ).filter( Boolean ),
+			u = usage();
+
+		return list.filter( function ( c ) {
+			var text = norm( c.label + ' ' + c.group + ' ' + ( c.hint || '' ) );
+
+			return words.every( function ( w ) {
+				return text.indexOf( w ) !== -1;
+			} );
+		} ).map( function ( c, i ) {
+			return { c: c, i: i, starts: words.length && norm( c.label ).indexOf( words[ 0 ] ) === 0 ? 1 : 0 };
+		} ).sort( function ( a, b ) {
+			return ( b.starts - a.starts ) || ( ( u[ b.c.id ] || 0 ) - ( u[ a.c.id ] || 0 ) ) || ( a.i - b.i );
+		} ).map( function ( x ) {
+			return x.c;
+		} );
+	}
+
+	function open() {
+		var all, shown = [], sel = 0,
+			$input = $( '<input type="search" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
+				.attr( { placeholder: ronda.msg( 'core-paleta-buscar' ), 'aria-label': ronda.msg( 'core-paleta-buscar' ), autocomplete: 'off' } ),
+			$list = $( '<ul class="ronda-paleta-lista" role="listbox"></ul>' ),
+			$dlg;
+
+		if ( $open ) {
+			ronda.ui.close( $open );
+			return;
+		}
+		all = commands();
+
+		function paint() {
+			$list.children().removeClass( 'ronda-paleta-sel' ).attr( 'aria-selected', 'false' )
+				.eq( sel ).addClass( 'ronda-paleta-sel' ).attr( 'aria-selected', 'true' );
+			if ( $list.children().eq( sel )[ 0 ] && $list.children().eq( sel )[ 0 ].scrollIntoView ) {
+				$list.children().eq( sel )[ 0 ].scrollIntoView( { block: 'nearest' } );
+			}
+		}
+
+		function render() {
+			shown = filter( all, $input.val() );
+			sel = 0;
+			$list.empty();
+			if ( !shown.length ) {
+				$list.append( $( '<li class="ronda-paleta-vazio"></li>' ).text( ronda.msg( 'core-paleta-nada' ) ) );
+				return;
+			}
+			shown.forEach( function ( c, i ) {
+				$( '<li role="option"></li>' ).append(
+					$( '<span class="ronda-paleta-rotulo"></span>' ).text( c.label ),
+					$( '<span class="ronda-paleta-grupo"></span>' ).text( c.group )
+				).attr( 'title', c.hint || '' ).on( 'mousemove', function () {
+					if ( sel !== i ) {
+						sel = i;
+						paint();
+					}
+				} ).on( 'click', function () {
+					run( i );
+				} ).appendTo( $list );
+			} );
+			paint();
+		}
+
+		function run( i ) {
+			var c = shown[ i ];
+
+			if ( !c ) {
+				return;
+			}
+			used( c.id );
+			ronda.ui.close( $dlg );
+			c.run();
+		}
+
+		$input.on( 'input', render ).on( 'keydown', function ( e ) {
+			if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+				e.preventDefault();
+				sel = ( sel + ( e.key === 'ArrowDown' ? 1 : -1 ) + shown.length ) % Math.max( shown.length, 1 );
+				paint();
+			} else if ( e.key === 'Enter' ) {
+				e.preventDefault();
+				run( sel );
+			}
+		} );
+
+		$dlg = $open = ronda.ui.dialog( {
+			title: ronda.msg( 'core-paleta-titulo' ),
+			width: 480,
+			content: [ $input, $list ],
+			buttons: []
+		} );
+		$dlg.dialog( 'widget' ).addClass( 'ronda-paleta' );
+		$dlg.on( 'dialogclose', function () {
+			$open = null;
+		} );
+		render();
+		$input.trigger( 'focus' );
+	}
+
+	$( document ).on( 'keydown.rondaPaleta', function ( e ) {
+		if ( matches( e, parseKey( ronda.config.paletteKey ) ) && ( $open || !typing( e.target ) ) && ronda.ctx ) {
+			e.preventDefault();
+			open();
+		}
+	} );
+
+	return { open: open, commands: commands, filter: filter, parseKey: parseKey, matches: matches, typing: typing, keyLabel: keyLabel };
+}() );
 
 // jQuery 3 executa isto depois do código síncrono: todos os arquivos já se registraram
 $( function () {

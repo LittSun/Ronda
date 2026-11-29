@@ -3006,6 +3006,15 @@ function open( ctx, listId ) {
 	} );
 }
 
+/** Filas que esta conta vê agora: [ { id, label, title } ] (para a paleta de comandos) */
+ronda.lists.available = function () {
+	return LISTS.filter( function ( def ) {
+		return ( !def.right || ronda.can( def.right ) ) && ( !def.show || def.show() );
+	} ).map( function ( def ) {
+		return { id: def.id, label: def.label, title: def.title };
+	} );
+};
+
 ronda.lists.open = function ( listId ) {
 	if ( !$( '#ronda-toolbar .ronda-btn-listar' ).hasClass( 'ronda-btn-on' ) ) {
 		open( ronda.ctx, listId );
