@@ -2573,7 +2573,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 ronda.news = [
 	'Avisar: usuário bloqueado aparece no topo, com o prazo, e enviar um aviso pede confirmação',
 	'Avisar: conta com muitas edições ganha a indicação de experiente (limite em Preferências › Avisos)',
-	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas'
+	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas',
 	'Filas › Alertas: as ocorrências dos filtros com alerta, com "!" quando há novidade',
 	'Monitorar este filtro: botão na página de cada filtro de abusos, que liga ou desliga o alerta'
 ];
