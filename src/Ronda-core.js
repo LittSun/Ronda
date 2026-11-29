@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.11.0',
+		version: '0.12.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2574,8 +2574,6 @@ ronda.news = [
 	'Avisar: usuário bloqueado aparece no topo, com o prazo, e enviar um aviso pede confirmação',
 	'Avisar: conta com muitas edições ganha a indicação de experiente (limite em Preferências › Avisos)',
 	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas'
-	'Filas › Alertas: as ocorrências dos filtros com alerta, com "!" quando há novidade',
-	'Monitorar este filtro: botão na página de cada filtro de abusos, que liga ou desliga o alerta'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */

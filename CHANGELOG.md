@@ -3,15 +3,15 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.12.0 — 29/11/2026
+- **Avisar com usuário bloqueado**: o diálogo mostra no topo o bloqueio ativo (total ou parcial, até quando ou sem prazo, quem bloqueou e o motivo; para IPs, também o bloqueio de um intervalo que inclui o IP). Ao enviar, o Ronda pede confirmação, com o prazo do bloqueio: **Enviar mesmo assim** ou **Cancelar**. As notificações de bloqueio e o Vandalismo repetido não pedem essa confirmação (campo `blocked` do catálogo).
+- **Avisar com conta experiente**: com mais de 5000 edições, uma nota diz que um aviso padronizado provavelmente não surtirá efeito. O limite fica em *Preferências › Avisos* (0 desliga).
+- **Páginas novas pequenas** (a fila que já existia em Filas): ao carregar, confere o tamanho atual de cada página e deixa de mostrar as que já foram ampliadas até o limite ou além depois de criadas (por exemplo, criadas vazias por engano e depois preenchidas), assim como as que viraram redirecionamento ou foram eliminadas. Quando o tamanho mudou, a linha mostra o de agora.
+
 ## 0.11.0 — 29/11/2026
 - **Filas › Alertas**: fila própria para os filtros com alerta (só aparece quando há algum), com as ocorrências recentes, inclusive as impedidas, cada uma com o filtro (número e descrição, ligado ao registro), o resultado e a hora. Mostra **!** enquanto houver ocorrência nova; abrir a fila tira esse selo e o do botão Filas (antes, bastava abrir as Filas). O **ver na fila** das notificações abre direto essa fila.
 - **Monitorar este filtro**: na página de um filtro (*Especial:Filtro de abusos/número*), um botão liga o alerta daquele filtro, sem passar pelas preferências e sem recarregar; com o alerta ligado, vira **Deixar de monitorar**.
 - Histórico de versões na wiki: o negrito com código dentro (como em **Páginas novas sem `<ref>`**) e o itálico passam a virar a formatação da wiki.
-
-## 0.10.1 — 28/11/2026
-- **Avisar com usuário bloqueado**: o diálogo mostra no topo o bloqueio ativo (total ou parcial, até quando ou sem prazo, quem bloqueou e o motivo; para IPs, também o bloqueio de um intervalo que inclui o IP). Ao enviar, o Ronda pede confirmação, com o prazo do bloqueio: **Enviar mesmo assim** ou **Cancelar**. As notificações de bloqueio e o Vandalismo repetido não pedem essa confirmação (campo `blocked` do catálogo).
-- **Avisar com conta experiente**: com mais de 5000 edições, uma nota diz que um aviso padronizado provavelmente não surtirá efeito. O limite fica em *Preferências › Avisos* (0 desliga).
-- **Páginas novas pequenas** (a fila que já existia em Filas): ao carregar, confere o tamanho atual de cada página e deixa de mostrar as que já foram ampliadas até o limite ou além depois de criadas (por exemplo, criadas vazias por engano e depois preenchidas), assim como as que viraram redirecionamento ou foram eliminadas. Quando o tamanho mudou, a linha mostra o de agora.
 
 ## 0.10.0 — 28/11/2026
 - **Filtro de abusos com descrição**: a fila Filtro de abusos mostra cada filtro como "número: descrição", não só o número.
