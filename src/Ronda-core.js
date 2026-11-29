@@ -146,7 +146,8 @@ var uid = 0,
 				marker: true,         // marca oculta <!-- ronda-aviso:… --> depois de cada aviso
 				reportPage: 'Wikipédia:Pedidos/Revisão de nomes de usuário',
 				vandalismPage: 'Wikipédia:Pedidos/Notificações de vandalismo',
-				confirm: true         // confirmar aviso repetido em 24 h ou discussão editada há < 1 min
+				confirm: true,        // confirmar aviso repetido em 24 h ou discussão editada há < 1 min
+				experienced: 5000     // indicar conta experiente com mais de N edições (0 = não indicar)
 			}
 		}
 	};
@@ -1785,6 +1786,7 @@ ronda.PREFS = [
 	[ 'warnings.window', ronda.msg( 'core-dias-considerados-para-sugerir-o-nivel' ), 'number' ],
 	[ 'warnings.marker', ronda.msg( 'core-deixar-marca-oculta-depois-de-cada' ), 'check' ],
 	[ 'warnings.confirm', ronda.msg( 'core-confirmar-aviso-repetido-em-24-h' ), 'check' ],
+	[ 'warnings.experienced', ronda.msg( 'core-avisos-experiente' ), 'number', { min: 0 } ],
 	{ section: 'Eliminação rápida' },
 	[ 'speedy.oldDays', ronda.msg( 'core-er-antiga-dias' ), 'number', { min: 0 } ],
 	[ 'speedy.oldInterwikis', ronda.msg( 'core-er-antiga-iw' ), 'number', { min: 0 } ],
@@ -2569,6 +2571,9 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 ronda.news = [
+	'Avisar: usuário bloqueado aparece no topo, com o prazo, e enviar um aviso pede confirmação',
+	'Avisar: conta com muitas edições ganha a indicação de experiente (limite em Preferências › Avisos)',
+	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas',
 	'Filas › Alertas: as ocorrências dos filtros com alerta, com "!" quando há novidade',
 	'Monitorar este filtro: botão na página de cada filtro de abusos, que liga ou desliga o alerta'
 ];

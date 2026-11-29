@@ -7,6 +7,11 @@ const { criar } = require( './ambiente' );
 
 const nova = ( rcid, tamanho ) => ( { rcid: rcid, revid: rcid, title: 'Nova ' + rcid, user: 'Autor', oldlen: 0, newlen: tamanho } );
 
+/** prop=info das páginas consultadas: tamanho atual por título (sem entrada = continua com o tamanho da criação) */
+function info( p, atual ) {
+	return { query: { pages: p.titles.split( '|' ).map( ( title ) => Object.assign( { title: title, length: 300 }, atual[ title ] || {} ) ) } };
+}
+
 async function abrirFila( a, rotulo ) {
 	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
 	a.ronda.getModule( 'listar' ).open( a.ronda.ctx );
@@ -29,7 +34,8 @@ test( 'smallNewPages: só as com menos bytes que o limite', () => {
 test( 'Fila: páginas novas sem redirecionamentos; com o direito de patrulhar, só as não patrulhadas', async () => {
 	const a = criar( {
 		rights: [ 'edit', 'patrol' ],
-		responder: ( p ) => p.list === 'recentchanges' && p.rctype === 'new' ? { query: { recentchanges: [ nova( 1, 300 ), nova( 2, 4000 ) ] } } : undefined
+		responder: ( p ) => p.list === 'recentchanges' && p.rctype === 'new' ? { query: { recentchanges: [ nova( 1, 300 ), nova( 2, 4000 ) ] } }
+			: p.prop === 'info' ? info( p, {} ) : undefined
 	} );
 	const linhas = await abrirFila( a, 'Páginas novas pequenas' );
 	const rc = a.consultas.find( ( p ) => p.rctype === 'new' );
@@ -38,6 +44,58 @@ test( 'Fila: páginas novas sem redirecionamentos; com o direito de patrulhar, s
 	assert.strictEqual( rc.rclimit, 500 );
 	assert.deepStrictEqual( linhas, [ 'Nova 1 (+300) · Autor' ] );
 	assert.match( decodeURIComponent( a.$( '#ronda-toolbar .ronda-feed a' ).first().attr( 'href' ) ), /rcid=1/ );
+} );
+
+test( 'smallNewPages: com o estado atual, ficam de fora as ampliadas, os redirecionamentos e as eliminadas', () => {
+	const { ronda } = criar();
+	const lista = [ nova( 1, 300 ), nova( 2, 10 ), nova( 3, 200 ), nova( 4, 50 ), nova( 5, 400 ), nova( 6, 999 ) ];
+	const atual = {
+		'Nova 1': { length: 450 },        // cresceu, mas continua pequena
+		'Nova 2': { length: 8000 },       // criada vazia por engano e depois ampliada
+		'Nova 3': { length: 1000 },       // chegou ao limite
+		'Nova 4': { length: 40, redirect: true },
+		'Nova 5': { missing: true }       // eliminada
+		// Nova 6: estado desconhecido, vale o tamanho da criação
+	};
+	const fila = ronda.lists.smallNewPages( lista, 1000, atual );
+
+	assert.deepStrictEqual( Array.from( fila, ( x ) => x.rcid ), [ 1, 6 ] );
+	assert.strictEqual( fila[ 0 ].curlen, 450 );
+	assert.strictEqual( fila[ 1 ].curlen, undefined );
+} );
+
+test( 'Fila: consulta o tamanho atual só das criadas pequenas e mostra o tamanho de agora quando mudou', async () => {
+	const a = criar( {
+		rights: [ 'edit', 'patrol' ],
+		responder: ( p ) => p.rctype === 'new' ? { query: { recentchanges: [ nova( 1, 300 ), nova( 2, 4000 ), nova( 3, 5 ), nova( 4, 120 ) ] } }
+			: p.prop === 'info' ? info( p, { 'Nova 1': { length: 700 }, 'Nova 3': { length: 6000 }, 'Nova 4': { length: 120 } } ) : undefined
+	} );
+	const linhas = await abrirFila( a, 'Páginas novas pequenas' );
+	const consulta = a.consultas.find( ( p ) => p.prop === 'info' );
+
+	assert.strictEqual( consulta.titles, 'Nova 1|Nova 3|Nova 4', 'a criada com 4000 bytes nem é consultada' );
+	assert.deepStrictEqual( linhas, [ 'Nova 1 (+300) · Autor · agora com 700 bytes', 'Nova 4 (+120) · Autor' ] );
+} );
+
+test( 'Fila: com muitas candidatas, consulta de 50 em 50 até juntar 10 que continuam pequenas', async () => {
+	const lista = Array.from( { length: 120 }, ( x, i ) => nova( i + 1, 100 ) );
+	const a = criar( {
+		rights: [ 'edit', 'patrol' ],
+		// Das 50 primeiras, só 4 continuam pequenas; das 50 seguintes, todas
+		responder: ( p ) => p.rctype === 'new' ? { query: { recentchanges: lista } }
+			: p.prop === 'info' ? { query: { pages: p.titles.split( '|' ).map( ( title ) => {
+				const n = Number( title.split( ' ' )[ 1 ] );
+
+				return { title: title, length: n <= 50 && n % 10 !== 0 ? 5000 : 100 };
+			} ) } } : undefined
+	} );
+	const linhas = await abrirFila( a, 'Páginas novas pequenas' );
+	const consultas = a.consultas.filter( ( p ) => p.prop === 'info' );
+
+	assert.strictEqual( consultas.length, 2 );
+	assert.strictEqual( consultas[ 0 ].titles.split( '|' ).length, 50 );
+	assert.strictEqual( linhas.length, 10 );
+	assert.deepStrictEqual( linhas.slice( 0, 5 ).map( ( l ) => l.split( ' (' )[ 0 ] ), [ 'Nova 10', 'Nova 20', 'Nova 30', 'Nova 40', 'Nova 50' ] );
 } );
 
 test( 'Fila: o tamanho vem das preferências; sem o direito de patrulhar, todas as páginas novas', async () => {

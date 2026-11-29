@@ -139,6 +139,8 @@ ronda.catalog.maintenance = [
  *   report    'default' | 'optional' = oferece o pedido em WP:Pedidos/Revisão de nomes de usuário
  *   top       true = vai no topo da discussão (ex.: Vandalismo repetido)
  *   header    título de seção posto antes do aviso (ex.: Notificação de bloqueio)
+ *   blocked   true = feito para quem já está bloqueado (notificações de bloqueio): o Avisar
+ *             não pede a confirmação de usuário bloqueado quando só ele é escolhido
  * ================================================================== */
 
 /** Avisos em série no formato Predefinição|nível|página */
@@ -309,22 +311,22 @@ ronda.catalog.warnings = [
 	{ id: 'branqueio-avisos', group: 'Conduta', label: 'Removeu avisos da PDU', code: 'Branqueio|2||~~' + '~~', sign: false, welcome: false,
 		title: 'Mensagem sobre a remoção de avisos da página de discussão do usuário', summary: 'Mensagem sobre remoção de avisos da PDU' },
 	{ id: 'vandalismo-repetido', group: 'Conduta', label: 'Vandalismo repetido (IP)', code: 'Vandalismo repetido',
-		subst: false, sign: false, welcome: false, ip: true, top: true,
+		subst: false, sign: false, welcome: false, ip: true, top: true, blocked: true,
 		title: 'Marca que informa que o IP tem sido bloqueado com frequência', summary: 'Marcando IP com vandalismo repetido' },
 
 	/* ---------------- Notificação de bloqueio (como no FastButtons) ---------------- */
-	{ id: 'bloqueado', group: 'Notificação de bloqueio', label: 'Bloqueado', code: 'bloqueado|$tempo|$motivo', welcome: false,
+	{ id: 'bloqueado', group: 'Notificação de bloqueio', label: 'Bloqueado', code: 'bloqueado|$tempo|$motivo', welcome: false, blocked: true,
 		header: 'Notificação de bloqueio',
 		title: 'Bloqueio quando o usuário NÃO pode usar a própria discussão', summary: 'Notificação de bloqueio',
 		fields: [ { key: 'tempo', label: 'Duração', required: true }, { key: 'motivo', label: 'Motivo', required: true } ] },
 	{ id: 'bloqueado-disc', group: 'Notificação de bloqueio', label: 'Bloqueado (pode usar a discussão)',
-		code: 'bloqueado-disc|$tempo|$motivo', welcome: false, header: 'Notificação de bloqueio',
+		code: 'bloqueado-disc|$tempo|$motivo', welcome: false, blocked: true, header: 'Notificação de bloqueio',
 		title: 'Bloqueio quando o usuário pode usar a própria discussão', summary: 'Notificação de bloqueio',
 		fields: [ { key: 'tempo', label: 'Duração', required: true }, { key: 'motivo', label: 'Motivo', required: true } ] },
-	{ id: 'bloqueado-cpv', group: 'Notificação de bloqueio', label: 'Conta para vandalismo', code: 'bloqueado-CPV', welcome: false,
+	{ id: 'bloqueado-cpv', group: 'Notificação de bloqueio', label: 'Conta para vandalismo', code: 'bloqueado-CPV', welcome: false, blocked: true,
 		header: 'Notificação de bloqueio', ip: false,
 		title: 'Bloqueio de conta usada só para vandalismo', summary: 'Notificação de bloqueio' },
-	{ id: 'proxy', group: 'Notificação de bloqueio', label: 'Proxy', code: 'proxy', welcome: false, header: 'Notificação de bloqueio',
+	{ id: 'proxy', group: 'Notificação de bloqueio', label: 'Proxy', code: 'proxy', welcome: false, blocked: true, header: 'Notificação de bloqueio',
 		title: 'Notificação de proxy bloqueado', summary: 'Notificação de bloqueio' },
 
 	/* ---------------- Nome impróprio ---------------- */

@@ -8,6 +8,11 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
 - **Monitorar este filtro**: na página de um filtro (*Especial:Filtro de abusos/número*), um botão liga o alerta daquele filtro, sem passar pelas preferências e sem recarregar; com o alerta ligado, vira **Deixar de monitorar**.
 - Histórico de versões na wiki: o negrito com código dentro (como em **Páginas novas sem `<ref>`**) e o itálico passam a virar a formatação da wiki.
 
+## 0.10.1 — 28/11/2026
+- **Avisar com usuário bloqueado**: o diálogo mostra no topo o bloqueio ativo (total ou parcial, até quando ou sem prazo, quem bloqueou e o motivo; para IPs, também o bloqueio de um intervalo que inclui o IP). Ao enviar, o Ronda pede confirmação, com o prazo do bloqueio: **Enviar mesmo assim** ou **Cancelar**. As notificações de bloqueio e o Vandalismo repetido não pedem essa confirmação (campo `blocked` do catálogo).
+- **Avisar com conta experiente**: com mais de 5000 edições, uma nota diz que um aviso padronizado provavelmente não surtirá efeito. O limite fica em *Preferências › Avisos* (0 desliga).
+- **Páginas novas pequenas** (a fila que já existia em Filas): ao carregar, confere o tamanho atual de cada página e deixa de mostrar as que já foram ampliadas até o limite ou além depois de criadas (por exemplo, criadas vazias por engano e depois preenchidas), assim como as que viraram redirecionamento ou foram eliminadas. Quando o tamanho mudou, a linha mostra o de agora.
+
 ## 0.10.0 — 28/11/2026
 - **Filtro de abusos com descrição**: a fila Filtro de abusos mostra cada filtro como "número: descrição", não só o número.
 - **Escolher filtros pela descrição**: em *Preferências › Filas*, um botão abre a lista de todos os filtros (`list=abusefilters`), com número, descrição e marcas (privado, protegido, suprimido, desativado), busca e duas colunas: **Fila** (os mostrados na fila) e **Alerta**. No topo, o que a conta vê no registro, pelos direitos: filtros públicos, privados, protegidos, suprimidos, registros ocultos e detalhes privados (IP). Filtros cujo registro a conta não vê (a API esconde o número de ocorrências deles) ficam esmaecidos e desabilitados, com o motivo na dica.
