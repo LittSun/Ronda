@@ -2272,12 +2272,13 @@ var TYPES = [ 'rapida', 'semirrapida', 'consenso' ],
 	};
 
 /** Detector de cópia (Earwig's Copyvio Detector), numa aba nova */
-ronda.copyvioUrl = function ( title ) {
+/** @param {boolean} [linksOnly] a mesma consulta do "verificar" (só os links da página) */
+ronda.copyvioUrl = function ( title, linksOnly ) {
 	return 'https://copyvios.toolforge.org/?' + $.param( {
 		lang: mw.config.get( 'wgContentLanguage' ) || 'pt',
 		project: 'wikipedia',
 		title: title,
-		use_engine: 1,
+		use_engine: linksOnly ? 0 : 1,
 		use_links: 1,
 		turnitin: 0,
 		action: 'search'
@@ -2366,7 +2367,10 @@ function vdaWidget( ctx, onSuspect ) {
 			var v = vdaSummary( d );
 
 			$out.empty().append(
-				$( '<b></b>' ).addClass( v.level === 'suspected' ? 'ronda-bad' : v.level === 'possible' ? 'ronda-up-hot' : 'ronda-ok' )
+				// O resultado leva à mesma consulta no detector, com as partes iguais destacadas
+				$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page, !engine ) )
+					.attr( 'title', ronda.msg( 'paginas-vda-abrir-consulta' ) )
+					.addClass( 'ronda-vda-pct ' + ( v.level === 'suspected' ? 'ronda-bad' : v.level === 'possible' ? 'ronda-up-hot' : 'ronda-ok' ) )
 					.text( ronda.msg( 'paginas-vda-resultado', v.pct, ( v.level === 'suspected' ? ronda.msg( 'paginas-vda-suspeito' ) : v.level === 'possible' ? ronda.msg( 'paginas-vda-possivel' ) : ronda.msg( 'paginas-vda-nenhum' ) ) ) ),
 				v.url ? [ document.createTextNode( ' — ' ), $( '<a target="_blank" rel="noopener nofollow"></a>' ).attr( 'href', v.url ).text( v.url.replace( /^https?:\/\/(www\.)?/, '' ).slice( 0, 60 ) ) ] : null,
 				$( '<span class="ronda-feed-muted"></span>' ).text( ' (' + ronda.msg( engine ? 'paginas-vda-com-web' : 'paginas-vda-so-links', v.sources ) +

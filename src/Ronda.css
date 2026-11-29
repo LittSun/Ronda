@@ -1198,3 +1198,8 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 .ronda-alert-badge-after {
 	margin: 0 0 0 0.35em;
 }
+
+/* Detectar VDA: o resultado é o link para a consulta no detector */
+.ronda-vda-pct {
+	font-weight: bold;
+}

@@ -110,6 +110,7 @@ test( 'Verificar cópia: só com clique; primeiro só os links (sem a cota), a b
 	assert.strictEqual( pedidos[ 0 ].use_engine, 0 );
 	assert.strictEqual( pedidos[ 0 ].action, 'search' );
 	assert.match( $w.text(), /10% — sem indício de cópia/ );
+	assert.match( $w.find( '.ronda-vda-out a' ).first().attr( 'href' ), /copyvios\.toolforge\.org\/\?.*use_engine=0/, 'o resultado abre a mesma consulta' );
 
 	$w.find( 'a[role=button]' ).eq( 1 ).trigger( 'click' );
 	await a.ate( () => /suspeita/.test( $w.text() ) );
@@ -118,6 +119,7 @@ test( 'Verificar cópia: só com clique; primeiro só os links (sem a cota), a b
 	assert.match( $w.text(), /com busca na web: 1 fonte\(s\), resultado guardado pela ferramenta/ );
 	assert.match( $w.text(), /via Earwig's Copyvio Detector, de The Earwig/ );
 	assert.strictEqual( $w.find( '.ronda-vda-via a' ).attr( 'href' ), 'https://copyvios.toolforge.org/' );
+	assert.match( $w.find( '.ronda-vda-out a' ).first().attr( 'href' ), /use_engine=1/ );
 
 	// De novo na mesma sessão: vem da sessão, sem outro pedido
 	a.ronda.copyvio.check( 'Teste', true );

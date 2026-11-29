@@ -454,6 +454,7 @@ window.rondaMessages = {
 	'paginas-vda-indisponivel': 'a ferramenta não respondeu',
 	'paginas-vda-propor': 'propor eliminação',
 	'paginas-vda-via': '— via',
+	'paginas-vda-abrir-consulta': 'Abrir esta consulta no detector, com as partes iguais destacadas',
 	'paginas-vda-credito': 'Earwig\'s Copyvio Detector, de The Earwig',
 	'paginas-info-recriacao': 'Recriação',
 	'paginas-info-recriada': 'recriada: já foi eliminada em $1',
