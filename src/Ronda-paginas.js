@@ -434,7 +434,7 @@ function loadAliases( refresh ) {
 
 /** "a", "a e b", "a, b e c" */
 function listText( values ) {
-	return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
+	return ronda.util.listText( values );
 }
 
 function warnCreator( ctx, items ) {
@@ -3147,7 +3147,7 @@ function patrolCurrent() {
 }
 
 function sep() {
-	return document.createTextNode( ' · ' );
+	return ronda.util.sep();
 }
 
 function done( $dlg, message, url ) {
@@ -3839,11 +3839,7 @@ function showQuality( res ) {
 }
 
 function soft( promise ) {
-	return promise.then( function ( d ) {
-		return d;
-	}, function () {
-		return $.Deferred().resolve( null ).promise();
-	} );
+	return ronda.util.soft( promise );
 }
 
 /** Título sem o qualificador entre parênteses, em minúsculas e sem acentos */

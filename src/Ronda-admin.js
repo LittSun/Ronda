@@ -761,7 +761,7 @@ if ( ronda.duplicate ) {
 }
 
 function msgOr( key, fallback ) {
-	return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
+	return ronda.util.msgOr( key, fallback );
 }
 
 function levelLabel( level ) {
@@ -1607,7 +1607,7 @@ if ( ronda.duplicate ) {
 }
 
 function msgOr( key, fallback ) {
-	return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
+	return ronda.util.msgOr( key, fallback );
 }
 
 function apiError( code, data ) {

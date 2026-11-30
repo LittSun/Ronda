@@ -289,9 +289,7 @@ function blockText( block, user ) {
 
 /** Motivo do bloqueio sem a marcação de ligações: [[alvo|texto]] → texto, [[alvo]] → alvo */
 function plainReason( text ) {
-	return String( text || '' )
-		.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
-		.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	return ronda.util.plainLinks( text );
 }
 
 /** Algum dos avisos escolhidos pede confirmação por o usuário estar bloqueado? (as notificações de bloqueio, não) */
@@ -348,6 +346,9 @@ function analyzeRevert( revs, oldId, target ) {
 function revertSummary( tpl, restoredUser, target, oldId, comment ) {
 	return ronda.revertSummary( tpl, { restored: restoredUser || undefined, target: target, revid: oldId, comment: comment } );
 }
+
+/** Discussão do usuário: histórico recente, texto atual e categorias de notificado */
+ronda.loadTalk = loadTalk;
 
 ronda.warnings = {
 	fill: fill,
@@ -503,9 +504,7 @@ function loadRevertPlan( ctx ) {
 
 /** rcid do link "Marcar como patrulhada" do diff, se houver */
 function patrolRcid() {
-	var href = $( '.patrollink a' ).first().attr( 'href' );
-
-	return href ? mw.util.getParamValue( 'rcid', href ) : null;
+	return ronda.patrolRcid();
 }
 
 /* ================================================================== *
@@ -513,7 +512,7 @@ function patrolRcid() {
  * ================================================================== */
 
 function formatDate( time ) {
-	return new Date( time ).toLocaleDateString( 'pt-BR' );
+	return ronda.util.formatDate( time );
 }
 
 function userLinks( user ) {
@@ -527,7 +526,7 @@ function userLinks( user ) {
 
 /** "a", "a e b", "a, b e c" */
 function listText( values ) {
-	return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
+	return ronda.util.listText( values );
 }
 
 /** Campo de várias caixas de seleção (fields[].checks) dentro dos parâmetros de um aviso */
@@ -1796,11 +1795,7 @@ function loadUser( user, isIP ) {
 
 /** Resolve com os dados ou null; nunca rejeita (cada informação extra é opcional) */
 function soft( promise ) {
-	return promise.then( function ( d ) {
-		return d;
-	}, function () {
-		return $.Deferred().resolve( null ).promise();
-	} );
+	return ronda.util.soft( promise );
 }
 
 /**
@@ -1886,22 +1881,9 @@ function loadExtra( user, isIP ) {
 	} );
 }
 
+/** A discussão do usuário: o mesmo carregamento do Avisar (ronda.loadTalk) */
 function loadTalk( user ) {
-	var title = mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user;
-
-	return $.when(
-		ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'timestamp|comment', rvlimit: 50 } ).then( first ),
-		ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'content', rvslots: 'main' } ).then( first )
-	).then( function ( a, b ) {
-		var hist = a.query.pages[ 0 ],
-			cur = b.query.pages[ 0 ];
-
-		return {
-			exists: !hist.missing,
-			revisions: hist.revisions || [],
-			text: cur.revisions ? cur.revisions[ 0 ].slots.main.content : ''
-		};
-	} );
+	return ronda.loadTalk( user );
 }
 
 /* ================================================================== *
@@ -1909,7 +1891,7 @@ function loadTalk( user ) {
  * ================================================================== */
 
 function formatDate( ts ) {
-	return new Date( ts ).toLocaleDateString( 'pt-BR' );
+	return ronda.util.formatDate( ts );
 }
 
 function link( title, text, params ) {
@@ -1922,9 +1904,7 @@ function expiryText( expiry ) {
 
 /** [[alvo|texto]] → texto, [[alvo]] → alvo (motivos de bloqueio vêm em wikitexto) */
 function plain( text ) {
-	return String( text || '' )
-		.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
-		.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	return ronda.util.plainLinks( text );
 }
 
 /** Link que abre um módulo do Ronda */
@@ -1940,7 +1920,7 @@ function action( mod, ctx, text ) {
 }
 
 function sep() {
-	return document.createTextNode( ' · ' );
+	return ronda.util.sep();
 }
 
 /** Diálogo: reverter (rollback) as edições do usuário que ainda estão no topo */
@@ -3027,7 +3007,7 @@ ronda.lists.bigRemovals = bigRemovals;
 /* ---------------- Interface ---------------- */
 
 function sep() {
-	return document.createTextNode( ' · ' );
+	return ronda.util.sep();
 }
 
 function pct( p ) {

@@ -529,10 +529,44 @@ var REASONS_TTL = 7 * 24 * 60 * 60 * 1000, // 1 semana, como no FastButtonsElimi
 	// Mensagens que dependem do domínio (#switch etc.) e por isso são expandidas
 	EXPAND_REASONS = [ 'deletereason-dropdown' ];
 
+/*
+ * Utilitários comuns — uma implementação só para os módulos (antes copiados em cada um).
+ */
+ronda.util = {
+	/** [[a|b]] → b, [[a]] → a */
+	plainLinks: function ( text ) {
+		return String( text || '' )
+			.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
+			.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	},
+	/** "a", "a e b", "a, b e c" */
+	listText: function ( values ) {
+		return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
+	},
+	/** Promessa que nunca falha: erro vira null (consultas opcionais de painéis) */
+	soft: function ( promise ) {
+		return promise.then( function ( d ) {
+			return d;
+		}, function () {
+			return $.Deferred().resolve( null ).promise();
+		} );
+	},
+	/** Mensagem do MediaWiki, ou o texto dado se ela não existir */
+	msgOr: function ( key, fallback ) {
+		return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
+	},
+	/** Data em pt-BR (dd/mm/aaaa) */
+	formatDate: function ( time ) {
+		return new Date( time ).toLocaleDateString( 'pt-BR' );
+	},
+	/** Separador " · " das linhas dos painéis */
+	sep: function () {
+		return document.createTextNode( ' · ' );
+	}
+};
+
 function stripLinks( text ) {
-	return text
-		.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
-		.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	return ronda.util.plainLinks( text );
 }
 
 /**
