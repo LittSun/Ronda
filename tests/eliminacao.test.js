@@ -34,7 +34,7 @@ test( 'Propor eliminação: um botão só na barra; o diálogo abre o formulári
 	const $d = a.$( '.ronda-dialog' ).last();
 	assert.strictEqual( $d.find( 'input:checked' ).length, 0, 'nada vem escolhido' );
 	assert.doesNotMatch( $d.text(), /sugerida/i );
-	assert.match( $d.find( '.ronda-elim-vda a' ).attr( 'href' ), /copyvios\.toolforge\.org\/\?.*title=Teste/ );
+	assert.match( $d.find( '.ronda-elim-vda a[target]' ).attr( 'href' ), /copyvios\.toolforge\.org\/\?.*title=Teste/ );
 
 	$d.find( 'input[value=semirrapida]' ).prop( 'checked', true );
 	$d.parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
@@ -85,4 +85,54 @@ test( 'Títulos parecidos e recriação', () => {
 	assert.strictEqual( t.recreationAlert( comPatrulha( [ { type: 'edit' } ] ), 'Teste' ), null, 'criação já patrulhada' );
 	assert.ok( t.recreationAlert( dados( '2025-01-01T00:00:00Z', recente ), 'Teste' ) );
 	assert.strictEqual( t.recreationAlert( dados( '2020-01-01T00:00:00Z', '2021-06-23T00:00:00Z' ), 'Teste' ), null, 'recriação antiga' );
+} );
+
+test( 'Verificar cópia: só com clique; primeiro só os links (sem a cota), a busca na web à parte; resultado e cache', async () => {
+	const pedidos = [];
+	const a = criar( {
+		rights: [ 'edit' ],
+		ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
+		ajax: ( o ) => {
+			if ( /copyvios/.test( o.url ) ) {
+				pedidos.push( o.data );
+				return { status: 'ok', meta: { cached: !!o.data.use_engine, time: 3 },
+					best: o.data.use_engine ? { url: 'https://exemplo.com/texto', confidence: 0.82, violation: 'suspected' } : { url: null, confidence: 0.1, violation: 'none' },
+					sources: [ { url: 'https://exemplo.com/texto', confidence: 0.82 }, { url: 'x', skipped: true } ] };
+			}
+		}
+	} );
+	const $w = a.ronda.copyvio.widget( a.ronda.ctx, () => {} );
+
+	a.$( 'body' ).append( $w );
+	assert.strictEqual( pedidos.length, 0, 'nada sem clique' );
+	$w.find( 'a[role=button]' ).first().trigger( 'click' );
+	await a.ate( () => /sem indício/.test( $w.text() ) );
+	assert.strictEqual( pedidos[ 0 ].use_engine, 0 );
+	assert.strictEqual( pedidos[ 0 ].action, 'search' );
+	assert.match( $w.text(), /10% — sem indício de cópia/ );
+	assert.match( $w.find( '.ronda-vda-out a' ).first().attr( 'href' ), /copyvios\.toolforge\.org\/\?.*use_engine=0/, 'o resultado abre a mesma consulta' );
+
+	$w.find( 'a[role=button]' ).eq( 1 ).trigger( 'click' );
+	await a.ate( () => /suspeita/.test( $w.text() ) );
+	assert.strictEqual( pedidos[ 1 ].use_engine, 1 );
+	assert.match( $w.text(), /82% — cópia suspeita — exemplo\.com\/texto/ );
+	assert.match( $w.text(), /com busca na web: 1 fonte\(s\), resultado guardado pela ferramenta/ );
+	assert.match( $w.text(), /via Earwig's Copyvio Detector, de The Earwig/ );
+	assert.strictEqual( $w.find( '.ronda-vda-via a' ).attr( 'href' ), 'https://copyvios.toolforge.org/' );
+	assert.match( $w.find( '.ronda-vda-out a' ).first().attr( 'href' ), /use_engine=1/ );
+
+	// De novo na mesma sessão: vem da sessão, sem outro pedido
+	a.ronda.copyvio.check( 'Teste', true );
+	await a.esperar( 20 );
+	assert.strictEqual( pedidos.length, 2 );
+} );
+
+test( 'Verificar cópia: erro da ferramenta aparece no lugar do resultado', async () => {
+	const a = criar( { ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
+		ajax: ( o ) => ( /copyvios/.test( o.url ) ? { status: 'error', error: { code: 'x', info: 'página não encontrada' } } : undefined ) } );
+	const $w = a.ronda.copyvio.widget( a.ronda.ctx );
+
+	$w.find( 'a[role=button]' ).first().trigger( 'click' );
+	await a.ate( () => /não foi possível/.test( $w.text() ) );
+	assert.match( $w.text(), /não foi possível verificar: página não encontrada/ );
 } );

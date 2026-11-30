@@ -1198,3 +1198,66 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 .ronda-alert-badge-after {
 	margin: 0 0 0 0.35em;
 }
+
+/* Detectar VDA: o resultado é o link para a consulta no detector */
+.ronda-vda-pct {
+	font-weight: bold;
+}
+
+/* Paleta de comandos */
+.ronda-paleta-busca {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	font-size: 1.05em;
+}
+
+.ronda-paleta-lista {
+	list-style: none;
+	margin: 8px 0 0;
+	padding: 0;
+	max-height: 50vh;
+	overflow: auto;
+}
+
+.ronda-paleta-lista li {
+	display: flex;
+	justify-content: space-between;
+	gap: 1em;
+	margin: 0;
+	padding: 5px 8px;
+	border-radius: 2px;
+	cursor: pointer;
+}
+
+.ronda-paleta-lista li.ronda-paleta-sel {
+	color: var( --color-inverted, #fff );
+	background: var( --background-color-progressive, #36c );
+}
+
+.ronda-paleta-grupo {
+	opacity: 0.7;
+	font-size: 0.85em;
+	white-space: nowrap;
+}
+
+.ronda-paleta-lista li.ronda-paleta-vazio {
+	cursor: default;
+	font-style: italic;
+}
+
+/* Avisar: aviso sugerido pela situação (ex.: guerra de edições) */
+.ronda-dialog .ronda-warn-sugerido > label {
+	font-weight: bold;
+}
+
+/* Histórico de ações */
+.ronda-hist {
+	max-height: 55vh;
+	overflow: auto;
+	margin: 0.5em 0 0 1.2em;
+}
+
+.ronda-hist li {
+	margin: 0 0 0.3em;
+}

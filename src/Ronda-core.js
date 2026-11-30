@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.11.0',
+		version: '0.12.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -64,6 +64,13 @@ var uid = 0,
 			},
 			// Buscar em segundo plano os dados dos painéis Usuário e Informações
 			prefetch: true,
+			// Filas de administração (desligáveis): eliminação rápida e pedidos de desbloqueio
+			adminQueues: {
+				er: true,
+				unblock: true
+			},
+			// Atalho da paleta de comandos ('' = desligado); Ctrl vale também como Cmd no Mac
+			paletteKey: 'Ctrl+K',
 			// Barra personalizada (Preferências › Barra), com as chaves de ronda.moduleKey
 			toolbar: {
 				order: [],    // ordem escolhida; botões fora da lista vêm depois, na ordem padrão
@@ -1513,38 +1520,6 @@ function brand() {
 	return $brand.append( document.createTextNode( ronda.msg( 'core-nome' ) ) );
 }
 
-/*
- * Modo de teste (só para o desenvolvedor, ativado pelo console):
- *   ronda.modoTeste( true )   // liga e recarrega a página
- *   ronda.modoTeste( false )  // desliga e recarrega
- *   ronda.modoTeste()         // diz se está ligado
- * Ligado, a barra mostra todos os módulos em todos os domínios, inclusive os que
- * só abrem por outros (ER, ESR, Consenso), ignorando a disponibilidade de cada um.
- * Os direitos continuam valendo: a API recusa o que a conta não pode fazer.
- * Fica salvo neste navegador (localStorage), não na conta.
- */
-ronda.TEST_USER = 'Little Sunshine';
-
-ronda.modoTeste = function ( on ) {
-	var allowed = mw.config.get( 'wgUserName' ) === ronda.TEST_USER;
-
-	if ( on === undefined ) {
-		return allowed && mw.storage.get( 'ronda-modo-teste' ) === '1';
-	}
-	if ( !allowed ) {
-		// eslint-disable-next-line no-console
-		console.warn( '[Ronda] ' + ronda.msg( 'core-teste-restrito' ) );
-		return false;
-	}
-	if ( on ) {
-		mw.storage.set( 'ronda-modo-teste', '1' );
-	} else {
-		mw.storage.remove( 'ronda-modo-teste' );
-	}
-	location.reload();
-	return !!on;
-};
-
 /**
  * Botões na ordem das preferências (toolbar.order): os da lista vêm na ordem dela; os
  * demais (ex.: um módulo novo), depois, na ordem padrão (mod.order).
@@ -1572,14 +1547,10 @@ ronda.toolbarSort = function ( mods, order ) {
 ronda.renderToolbar = function () {
 	var $group, $adminGroup, $bar, $more, $firstMore,
 		ctx = ronda.ctx,
-		testing = ronda.modoTeste(),
 		tb = ronda.config.toolbar || {},
 		hidden = tb.hidden || [],
 		more = tb.more || [],
 		available = ronda.toolbarSort( ronda.modules.filter( function ( m ) {
-			if ( testing ) {
-				return true;
-			}
 			// Módulos "hidden" só são abertos por outros (ex.: ER pelo Propor eliminação);
 			// os escondidos nas preferências da barra também ficam de fora
 			if ( m.hidden || hidden.indexOf( ronda.moduleKey( m ) ) !== -1 ) {
@@ -1618,18 +1589,7 @@ ronda.renderToolbar = function () {
 			.text( mod.label )
 			.attr( 'title', mod.title || '' )
 			.on( 'click', function () {
-				if ( !testing ) {
-					mod.open( ctx );
-					return;
-				}
-				// No modo de teste o módulo pode abrir fora do contexto previsto: erro vai ao console
-				try {
-					mod.open( ctx );
-				} catch ( e ) {
-					// eslint-disable-next-line no-console
-					console.error( '[Ronda] modo de teste — "' + mod.id + '":', e );
-					mw.notify( ronda.msg( 'core-teste-erro', mod.label, e.message ), { title: ronda.msg( 'core-nome' ), type: 'error' } );
-				}
+				mod.open( ctx );
 			} )
 			.one( 'mouseenter focus', function () {
 				if ( ronda.config.prefetch !== false ) {
@@ -1776,6 +1736,8 @@ ronda.PREFS = [
 	[ 'revert.links.watchlist', ronda.msg( 'core-links-rapidos-nas-paginas-vigiadas' ), 'check' ],
 	{ section: 'Filas' },
 	[ 'removals.bytes', ronda.msg( 'core-fila-remocoes-bytes' ), 'number' ],
+	[ 'adminQueues.er', ronda.msg( 'core-fila-er' ), 'check' ],
+	[ 'adminQueues.unblock', ronda.msg( 'core-fila-desbloqueio' ), 'check' ],
 	[ 'abuseLog.filters', ronda.msg( 'core-fila-abusos-filtros' ), 'list' ],
 	[ 'abuseLog.alert', ronda.msg( 'core-fila-abusos-alerta' ), 'list' ],
 	[ 'abuseLog', ronda.msg( 'core-fila-abusos-escolher' ), 'afpicker' ],
@@ -1795,6 +1757,7 @@ ronda.PREFS = [
 	[ 'unlink.currentNamespace', ronda.msg( 'core-desligar-tambem-no-dominio-da-propria' ), 'check' ],
 	[ 'maintenance.namespaces', ronda.msg( 'core-dominios-do-botao-manutencao-ex-0' ), 'list' ],
 	{ section: 'Barra' },
+	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
 	[ 'toolbar', ronda.msg( 'core-barra-intro' ), 'toolbar' ]
 ];
 
@@ -1830,10 +1793,9 @@ function numberMin( f ) {
  * @return {{ $element: jQuery, value: Function }} value() → { order, more, hidden }
  */
 function toolbarEditor( cur, intro ) {
-	var testing = ronda.modoTeste(),
-		$el = $( '<div class="ronda-pref-barra"></div>' ),
+	var $el = $( '<div class="ronda-pref-barra"></div>' ),
 		mods = ronda.modules.filter( function ( m ) {
-			return !m.hidden && ( testing || !m.rights || m.rights.some( function ( r ) {
+			return !m.hidden && ( !m.rights || m.rights.some( function ( r ) {
 				return ronda.can( r );
 			} ) );
 		} ),
@@ -2345,6 +2307,20 @@ function undoRecord( e ) {
 ronda.undo = {
 	current: null,
 
+	/** Há algo para desfazer? */
+	available: function () {
+		return !!undoGroup();
+	},
+
+	/** Desfaz o grupo atual */
+	runCurrent: function () {
+		var g = undoGroup();
+
+		if ( g ) {
+			ronda.undo.run( g );
+		}
+	},
+
 	/** Notificação com o botão Desfazer para o grupo atual */
 	offer: function ( afterLoad ) {
 		var g = undoGroup(),
@@ -2445,6 +2421,114 @@ ronda.undo = {
 		}
 		return req;
 	};
+}() );
+
+/* ------------------------------------------------------------------ *
+ * Histórico de ações: as últimas 50 ações gravadas pelo Ronda neste navegador
+ * (edições, reversões, eliminações, bloqueios, proteções, moções, patrulhas),
+ * com ligações. Fica no meta-painel e na paleta de comandos. Nada no modo de simulação.
+ * ------------------------------------------------------------------ */
+
+ronda.history = ( function () {
+	var KEY = 'ronda-historico',
+		MAX_ITEMS = 50,
+		ACTIONS = [ 'edit', 'rollback', 'delete', 'undelete', 'protect', 'block', 'unblock', 'move', 'patrol' ];
+
+	function list() {
+		try {
+			return JSON.parse( mw.storage.get( KEY ) || '[]' ) || [];
+		} catch ( e ) {
+			return [];
+		}
+	}
+
+	function add( entry ) {
+		mw.storage.set( KEY, JSON.stringify( [ entry ].concat( list() ).slice( 0, MAX_ITEMS ) ) );
+	}
+
+	/** Entrada do histórico a partir do pedido e da resposta da API, ou null */
+	function fromResponse( params, res ) {
+		var a = params.action,
+			r = res && res[ a ],
+			title = ( r && ( r.title || r.from ) ) || params.title || params.from || '';
+
+		if ( !r || r.result === 'Failure' || ( a === 'edit' && ( r.result !== 'Success' || r.nochange !== undefined ) ) ) {
+			return null;
+		}
+		return {
+			t: new Date().toISOString(),
+			a: a,
+			title: a === 'block' || a === 'unblock' ? '' : title,
+			user: a === 'block' || a === 'unblock' ? ( r.user || params.user || '' ) : ( a === 'rollback' ? params.user || '' : '' ),
+			to: a === 'move' ? ( r.to || params.to || '' ) : '',
+			rev: r.newrevid || r.revid || 0,
+			summary: String( params.summary || params.reason || '' ).slice( 0, 160 )
+		};
+	}
+
+	function label( a ) {
+		return {
+			edit: ronda.msg( 'core-hist-edicao' ), rollback: ronda.msg( 'core-hist-reversao' ), 'delete': ronda.msg( 'core-hist-eliminacao' ),
+			undelete: ronda.msg( 'core-hist-restauro' ), protect: ronda.msg( 'core-hist-protecao' ), block: ronda.msg( 'core-hist-bloqueio' ),
+			unblock: ronda.msg( 'core-hist-desbloqueio' ), move: ronda.msg( 'core-hist-mocao' ), patrol: ronda.msg( 'core-hist-patrulha' )
+		}[ a ] || a;
+	}
+
+	function open() {
+		var items = list(),
+			$ul = $( '<ul class="ronda-hist"></ul>' ),
+			$dlg;
+
+		if ( !items.length ) {
+			$ul.append( $( '<li class="ronda-feed-muted"></li>' ).text( ronda.msg( 'core-hist-vazio' ) ) );
+		}
+		items.forEach( function ( e ) {
+			var target = e.user ? $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contributions/' + e.user ) ).text( e.user )
+				: $( '<a></a>' ).attr( 'href', mw.util.getUrl( e.title ) ).text( e.title );
+
+			$ul.append( $( '<li></li>' ).append(
+				$( '<span class="ronda-feed-muted"></span>' ).text( new Date( e.t ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ) + ' · ' ),
+				$( '<b></b>' ).text( label( e.a ) ), ' ', target,
+				e.to ? [ ' → ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( e.to ) ).text( e.to ) ] : null,
+				e.rev ? [ ' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + e.rev ) ).text( 'diff' ) ] : null,
+				e.summary ? $( '<span class="ronda-feed-comment"></span>' ).text( ' — ' + e.summary.replace( /\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1' ) ) : null
+			) );
+		} );
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'core-hist-titulo' ),
+			width: 640,
+			content: [ $( '<p class="ronda-feed-muted"></p>' ).text( ronda.msg( 'core-hist-ajuda' ) ), $ul ],
+			buttons: [ { text: ronda.msg( 'core-hist-limpar' ), click: function () {
+				mw.storage.remove( KEY );
+				ronda.ui.close( $dlg );
+			} }, { text: ronda.msg( 'core-fechar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+		} );
+	}
+
+	// Registra as ações bem-sucedidas (fora da simulação)
+	( function () {
+		var post = api.postWithToken;
+
+		api.postWithToken = function ( type, params ) {
+			var req = post.apply( this, arguments );
+
+			if ( params && ACTIONS.indexOf( params.action ) !== -1 && !ronda.config.dryRun ) {
+				req.then( function ( res ) {
+					var e = fromResponse( params, res );
+
+					if ( e ) {
+						add( e );
+					}
+				} );
+			}
+			return req;
+		};
+	}() );
+
+	return { list: list, open: open, fromResponse: fromResponse };
 }() );
 
 /** Modo móvel (Minerva / MobileFrontend) */
@@ -2571,11 +2655,9 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 ronda.news = [
-	'Avisar: usuário bloqueado aparece no topo, com o prazo, e enviar um aviso pede confirmação',
-	'Avisar: conta com muitas edições ganha a indicação de experiente (limite em Preferências › Avisos)',
-	'Filas: Páginas novas pequenas não mostra mais as que já foram ampliadas depois de criadas',
-	'Filas › Alertas: as ocorrências dos filtros com alerta, com "!" quando há novidade',
-	'Monitorar este filtro: botão na página de cada filtro de abusos, que liga ou desliga o alerta'
+	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
+	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
+	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
@@ -2812,6 +2894,8 @@ ronda.openMeta = function () {
 		}() );
 
 		item( ronda.msg( 'core-meta-preferencias' ), ronda.openPreferences, true );
+		item( ronda.msg( 'core-paleta-meta', ronda.palette.keyLabel() ), ronda.palette.open );
+		item( ronda.msg( 'core-hist-titulo' ), ronda.history.open );
 		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
 		page( mw.util.getUrl( ronda.CHANGELOG_PAGE ), ronda.msg( 'core-meta-historico' ) );
 		item( ronda.msg( 'core-meta-informar-erro' ), ronda.openReport, true );
@@ -3029,13 +3113,6 @@ ronda.start = function () {
 					.attr( 'title', ronda.msg( 'core-nada-e-gravado-na-wiki-as' ) )
 			);
 		}
-		if ( $bar && ronda.modoTeste() ) {
-			$bar.find( '.ronda-brand' ).after(
-				$( '<span class="ui-state-error ui-corner-all ronda-dry ronda-teste"></span>' )
-					.text( ronda.msg( 'core-teste' ) )
-					.attr( 'title', ronda.msg( 'core-teste-dica' ) )
-			);
-		}
 		if ( $bar && ronda.isMobile() ) {
 			$bar.addClass( 'ronda-mobile' );
 		}
@@ -3052,6 +3129,374 @@ ronda.start = function () {
 		mw.hook( 'ronda.ready' ).fire( ronda );
 	} );
 };
+
+/* ------------------------------------------------------------------ *
+ * Paleta de comandos (Ctrl+K, editável em Preferências › Barra):
+ * tudo o que o Ronda faz nesta página, por busca, sem mouse.
+ * Ignora o atalho dentro de campos de texto e editores (lá, Ctrl+K insere link).
+ * ------------------------------------------------------------------ */
+
+ronda.palette = ( function () {
+	var USE_KEY = 'ronda-comandos-uso',
+		$open = null;
+
+	/** "Ctrl+Shift+K" → { ctrl, alt, shift, key } ou null */
+	function parseKey( text ) {
+		var parts = String( text || '' ).toLowerCase().split( '+' ).map( function ( x ) {
+				return x.trim();
+			} ).filter( Boolean ),
+			k = { ctrl: false, alt: false, shift: false, key: parts.pop() || '' };
+
+		parts.forEach( function ( m ) {
+			if ( m === 'ctrl' || m === 'control' || m === 'cmd' || m === 'meta' ) {
+				k.ctrl = true;
+			} else if ( m === 'alt' || m === 'option' ) {
+				k.alt = true;
+			} else if ( m === 'shift' ) {
+				k.shift = true;
+			}
+		} );
+		return k.key ? k : null;
+	}
+
+	function matches( e, k ) {
+		return !!k && ( e.ctrlKey || e.metaKey ) === k.ctrl && e.altKey === k.alt && e.shiftKey === k.shift &&
+			String( e.key || '' ).toLowerCase() === k.key;
+	}
+
+	/** Campo de texto, área de edição ou editor visual: o atalho é deles */
+	function typing( el ) {
+		return !!el && ( /^(input|textarea|select)$/i.test( el.nodeName ) || el.isContentEditable ||
+			$( el ).closest( '[contenteditable="true"], .ve-ce-surface, .CodeMirror, .cm-editor' ).length > 0 );
+	}
+
+	function keyLabel() {
+		return String( ronda.config.paletteKey || '' ).trim() || ronda.msg( 'core-paleta-sem-atalho' );
+	}
+
+	function usage() {
+		try {
+			return JSON.parse( mw.storage.get( USE_KEY ) || '{}' ) || {};
+		} catch ( e ) {
+			return {};
+		}
+	}
+
+	function used( id ) {
+		var u = usage();
+
+		u[ id ] = ( u[ id ] || 0 ) + 1;
+		mw.storage.set( USE_KEY, JSON.stringify( u ) );
+	}
+
+	function norm( t ) {
+		return String( t ).toLowerCase().normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' );
+	}
+
+	/** Comandos desta página: { id, label, group, hint, run } */
+	function commands() {
+		var ctx = ronda.ctx || {},
+			list = [];
+
+		ronda.modules.forEach( function ( m ) {
+			var ok;
+
+			try {
+				ok = m.isAvailable( ctx );
+			} catch ( e ) {
+				ok = false;
+			}
+			if ( ok ) {
+				list.push( { id: 'mod:' + m.id, label: m.label, group: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
+					hint: m.title || '', run: function () {
+						m.open( ctx );
+					} } );
+			}
+		} );
+		( ronda.lists && ronda.lists.available ? ronda.lists.available() : [] ).forEach( function ( q ) {
+			list.push( { id: 'fila:' + q.id, label: ronda.msg( 'core-paleta-fila', q.label ), group: ronda.msg( 'core-paleta-grupo-filas' ),
+				hint: q.title || '', run: function () {
+					ronda.lists.open( q.id );
+				} } );
+		} );
+		if ( ronda.undo.available() ) {
+			list.push( { id: 'desfazer', label: ronda.msg( 'core-desfazer' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.undo.runCurrent } );
+		}
+		list.push(
+			{ id: 'prefs', label: ronda.msg( 'core-meta-preferencias' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openPreferences },
+			{ id: 'meta', label: ronda.msg( 'core-paleta-meta-painel' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openMeta },
+			{ id: 'historico-acoes', label: ronda.msg( 'core-hist-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.history.open },
+			{ id: 'simulacao', label: ronda.msg( ronda.config.dryRun ? 'core-paleta-simulacao-desligar' : 'core-paleta-simulacao-ligar' ),
+				group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+					savePrefs( { dryRun: !ronda.config.dryRun } );
+				} },
+			{ id: 'doc', label: ronda.msg( 'core-meta-documentacao' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+				location.href = mw.util.getUrl( ronda.DOC_PAGE );
+			} },
+			{ id: 'historico', label: ronda.msg( 'core-meta-historico' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+				location.href = mw.util.getUrl( ronda.CHANGELOG_PAGE );
+			} },
+			{ id: 'erro', label: ronda.msg( 'core-meta-informar-erro' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openReport }
+		);
+		ronda.THEMES.forEach( function ( t ) {
+			if ( t[ 0 ] !== ( ronda.config.theme || '' ) ) {
+				list.push( { id: 'tema:' + t[ 0 ], label: ronda.msg( 'core-paleta-tema', t[ 1 ] ), group: ronda.msg( 'core-paleta-grupo-temas' ), run: function () {
+					ronda.applyTheme( t[ 0 ] );
+					savePrefs( { theme: t[ 0 ] } );
+				} } );
+			}
+		} );
+		return list;
+	}
+
+	/* ---------------- Páginas, usuários e números digitados ---------------- */
+
+	var USER_PREFIX = /^\s*(?:usu[aá]ri[oa](?:\(a\))?|user)\s*:\s*(.+?)\s*$/i,
+		searchCache = {};
+
+	function go( title, params ) {
+		return function () {
+			location.href = mw.util.getUrl( title, params );
+		};
+	}
+
+	function adminModule( id ) {
+		return ronda.modules.filter( function ( m ) {
+			return m.id === id && m.admin;
+		} )[ 0 ];
+	}
+
+	/** Comandos para um usuário digitado ("Usuário:Fulano" ou um IP) */
+	function userCommands( name ) {
+		var ns2 = mw.config.get( 'wgFormattedNamespaces' )[ 2 ],
+			uctx = { type: 'view', ns: 2, page: ns2 + ':' + name, title: name, exists: true, targetUser: name },
+			g = ronda.msg( 'core-paleta-grupo-usuario' ),
+			list = [
+				{ id: 'u-ir', label: ronda.msg( 'core-paleta-ir', ns2 + ':' + name ), group: g, run: go( ns2 + ':' + name ) },
+				{ id: 'u-contrib', label: ronda.msg( 'core-paleta-contribuicoes', name ), group: g, run: go( 'Special:Contributions/' + name ) }
+			],
+			info = ronda.getModule( 'info' ),
+			warn = ronda.getModule( 'avisar' ),
+			block = ronda.getModule( 'bloqueio' );
+
+		if ( info ) {
+			list.push( { id: 'u-info', label: ronda.msg( 'core-paleta-informacoes', name ), group: g, run: function () {
+				info.open( uctx );
+			} } );
+		}
+		if ( warn && ronda.can( 'edit' ) && name !== mw.config.get( 'wgUserName' ) ) {
+			list.push( { id: 'u-avisar', label: ronda.msg( 'core-paleta-avisar', name ), group: g, run: function () {
+				warn.open( $.extend( {}, uctx, { page: '' } ) );
+			} } );
+		}
+		if ( block && ronda.can( 'block' ) ) {
+			list.push( { id: 'u-bloquear', label: ronda.msg( 'core-paleta-bloquear', name ), group: g, run: function () {
+				block.open( uctx );
+			} } );
+		}
+		return list;
+	}
+
+	/** Comandos para uma página (título completo, com o domínio) */
+	function pageCommands( title, ns ) {
+		var names = mw.config.get( 'wgFormattedNamespaces' ),
+			bare = ns && names[ ns ] ? title.slice( names[ ns ].length + 1 ) : title,
+			pctx = { type: 'view', ns: ns || 0, page: title, title: bare, exists: true },
+			g = ronda.msg( 'core-paleta-grupo-pagina' ),
+			info = ronda.getModule( 'info' ),
+			del = adminModule( 'eliminacao' ),
+			prot = adminModule( 'protecao' ),
+			list = [ { id: 'p-ir', label: ronda.msg( 'core-paleta-ir', title ), group: g, run: go( title ) } ];
+
+		if ( info ) {
+			list.push( { id: 'p-info', label: ronda.msg( 'core-paleta-informacoes', title ), group: g, run: function () {
+				info.open( pctx );
+			} } );
+		}
+		if ( del && ronda.can( 'delete' ) ) {
+			list.push( { id: 'p-eliminar', label: ronda.msg( 'core-paleta-eliminar', title ), group: g, run: function () {
+				del.open( pctx );
+			} } );
+		}
+		if ( prot && ronda.can( 'protect' ) ) {
+			list.push( { id: 'p-proteger', label: ronda.msg( 'core-paleta-proteger', title ), group: g, run: function () {
+				prot.open( pctx );
+			} } );
+		}
+		return list;
+	}
+
+	/**
+	 * O que o texto digitado pode ser além de um comando: usuário, número (revisão ou
+	 * filtro) ou página (pelas sugestões da busca, quando já chegaram).
+	 */
+	function targetCommands( q ) {
+		var text = String( q || '' ).trim(),
+			m = USER_PREFIX.exec( text ),
+			list = [];
+
+		if ( text.length < 2 ) {
+			return list;
+		}
+		if ( m || mw.util.isIPAddress( text, true ) ) {
+			return userCommands( m ? m[ 1 ] : text );
+		}
+		if ( /^\d+$/.test( text ) ) {
+			return [
+				{ id: 'n-rev', label: ronda.msg( 'core-paleta-revisao', text ), group: ronda.msg( 'core-paleta-grupo-numero' ), run: go( 'Special:Diff/' + text ) },
+				{ id: 'n-filtro', label: ronda.msg( 'core-paleta-filtro', text ), group: ronda.msg( 'core-paleta-grupo-numero' ), run: go( 'Special:AbuseFilter/' + text ) }
+			];
+		}
+		( searchCache[ text ] || [] ).forEach( function ( p, i ) {
+			// A primeira sugestão com as ações; as demais só com "Ir para" e "Informações"
+			list = list.concat( pageCommands( p.title, p.ns ).slice( 0, i ? 2 : 4 ) );
+		} );
+		return list;
+	}
+
+	/** Sugestões de páginas para o texto (busca pelo começo do título), uma consulta por texto */
+	function searchPages( q ) {
+		var text = String( q || '' ).trim();
+
+		if ( text.length < 2 || searchCache[ text ] || USER_PREFIX.test( text ) || /^\d+$/.test( text ) || mw.util.isIPAddress( text, true ) ) {
+			return $.Deferred().resolve( searchCache[ text ] || [] ).promise();
+		}
+		return api.get( { action: 'query', list: 'prefixsearch', pssearch: text, pslimit: 4 } ).then( function ( d ) {
+			searchCache[ text ] = ( ( d.query || {} ).prefixsearch || [] ).map( function ( p ) {
+				return { title: p.title, ns: p.ns };
+			} );
+			return searchCache[ text ];
+		}, function () {
+			return [];
+		} );
+	}
+
+	/** Filtra por todas as palavras digitadas; os mais usados primeiro */
+	function filter( list, q ) {
+		var words = norm( q ).split( /\s+/ ).filter( Boolean ),
+			u = usage();
+
+		return list.filter( function ( c ) {
+			var text = norm( c.label + ' ' + c.group + ' ' + ( c.hint || '' ) );
+
+			return words.every( function ( w ) {
+				return text.indexOf( w ) !== -1;
+			} );
+		} ).map( function ( c, i ) {
+			return { c: c, i: i, starts: words.length && norm( c.label ).indexOf( words[ 0 ] ) === 0 ? 1 : 0 };
+		} ).sort( function ( a, b ) {
+			return ( b.starts - a.starts ) || ( ( u[ b.c.id ] || 0 ) - ( u[ a.c.id ] || 0 ) ) || ( a.i - b.i );
+		} ).map( function ( x ) {
+			return x.c;
+		} );
+	}
+
+	function open() {
+		var all, shown = [], sel = 0, timer,
+			$input = $( '<input type="search" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
+				.attr( { placeholder: ronda.msg( 'core-paleta-buscar' ), 'aria-label': ronda.msg( 'core-paleta-buscar' ), autocomplete: 'off' } ),
+			$list = $( '<ul class="ronda-paleta-lista" role="listbox"></ul>' ),
+			$dlg;
+
+		if ( $open ) {
+			ronda.ui.close( $open );
+			return;
+		}
+		all = commands();
+
+		function paint() {
+			$list.children().removeClass( 'ronda-paleta-sel' ).attr( 'aria-selected', 'false' )
+				.eq( sel ).addClass( 'ronda-paleta-sel' ).attr( 'aria-selected', 'true' );
+			if ( $list.children().eq( sel )[ 0 ] && $list.children().eq( sel )[ 0 ].scrollIntoView ) {
+				$list.children().eq( sel )[ 0 ].scrollIntoView( { block: 'nearest' } );
+			}
+		}
+
+		function render() {
+			shown = filter( all, $input.val() ).concat( targetCommands( $input.val() ) );
+			sel = 0;
+			$list.empty();
+			if ( !shown.length ) {
+				$list.append( $( '<li class="ronda-paleta-vazio"></li>' ).text( ronda.msg(
+					searchCache[ $input.val().trim() ] || $input.val().trim().length < 2 ? 'core-paleta-nada' : 'core-paleta-procurando' ) ) );
+				return;
+			}
+			shown.forEach( function ( c, i ) {
+				$( '<li role="option"></li>' ).append(
+					$( '<span class="ronda-paleta-rotulo"></span>' ).text( c.label ),
+					$( '<span class="ronda-paleta-grupo"></span>' ).text( c.group )
+				).attr( 'title', c.hint || '' ).on( 'mousemove', function () {
+					if ( sel !== i ) {
+						sel = i;
+						paint();
+					}
+				} ).on( 'click', function () {
+					run( i );
+				} ).appendTo( $list );
+			} );
+			paint();
+		}
+
+		function run( i ) {
+			var c = shown[ i ];
+
+			if ( !c ) {
+				return;
+			}
+			used( c.id );
+			ronda.ui.close( $dlg );
+			c.run();
+		}
+
+		$input.on( 'input', function () {
+			var q = $input.val();
+
+			render();
+			// Sugestões de páginas: depois de uma pausa na digitação
+			clearTimeout( timer );
+			timer = setTimeout( function () {
+				searchPages( q ).then( function () {
+					if ( $input.val() === q ) {
+						render();
+					}
+				} );
+			}, 250 );
+		} ).on( 'keydown', function ( e ) {
+			if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+				e.preventDefault();
+				sel = ( sel + ( e.key === 'ArrowDown' ? 1 : -1 ) + shown.length ) % Math.max( shown.length, 1 );
+				paint();
+			} else if ( e.key === 'Enter' ) {
+				e.preventDefault();
+				run( sel );
+			}
+		} );
+
+		$dlg = $open = ronda.ui.dialog( {
+			title: ronda.msg( 'core-paleta-titulo' ),
+			width: 480,
+			content: [ $input, $list ],
+			buttons: []
+		} );
+		$dlg.dialog( 'widget' ).addClass( 'ronda-paleta' );
+		$dlg.on( 'dialogclose', function () {
+			$open = null;
+			clearTimeout( timer );
+		} );
+		render();
+		$input.trigger( 'focus' );
+	}
+
+	$( document ).on( 'keydown.rondaPaleta', function ( e ) {
+		if ( matches( e, parseKey( ronda.config.paletteKey ) ) && ( $open || !typing( e.target ) ) && ronda.ctx ) {
+			e.preventDefault();
+			open();
+		}
+	} );
+
+	return { open: open, commands: commands, filter: filter, parseKey: parseKey, matches: matches, typing: typing, keyLabel: keyLabel,
+		targetCommands: targetCommands, searchPages: searchPages };
+}() );
 
 // jQuery 3 executa isto depois do código síncrono: todos os arquivos já se registraram
 $( function () {

@@ -428,6 +428,44 @@ function loadTalk( user ) {
  * Nunca rejeita: se a consulta falhar, o diálogo abre sem essas informações.
  * @return {Promise} { block: blockOf() ou null, edits: número ou null }
  */
+/* ---------------- Guerra de edições ---------------- */
+
+var REVERT_TAGS = [ 'mw-rollback', 'mw-undo', 'mw-manual-revert' ],
+	WAR_LIMIT = 3;
+
+/**
+ * Reversões por usuário entre as edições dadas (etiquetas de reversão do MediaWiki).
+ * @return {Object[]} [ { user, n } ], do que mais reverteu para o que menos
+ */
+function revertCounts( revisions ) {
+	var by = {};
+
+	( revisions || [] ).forEach( function ( r ) {
+		if ( r.user && ( r.tags || [] ).some( function ( t ) {
+			return REVERT_TAGS.indexOf( t ) !== -1;
+		} ) ) {
+			by[ r.user ] = ( by[ r.user ] || 0 ) + 1;
+		}
+	} );
+	return Object.keys( by ).map( function ( u ) {
+		return { user: u, n: by[ u ] };
+	} ).sort( function ( a, b ) {
+		return b.n - a.n;
+	} );
+}
+
+/** Edições das últimas 24 h na página, com as etiquetas */
+function loadRecentRevisions( title ) {
+	return ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'user|timestamp|tags', rvlimit: 100,
+		rvend: new Date( Date.now() - 864e5 ).toISOString() } ).then( function ( d ) {
+		return ( ( ( d.query || {} ).pages || [] )[ 0 ] || {} ).revisions || [];
+	}, function () {
+		return [];
+	} );
+}
+
+ronda.editWar = { counts: revertCounts, load: loadRecentRevisions, LIMIT: WAR_LIMIT };
+
 function loadStanding( user ) {
 	var isIP = mw.util.isIPAddress( user, true ),
 		params = isIP
@@ -573,6 +611,12 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		) ) );
 	}
 
+	// Guerra de edições: reverteu muitas vezes nesta página nas últimas 24 h
+	if ( standing.reverts >= WAR_LIMIT ) {
+		$content.append( ronda.ui.message( 'highlight', $( '<span class="ronda-warn-war"></span>' ).text(
+			ronda.msg( 'patrulha-guerra-aviso', user, standing.reverts, ctx.page ) ) ) );
+	}
+
 	/* ---------------- Reversão ---------------- */
 
 	if ( mode === 'revert' ) {
@@ -657,7 +701,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		}
 
 		ronda.catalog.warnings.forEach( function ( item, order ) {
-			var cb, prev, sug, $params, $level, fields, report, vreport, k, $note, $star, done;
+			var cb, prev, sug, $params, $level, fields, report, vreport, k, $note, $star, done, war;
 
 			if ( ( item.ip === true && !isIP ) || ( item.ip === false && isIP ) ) {
 				return;
@@ -675,7 +719,9 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			sug = suggest( prev );
 			done = notified( item, talk );
 
-			cb = ronda.ui.checkbox( item.label + ( prev ? ' · ' + prev.level : '' ) + ( done ? ' · ' + ronda.msg( 'patrulha-ja-notificado' ) : '' ), false );
+			war = item.id === 'ge' && standing.reverts >= WAR_LIMIT;
+			cb = ronda.ui.checkbox( item.label + ( prev ? ' · ' + prev.level : '' ) + ( done ? ' · ' + ronda.msg( 'patrulha-ja-notificado' ) : '' ) +
+				( war ? ' · ' + ronda.msg( 'patrulha-guerra-sugerido', standing.reverts ) : '' ), false );
 			$params = $( '<div class="ronda-tag-params"></div>' ).hide();
 
 			if ( item.levels ) {
@@ -728,7 +774,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			}
 
 			cb.$element
-				.addClass( 'ronda-tag ronda-warn' + ( prev ? ' ronda-warn-prior' : '' ) + ( done ? ' ronda-warn-done' : '' ) )
+				.addClass( 'ronda-tag ronda-warn' + ( prev ? ' ronda-warn-prior' : '' ) + ( done ? ' ronda-warn-done' : '' ) + ( war ? ' ronda-warn-sugerido' : '' ) )
 				.attr( 'title', item.title + ( prev
 					? ronda.msg( 'patrulha-ultimo-aviso-em', LEVEL_ORDINAL[ prev.level ], formatDate( prev.time ) )
 					: '' ) + ( done ? ' — ' + ronda.msg( 'patrulha-ja-notificado-dica', done.category ) : '' ) )
@@ -1254,9 +1300,15 @@ function open( ctx, mode ) {
 	$.when(
 		loadTalk( ctx.targetUser ),
 		mode === 'revert' ? loadRevertPlan( ctx ) : null,
-		loadStanding( ctx.targetUser )
-	).then( function ( talk, plan, standing ) {
-		showForm( ctx, mode, talk, plan, standing );
+		loadStanding( ctx.targetUser ),
+		// Reversões do usuário na página nas últimas 24 h (guerra de edições)
+		ctx.page && ctx.ns >= 0 ? loadRecentRevisions( ctx.page ) : null
+	).then( function ( talk, plan, standing, recent ) {
+		var mine = revertCounts( recent ).filter( function ( x ) {
+			return x.user === ctx.targetUser;
+		} )[ 0 ];
+
+		showForm( ctx, mode, talk, plan, $.extend( {}, standing, { reverts: mine ? mine.n : 0 } ) );
 	}, ronda.fail );
 }
 
@@ -2504,7 +2556,8 @@ var MAX = 10,
 				return $( '<span class="ronda-feed-muted"></span>' ).append(
 					$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:AbuseLog/' + e.id ) ).text( ronda.abuse.label( e.filter_id, e.filter ) ),
 					document.createTextNode( ' · ' + ronda.abuseResultText( e.result ) + ' · ' +
-						new Date( e.timestamp ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ) ) );
+						new Date( e.timestamp ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ) ),
+					alertActions( e ) );
 			}, key: 'abuselog', link: 'revid', sizes: false, empty: ronda.msg( 'patrulha-fila-alertas-vazia' ) },
 		// Páginas novas pequenas: o tamanho máximo (smallPages.bytes) fica nas preferências
 		{ id: 'PNP', label: ronda.msg( 'patrulha-fila-pequenas' ), title: ronda.msg( 'patrulha-fila-pequenas-dica', smallPageBytes() ), params: function () {
@@ -2581,11 +2634,126 @@ var MAX = 10,
 					return withoutRefs( list, contents );
 				} );
 		}, key: 'recentchanges', link: 'rcid', empty: ronda.msg( 'patrulha-fila-semref-vazia' ) },
-		{ id: 'ER', label: ronda.msg( 'patrulha-eliminacao-rapida' ), title: ronda.msg( 'patrulha-paginas-marcadas-para-eliminacao-rapida' ), params: function () {
-			return { list: 'categorymembers', cmtitle: 'Categoria:!Páginas para eliminação rápida', cmlimit: MAX };
-		}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ) }
+		// Eliminação rápida: as marcadas há mais tempo primeiro, com a regra e há quanto tempo
+		{ id: 'ER', label: ronda.msg( 'patrulha-eliminacao-rapida' ), title: ronda.msg( 'patrulha-paginas-marcadas-para-eliminacao-rapida' ),
+			category: ronda.catalog.speedyCategory, show: function () {
+				return ( ronda.config.adminQueues || {} ).er !== false;
+			}, params: function () {
+				return { list: 'categorymembers', cmtitle: ronda.catalog.speedyCategory, cmprop: 'title|timestamp', cmsort: 'timestamp', cmdir: 'asc', cmlimit: MAX };
+			}, pick: function ( list ) {
+				return speedyRules( list );
+			}, note: function ( item ) {
+				return [ item.rule, ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ].filter( Boolean ).join( ' · ' );
+			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ) },
+		// Pedidos de desbloqueio (quem pode bloquear): os mais antigos primeiro
+		{ id: 'DESB', label: ronda.msg( 'patrulha-fila-desbloqueio' ), title: ronda.msg( 'patrulha-fila-desbloqueio-dica' ), right: 'block',
+			category: ronda.catalog.unblockCategory, show: function () {
+				return ( ronda.config.adminQueues || {} ).unblock !== false;
+			}, params: function () {
+				return { list: 'categorymembers', cmtitle: ronda.catalog.unblockCategory, cmprop: 'title|timestamp', cmsort: 'timestamp', cmdir: 'asc', cmlimit: MAX };
+			}, note: function ( item ) {
+				return ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) );
+			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-fila-desbloqueio-vazia' ) }
 	],
 	runId = 0;
+
+/** "3 h", "2 dias" */
+function age( ts ) {
+	var h = Math.max( 0, Math.round( ( Date.now() - Date.parse( ts ) ) / 36e5 ) );
+
+	return h < 1 ? ronda.msg( 'patrulha-idade-minutos' ) : h < 48 ? ronda.msg( 'patrulha-idade-horas', h ) : ronda.msg( 'patrulha-idade-dias', Math.round( h / 24 ) );
+}
+
+/** Regra da marcação {{ER|regra}} de cada página da fila */
+function speedyRules( list ) {
+	if ( !list.length ) {
+		return list;
+	}
+	return ronda.api.get( { action: 'query', titles: list.map( function ( x ) {
+		return x.title;
+	} ).join( '|' ), prop: 'revisions', rvprop: 'content', rvslots: 'main' } ).then( function ( d ) {
+		var rules = {};
+
+		( ( d.query || {} ).pages || [] ).forEach( function ( p ) {
+			var text = ( ( ( p.revisions || [] )[ 0 ] || {} ).slots || {} ).main,
+				m = text && /\{\{\s*(?:Predefinição:|Template:)?ER\s*\|\s*([^|}]+)/i.exec( text.content || '' );
+
+			rules[ p.title ] = m ? m[ 1 ].trim() : '';
+		} );
+		return list.map( function ( x ) {
+			return $.extend( {}, x, { rule: rules[ x.title ] || '' } );
+		} );
+	}, function () {
+		return list;
+	} );
+}
+
+/**
+ * Selo "!" nas filas de categoria (ER, desbloqueio) com item novo desde a última vez
+ * que a fila foi aberta. Uma consulta leve por fila, ao abrir as Filas.
+ */
+function SEEN( id ) {
+	return 'ronda-fila-vista-' + id;
+}
+
+function markFresh( def, $link ) {
+	if ( !def.category ) {
+		return;
+	}
+	ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: def.category, cmprop: 'timestamp', cmsort: 'timestamp', cmdir: 'desc', cmlimit: 1 } )
+		.then( function ( d ) {
+			var top = ( ( d.query || {} ).categorymembers || [] )[ 0 ],
+				seen = mw.storage.get( SEEN( def.id ) );
+
+			if ( top && ( !seen || top.timestamp > seen ) && !$link.find( '.ronda-alert-badge' ).length ) {
+				$link.append( $( '<span class="ronda-alert-badge ronda-alert-badge-after">!</span>' ) ).data( 'top', top.timestamp );
+			}
+		} );
+}
+
+/**
+ * Fila Alertas: agir sem sair da fila. "diff" e "reverter" só para edições gravadas;
+ * "avisar" e "bloquear" (quem pode) para o autor da ocorrência.
+ */
+function alertActions( e ) {
+	var $a = $( '<span class="ronda-feed-acoes"></span>' ),
+		ctx = { type: 'diff', ns: e.ns || 0, page: e.title, title: e.title, exists: true, targetUser: e.user },
+		rev = ronda.getModule( 'reverter' ),
+		warn = ronda.getModule( 'avisar' ),
+		block = ronda.getModule( 'bloqueio' );
+
+	function act( text, fn ) {
+		$a.append( ' · ', $( '<a href="#" role="button"></a>' ).text( text ).on( 'click', function ( ev ) {
+			ev.preventDefault();
+			fn();
+		} ) );
+	}
+
+	if ( e.revid ) {
+		$a.append( ' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + e.revid ) ).text( ronda.msg( 'patrulha-fila-acao-diff' ) ) );
+		if ( rev && e.user && ronda.can( 'edit' ) ) {
+			// Volta à versão anterior à edição da ocorrência (o Reverter confere as posteriores)
+			act( ronda.msg( 'patrulha-fila-acao-reverter' ), function () {
+				ronda.api.get( { action: 'query', revids: e.revid, prop: 'revisions', rvprop: 'ids' } ).then( function ( d ) {
+					var r = ( ( ( d.query.pages || [] )[ 0 ] || {} ).revisions || [] )[ 0 ] || {};
+
+					rev.open( $.extend( {}, ctx, { oldId: r.parentid, newId: e.revid } ) );
+				}, ronda.fail );
+			} );
+		}
+	}
+	if ( warn && e.user && ronda.can( 'edit' ) ) {
+		act( ronda.msg( 'patrulha-fila-acao-avisar' ), function () {
+			warn.open( ctx );
+		} );
+	}
+	if ( block && e.user && ronda.can( 'block' ) ) {
+		act( ronda.msg( 'patrulha-fila-acao-bloquear' ), function () {
+			block.open( $.extend( {}, ctx, { type: 'view', ns: 2 } ) );
+		} );
+	}
+	return $a;
+}
 
 /** Limite das Grandes remoções, em bytes (preferências: removals.bytes) */
 function removalBytes() {
@@ -2643,7 +2811,7 @@ function sizeDiff( item ) {
 	return d > 0 ? '+' + d : String( d );
 }
 
-ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob };
+ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob, speedyRules: speedyRules, age: age };
 
 /** O texto tem alguma tag <ref> (inclusive <ref name="…"/>)? Comentários não contam */
 function hasRefTag( text ) {
@@ -2919,6 +3087,12 @@ function render( $out, def, list ) {
 
 		attachHover( $link, item, def );
 
+		if ( def.link === 'page' && def.note ) {
+			note = def.note( item );
+			if ( note ) {
+				$li.append( sep(), typeof note === 'string' ? $( '<span class="ronda-feed-muted"></span>' ).text( note ) : note );
+			}
+		}
 		if ( def.link !== 'page' ) {
 			// Listas sem tamanho (def.sizes === false) não mostram a diferença
 			if ( def.sizes !== false ) {
@@ -2995,8 +3169,14 @@ function open( ctx, listId ) {
 					e.preventDefault();
 					$bar.find( '.ronda-up-current' ).removeClass( 'ronda-up-current' ).removeAttr( 'aria-current' );
 					$( this ).addClass( 'ronda-up-current' ).attr( 'aria-current', 'true' );
+					// Fila de categoria aberta: o que está nela agora conta como visto
+					if ( def.category ) {
+						mw.storage.set( SEEN( def.id ), $( this ).data( 'top' ) || new Date().toISOString() );
+						$( this ).find( '.ronda-alert-badge' ).remove();
+					}
 					load( def, $out );
 				} ).attr( 'data-fila', def.id ) );
+			markFresh( def, $bar.children( 'a' ).last() );
 		} );
 
 		$panel.append( $bar, $out );
@@ -3005,6 +3185,15 @@ function open( ctx, listId ) {
 		}
 	} );
 }
+
+/** Filas que esta conta vê agora: [ { id, label, title } ] (para a paleta de comandos) */
+ronda.lists.available = function () {
+	return LISTS.filter( function ( def ) {
+		return ( !def.right || ronda.can( def.right ) ) && ( !def.show || def.show() );
+	} ).map( function ( def ) {
+		return { id: def.id, label: def.label, title: def.title };
+	} );
+};
 
 ronda.lists.open = function ( listId ) {
 	if ( !$( '#ronda-toolbar .ronda-btn-listar' ).hasClass( 'ronda-btn-on' ) ) {

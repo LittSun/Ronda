@@ -2272,17 +2272,143 @@ var TYPES = [ 'rapida', 'semirrapida', 'consenso' ],
 	};
 
 /** Detector de cópia (Earwig's Copyvio Detector), numa aba nova */
-ronda.copyvioUrl = function ( title ) {
+/** @param {boolean} [linksOnly] a mesma consulta do "verificar" (só os links da página) */
+ronda.copyvioUrl = function ( title, linksOnly ) {
 	return 'https://copyvios.toolforge.org/?' + $.param( {
 		lang: mw.config.get( 'wgContentLanguage' ) || 'pt',
 		project: 'wikipedia',
 		title: title,
-		use_engine: 1,
+		use_engine: linksOnly ? 0 : 1,
 		use_links: 1,
 		turnitin: 0,
 		action: 'search'
 	} );
 };
+
+/*
+ * Verificação de cópia pela API do Earwig's Copyvio Detector (api.json).
+ * - Só com clique: a busca na web (use_engine) tem cota global de ~1000 por dia,
+ *   dividida com todas as wikis. Primeiro só os links externos da página, que não gastam a cota.
+ * - Uma verificação por vez (a ferramenta atende um pedido de cada vez) e resultado
+ *   guardado na sessão por título; a própria ferramenta também guarda resultados.
+ */
+var VDA_API = 'https://copyvios.toolforge.org/api.json',
+	VDA_SITE = 'https://copyvios.toolforge.org/',
+	vdaQueue = $.Deferred().resolve().promise(),
+	vdaMemo = {};
+
+function vdaCheck( title, engine ) {
+	var key = 'ronda-vda:' + ( engine ? 'web:' : 'links:' ) + title,
+		store = mw.storage && mw.storage.session,
+		saved = store && store.getObject( key ),
+		run;
+
+	if ( saved ) {
+		return $.Deferred().resolve( saved ).promise();
+	}
+	if ( vdaMemo[ key ] ) {
+		return vdaMemo[ key ];
+	}
+	run = vdaQueue.then( null, function () {
+		return null;
+	} ).then( function () {
+		return $.ajax( { url: VDA_API, dataType: 'json', timeout: 180e3, data: {
+			version: 1, action: 'search', project: 'wikipedia', lang: mw.config.get( 'wgContentLanguage' ) || 'pt',
+			title: title, use_engine: engine ? 1 : 0, use_links: 1
+		} } );
+	} ).then( function ( d ) {
+		if ( !d || d.status !== 'ok' ) {
+			return $.Deferred().reject( ( d && d.error && d.error.info ) || '?' ).promise();
+		}
+		if ( store ) {
+			store.setObject( key, d );
+		}
+		return d;
+	}, function ( xhr, status ) {
+		return $.Deferred().reject( status === 'timeout' ? ronda.msg( 'paginas-vda-demorou' ) : ronda.msg( 'paginas-vda-indisponivel' ) ).promise();
+	} );
+	vdaMemo[ key ] = run;
+	run.then( null, function () {
+		delete vdaMemo[ key ];
+	} );
+	vdaQueue = run;
+	return run;
+}
+
+/** Texto do resultado: { level: 'suspected'|'possible'|'none', pct, url, cached } */
+function vdaSummary( d ) {
+	var best = d.best || {};
+
+	return {
+		level: best.violation || 'none',
+		pct: Math.round( ( best.confidence || 0 ) * 100 ),
+		url: best.url || null,
+		cached: !!( d.meta && d.meta.cached ),
+		sources: ( d.sources || [] ).filter( function ( x ) {
+			return !x.skipped && !x.excluded;
+		} ).length
+	};
+}
+
+/**
+ * Linha "Verificar cópia": botões, resultado e o relatório completo.
+ * @param {Object} ctx
+ * @param {Function} [onSuspect] chamado quando o resultado é suspeito ou possível
+ */
+function vdaWidget( ctx, onSuspect ) {
+	var $box = $( '<span class="ronda-vda"></span>' ),
+		$out = $( '<span class="ronda-vda-out"></span>' ),
+		$links = $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'paginas-vda-verificar' ) ).attr( 'title', ronda.msg( 'paginas-vda-verificar-dica' ) ),
+		$web = $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'paginas-vda-web' ) ).attr( 'title', ronda.msg( 'paginas-vda-web-dica' ) );
+
+	function run( engine ) {
+		$out.empty().append( $( '<span class="ronda-feed-muted"></span>' ).text( ronda.msg( engine ? 'paginas-vda-buscando' : 'paginas-vda-verificando' ) ) );
+		vdaCheck( ctx.page, engine ).then( function ( d ) {
+			var v = vdaSummary( d );
+
+			$out.empty().append(
+				// O resultado leva à mesma consulta no detector, com as partes iguais destacadas
+				$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page, !engine ) )
+					.attr( 'title', ronda.msg( 'paginas-vda-abrir-consulta' ) )
+					.addClass( 'ronda-vda-pct ' + ( v.level === 'suspected' ? 'ronda-bad' : v.level === 'possible' ? 'ronda-up-hot' : 'ronda-ok' ) )
+					.text( ronda.msg( 'paginas-vda-resultado', v.pct, ( v.level === 'suspected' ? ronda.msg( 'paginas-vda-suspeito' ) : v.level === 'possible' ? ronda.msg( 'paginas-vda-possivel' ) : ronda.msg( 'paginas-vda-nenhum' ) ) ) ),
+				v.url ? [ document.createTextNode( ' — ' ), $( '<a target="_blank" rel="noopener nofollow"></a>' ).attr( 'href', v.url ).text( v.url.replace( /^https?:\/\/(www\.)?/, '' ).slice( 0, 60 ) ) ] : null,
+				$( '<span class="ronda-feed-muted"></span>' ).text( ' (' + ronda.msg( engine ? 'paginas-vda-com-web' : 'paginas-vda-so-links', v.sources ) +
+					( v.cached ? ronda.msg( 'paginas-vda-cache' ) : '' ) + ')' ),
+				vdaCredit()
+			);
+			if ( engine ) {
+				$web.remove();
+			}
+			if ( v.level !== 'none' && onSuspect ) {
+				onSuspect( v, $out );
+			}
+		}, function ( err ) {
+			$out.empty().append( $( '<span class="ronda-bad"></span>' ).text( ronda.msg( 'paginas-vda-erro', err ) ) );
+		} );
+	}
+
+	$links.on( 'click', function ( e ) {
+		e.preventDefault();
+		run( false );
+	} );
+	$web.on( 'click', function ( e ) {
+		e.preventDefault();
+		run( true );
+	} );
+
+	return $box.append( $links, ' · ', $web, ' · ',
+		$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page ) ).text( ronda.msg( 'paginas-vda-relatorio' ) ),
+		' ', $out );
+}
+
+/** Atribuição: "via Earwig's Copyvio Detector, de The Earwig" */
+function vdaCredit() {
+	return $( '<span class="ronda-feed-muted ronda-vda-via"></span>' ).append( document.createTextNode( ' ' + ronda.msg( 'paginas-vda-via' ) + ' ' ),
+		$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', VDA_SITE ).text( ronda.msg( 'paginas-vda-credito' ) ) );
+}
+
+ronda.copyvio = { check: vdaCheck, summary: vdaSummary, widget: vdaWidget };
 
 function open( ctx ) {
 	var available = TYPES.filter( function ( id ) {
@@ -2309,9 +2435,7 @@ function open( ctx ) {
 	$content.append( $list );
 	if ( ctx.ns === 0 ) {
 		$content.append( $( '<p class="ronda-elim-vda"></p>' ).append(
-			$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page ) ).text( ronda.msg( 'paginas-detectar-vda' ) ),
-			document.createTextNode( ' — ' + ronda.msg( 'paginas-detectar-vda-dica' ) )
-		) );
+			document.createTextNode( ronda.msg( 'paginas-detectar-vda' ) + ': ' ), vdaWidget( ctx ) ) );
 	}
 
 	$dlg = ronda.ui.dialog( {
@@ -3876,9 +4000,12 @@ function loadInfo( ctx ) {
 			ctx.ns === 0 && ctx.exists && !ctx.isMainPage ? soft( ronda.api.get( { action: 'query', list: 'search',
 				srsearch: ctx.title, srnamespace: 0, srlimit: 10, srinfo: '', srprop: '' } ) ) : null,
 			// Página eliminada: a criação mais recente, pelo registro
-			!ctx.exists ? soft( ronda.api.get( { action: 'query', list: 'logevents', letype: 'create', letitle: ctx.page, lelimit: 1 } ) ) : null
-		).then( function ( m, first, revs, deleted, patrol, views, lw, search, created ) {
+			!ctx.exists ? soft( ronda.api.get( { action: 'query', list: 'logevents', letype: 'create', letitle: ctx.page, lelimit: 1 } ) ) : null,
+			// Reversões das últimas 24 h (guerra de edições)
+			ctx.exists && ronda.editWar ? ronda.editWar.load( ctx.page ) : null
+		).then( function ( m, first, revs, deleted, patrol, views, lw, search, created, recent ) {
 			return { main: m, first: first, revisions: revs, deleted: deleted, patrol: patrol, views: views, autoQuality: lw, pe: pe, talk: talk,
+				reverts: ronda.editWar ? ronda.editWar.counts( recent || [] ) : [],
 				created: ( ( created && created.query ) || {} ).logevents || [],
 				similar: similarTitles( ctx.title, ( ( search && search.query ) || {} ).search || [] ) };
 		} );
@@ -3892,7 +4019,7 @@ function renderInfo( $panel, ctx, data ) {
 		addTo = ronda.ui.addTo,
 		page, peExists, talkPage, quality, firstRev, contributors, anon, total, unpatrolled, newRc,
 		maintenance, wikidata, langs, refs, $catLinks = $( '#mw-normal-catlinks a' ).not( ':first' ),
-		$status, $recreated, $similar, $protect, $creation, $edits, $content, $maint, $links, $patrol, $audience, $actions, $view, rec;
+		$status, $recreated, $similar, $protect, $creation, $edits, $reverts, $content, $maint, $links, $patrol, $audience, $actions, $view, rec;
 
 	function flag( ok, what, href ) {
 		var $c = ok && href ? $( '<a></a>' ).attr( 'href', href ) : $( '<span></span>' );
@@ -3991,6 +4118,7 @@ function renderInfo( $panel, ctx, data ) {
 	$protect = L.row( ronda.msg( 'paginas-info-protecao' ) );
 	$creation = L.row( ronda.msg( 'paginas-info-criacao' ) );
 	$edits = L.row( ronda.msg( 'paginas-info-edicoes' ) );
+	$reverts = L.row( ronda.msg( 'paginas-info-reversoes' ) );
 	$content = L.row( ronda.msg( 'paginas-info-conteudo' ) );
 	$maint = L.row( ronda.msg( 'paginas-info-manutencao' ) );
 	$links = L.row( ronda.msg( 'paginas-info-ligacoes' ) );
@@ -4085,6 +4213,15 @@ function renderInfo( $panel, ctx, data ) {
 			addTo( $edits, [ document.createTextNode( ronda.msg( 'paginas-edicoes-eliminadas' ) + ': ' ),
 				a( mw.util.getUrl( 'Special:Undelete/' + ctx.page ), String( ( ( ( data.deleted.query.pages || [] )[ 0 ] || {} ).deletedrevisions || [] ).length || 'nenhuma' ) ) ] );
 		}
+
+		// Reversões nas últimas 24 h, por usuário; a partir de 3, destaque de guerra de edições
+		( data.reverts || [] ).forEach( function ( x ) {
+			var war = x.n >= ronda.editWar.LIMIT;
+
+			addTo( $reverts, $( '<span></span>' ).toggleClass( 'ronda-bad', war ).append(
+				a( mw.util.getUrl( 'Special:Contributions/' + x.user ), x.user ),
+				document.createTextNode( ': ' + x.n + ( war ? ' — ' + ronda.msg( 'paginas-info-reversoes-guerra' ) : '' ) ) ) );
+		} );
 
 		// Conteúdo e qualidade
 		addTo( $content, [ document.createTextNode( ronda.msg( 'paginas-tamanho' ) + ': ' ),
@@ -4192,7 +4329,16 @@ function renderInfo( $panel, ctx, data ) {
 
 	// Detector de cópia (VDA), para artigos
 	if ( ctx.ns === 0 && !page.missing ) {
-		addTo( $actions, a( ronda.copyvioUrl( ctx.page ), ronda.msg( 'paginas-detectar-vda' ), true ).attr( 'title', ronda.msg( 'paginas-detectar-vda-dica' ) ) );
+		addTo( $actions, $( '<span></span>' ).append( document.createTextNode( ronda.msg( 'paginas-detectar-vda' ) + ': ' ),
+			ronda.copyvio.widget( ctx, function ( v, $out ) {
+				// Suspeito ou possível: atalho para propor a eliminação
+				if ( ronda.getModule( 'eliminacao' ) && ronda.getModule( 'eliminacao' ).isAvailable( ctx ) ) {
+					$out.append( ' · ', $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'paginas-vda-propor' ) ).on( 'click', function ( e ) {
+						e.preventDefault();
+						ronda.getModule( 'eliminacao' ).open( ctx );
+					} ) );
+				}
+			} ) ) );
 	}
 
 	// Ver
