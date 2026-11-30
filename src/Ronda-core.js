@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.13.1',
+		version: '0.13.0',
 		api: api,
 		modules: [],
 		ctx: null,
