@@ -22,11 +22,22 @@ function visiveis( a ) {
 		.filter( ( i, el ) => el.style.display !== 'none' ).map( ( i, el ) => a.$( el ).text() ).get() );
 }
 
-test( 'Chaves: Propor eliminação e Eliminar têm o mesmo id, mas chaves diferentes', () => {
-	const { ronda } = criar( { rights: [ 'edit', 'delete' ] } );
-	const chaves = Array.from( ronda.modules ).filter( ( m ) => m.id === 'eliminacao' ).map( ( m ) => ronda.moduleKey( m ) ).sort();
+test( 'Ids únicos: Propor eliminação é "eliminacao" e Eliminar é "eliminar" (a mesma chave de antes na barra); id repetido avisa', () => {
+	const { ronda, window } = criar( { rights: [ 'edit', 'delete' ] } );
+	const ids = Array.from( ronda.modules ).map( ( m ) => m.id );
 
-	assert.deepStrictEqual( chaves, [ 'eliminacao', 'eliminar' ] );
+	assert.strictEqual( ids.length, new Set( ids ).size, 'nenhum id repetido' );
+	assert.strictEqual( ronda.getModule( 'eliminar' ).admin, true );
+	assert.ok( !ronda.getModule( 'eliminacao' ).admin );
+	assert.strictEqual( ronda.moduleKey( ronda.getModule( 'eliminar' ) ), 'eliminar' );
+
+	const avisos = [];
+	const warn = window.console.warn;
+
+	window.console.warn = ( m ) => avisos.push( m );
+	ronda.registerModule( { id: 'info', label: 'x', isAvailable: () => false, open: () => {} } );
+	window.console.warn = warn;
+	assert.match( avisos.join(), /id repetido: "info"/ );
 } );
 
 test( 'toolbarSort: a ordem escolhida primeiro; os demais depois, na ordem padrão', () => {
@@ -135,4 +146,19 @@ test( 'Preferências › Barra: "Voltar à barra padrão" desfaz as escolhas no 
 	a.$( '.ronda-pref-barra-padrao' ).trigger( 'click' );
 	assert.strictEqual( a.$( '.ronda-pref-barra-lista li' ).first().attr( 'data-key' ), 'info' );
 	assert.strictEqual( a.$( '.ronda-pref-barra li[data-key=busca] select' ).val(), 'bar' );
+} );
+
+test( 'Carga dupla: a segunda cópia não registra módulos nem troca o Ronda em uso', async () => {
+	const a = criar();
+	const antes = a.ronda.modules.length;
+	const avisos = [];
+	const warn = a.window.console.warn;
+
+	a.window.console.warn = ( m ) => avisos.push( m );
+	a.carregarDeNovo();
+	a.window.console.warn = warn;
+	await a.esperar( 10 );
+	assert.strictEqual( a.window.ronda, a.ronda, 'window.ronda volta a ser o que já rodava' );
+	assert.strictEqual( a.ronda.modules.length, antes );
+	assert.match( avisos.join(), /carregado duas vezes/ );
 } );

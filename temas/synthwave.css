@@ -200,6 +200,114 @@ html.ronda-tema-synthwave .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-butt
 	border-color: #ff2a6d !important;
 }
 
+/* ---- Interface da 0.9 à 0.12: selos, paleta, abas das preferências, filtros, listas ---- */
+
+/* Selos "!" (botão Informações e Filas, filas com novidade, linha de recriação) */
+html.ronda-tema-synthwave #ronda-toolbar .ronda-alert-badge,
+html.ronda-tema-synthwave #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after {
+	color: #fff !important;
+	background: #ff2a6d !important;
+}
+
+/* Linha selecionada no painel (fila aberta, origem escolhida) */
+html.ronda-tema-synthwave #ronda-toolbar .ronda-up-current {
+	color: #f6e8ff !important;
+}
+
+html.ronda-tema-synthwave #ronda-toolbar .ronda-feed-facets {
+	color: #b48ad6 !important;
+}
+
+/* Prévia ao passar o mouse nas Filas */
+html.ronda-tema-synthwave .ronda-hover-preview {
+	font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+	color: #f6e8ff !important;
+	background: #14052b !important;
+	border: 1px solid #ff2a6d !important;
+	border-radius: 4px !important;
+}
+
+/* Paleta de comandos */
+html.ronda-tema-synthwave .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: #fff !important;
+	background: linear-gradient( 90deg, #ff2a6d, #ff7a3d ) !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-paleta-grupo {
+	color: #b48ad6 !important;
+	opacity: 1 !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: inherit !important;
+	opacity: 0.8 !important;
+}
+
+/* Abas das preferências (jQuery UI tabs) */
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 1px solid rgba( 5, 217, 232, 0.5 ) !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	background: transparent !important;
+	border: 1px solid #05d9e8 !important;
+	border-radius: 0 0 0 0 !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	color: #05d9e8 !important;
+	font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active,
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active {
+	background: linear-gradient( 90deg, #ff2a6d, #ff7a3d ) !important;
+	border-color: #ff2a6d !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: #fff !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: #f6e8ff !important;
+	background: transparent !important;
+}
+
+/* Botões dentro do formulário (setas da barra, Escolher filtros…) */
+html.ronda-tema-synthwave .ronda-dialog .ronda-form .ui-button {
+	font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+	color: #05d9e8 !important;
+	background: transparent !important;
+	border: 1px solid #05d9e8 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-form .ui-button .ui-button-text {
+	color: inherit !important;
+}
+
+/* Tabela de filtros de abusos e listas (histórico, preferências da barra) */
+html.ronda-tema-synthwave .ronda-dialog .ronda-af-table th {
+	color: #05d9e8 !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-af-table th,
+html.ronda-tema-synthwave .ronda-dialog .ronda-af-table td,
+html.ronda-tema-synthwave .ronda-dialog .ronda-pref-barra-lista li {
+	border-bottom-color: rgba( 127, 127, 127, 0.25 );
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-pref-nota,
+html.ronda-tema-synthwave .ronda-dialog .ronda-af-access,
+html.ronda-tema-synthwave .ronda-dialog .ronda-hist .ronda-feed-muted {
+	color: #b48ad6 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-synthwave #ronda-toolbar .ronda-brand {
 	text-transform: uppercase; letter-spacing: 0.45em; font-weight: bold;

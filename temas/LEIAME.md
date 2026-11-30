@@ -1,8 +1,13 @@
-# Temas do Ronda (rascunho)
+# Temas do Ronda
 
 Cada arquivo muda só a aparência da barra, dos painéis e das janelas do Ronda.
-Vale quando o Ronda põe a classe `ronda-tema-<nome>` em `<html>`. Ainda não há
-seletor nas preferências: por enquanto os arquivos servem para avaliar os temas.
+Vale quando o Ronda põe a classe `ronda-tema-<nome>` em `<html>`, conforme o tema
+escolhido em *Preferências › Geral*, no meta-painel ou na paleta de comandos.
+
+Os temas próprios são gerados a partir de um esqueleto comum (barra, painéis, janelas,
+selos "!", paleta de comandos, abas das preferências, tabelas e listas) mais os detalhes
+de cada um. Ao acrescentar um componente novo à interface, inclua-o no esqueleto, com as
+cores do tema, para que apareça certo em todos.
 
 Regras para todo tema:
 - só CSS e fontes do sistema; nada de imagens, logotipos, ícones ou nomes de marcas de terceiros;

@@ -32,6 +32,11 @@
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 function countLabel( list ) {
 	return list.length >= 500 ? '500+' : String( list.length );
 }
@@ -262,16 +267,19 @@ function showForm( ctx, page, groups ) {
 		ronda.api.get( { action: 'query', titles: ctx.page, prop: 'info' } ).then( function ( d ) {
 			var now = ( d.query.pages || [] )[ 0 ] || {};
 
-			if ( page.lastrevid && now.lastrevid && now.lastrevid !== page.lastrevid &&
-				!window.confirm( ronda.msg( 'admin-pagina-mudou-confirmar' ) ) ) {
-				return $.Deferred().reject( 'ronda-cancelled' ).promise();
+			var go = function () {
+				return ronda.post( {
+					action: 'delete',
+					title: ctx.page,
+					reason: reason,
+					deletetalk: !!( cbTalk && cbTalk.isChecked() )
+				} );
+			};
+
+			if ( page.lastrevid && now.lastrevid && now.lastrevid !== page.lastrevid ) {
+				return ronda.ui.confirm( ronda.msg( 'admin-pagina-mudou-confirmar' ), ronda.msg( 'admin-eliminar-botao' ) ).then( go );
 			}
-			return ronda.post( {
-				action: 'delete',
-				title: ctx.page,
-				reason: reason,
-				deletetalk: !!( cbTalk && cbTalk.isChecked() )
-			} );
+			return go();
 		} ).then( function () {
 			mw.notify( ronda.msg( 'admin-pagina-eliminada' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 
@@ -378,9 +386,7 @@ function open( ctx ) {
 }
 
 ronda.registerModule( {
-	id: 'eliminacao',
-	// O Propor eliminação também tem o id 'eliminacao'; a chave separa os dois na barra
-	key: 'eliminar',
+	id: 'eliminar',
 	admin: true,
 	rights: [ 'delete' ],
 	label: ronda.msg( 'admin-eliminar-botao' ),
@@ -414,6 +420,11 @@ ronda.registerModule( {
 /* global mw, $ */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 /* ---------------- texto (funções puras) ---------------- */
 
@@ -639,7 +650,7 @@ function showDialog( ctx, titles, truncated, options ) {
 			} else if ( result.code === 'ronda-nochange' ) {
 				log( 'highlight', [ $link, ronda.msg( 'admin-ligacao-nao-encontrada-no-texto-provavelmente' ) ] );
 			} else {
-				log( 'error', [ $link, ronda.msg( 'admin-erro', result.code ) ] );
+				log( 'error', [ $link, ronda.msg( 'admin-erro', ronda.errorText( result.code, result.data ) ) ] );
 			}
 		} ).then( function ( results ) {
 			var ok = results.filter( function ( r ) {
@@ -747,8 +758,13 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 function msgOr( key, fallback ) {
-	return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
+	return ronda.util.msgOr( key, fallback );
 }
 
 function levelLabel( level ) {
@@ -1038,6 +1054,11 @@ ronda.registerModule( {
 /* global mw, $ */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var TEMPLATES = [
 	{ id: '', label: ronda.msg( 'admin-nao-notificar' ) },
@@ -1583,12 +1604,17 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
-function msgOr( key, fallback ) {
-	return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
 }
 
-function apiError( code, info ) {
-	return ( info && typeof info === 'object' && ronda.api.getErrorMessage ) ? ronda.api.getErrorMessage( info ).text() : code;
+function msgOr( key, fallback ) {
+	return ronda.util.msgOr( key, fallback );
+}
+
+function apiError( code, data ) {
+	return ronda.errorText( code, data );
 }
 
 /* ---------------- Funções puras ---------------- */
@@ -2127,12 +2153,15 @@ function openBatch( ctx, options ) {
 				mw.notify( ronda.msg( 'admin-escolha-ao-menos-uma-pagina' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
 				return;
 			}
-			// Confirmação com a contagem, antes de qualquer escrita
-			if ( !window.confirm( ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
-				: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', chosen.length ) ) ) {
-				return;
-			}
+			// Confirmação com a contagem, antes de qualquer escrita (diálogo, como as demais)
+			ronda.ui.confirm( ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
+				: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', chosen.length ),
+			ronda.msg( 'admin-executar' ) ).then( function () {
+				runBatch( a, chosen, reason, expiry );
+			}, function () {} );
+		}
 
+		function runBatch( a, chosen, reason, expiry ) {
 			ronda.ui.runner( $dlg, $progress, $log, apiError )( chosen.map( function ( p ) {
 				return { label: ( a === 'delete' ? ronda.msg( 'admin-eliminando' ) : a === 'undelete' ? ronda.msg( 'admin-restaurando' ) : ronda.msg( 'admin-protegendo' ) ) + p.title, fn: function () {
 					var protections;

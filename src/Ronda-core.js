@@ -27,12 +27,29 @@
 ( function () {
 'use strict';
 
+/*
+ * Carga dupla (script de usuário e gadget, por exemplo): a segunda cópia não monta
+ * outra barra. Os demais arquivos dela veem ronda.duplicate e não fazem nada; depois,
+ * window.ronda volta a ser o Ronda que já estava rodando.
+ */
+if ( window.ronda && window.ronda.version ) {
+	( function ( running ) {
+		window.ronda = { duplicate: true };
+		// eslint-disable-next-line no-console
+		console.warn( '[Ronda] carregado duas vezes; a segunda cópia foi ignorada (versão em uso: ' + running.version + ')' );
+		$( function () {
+			window.ronda = running;
+		} );
+	}( window.ronda ) );
+	return;
+}
+
 var uid = 0,
 	// assert: 'user' — se a sessão expirar (saída em outra aba, cookie vencido), a API
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.12.2',
+		version: '0.12.3',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -63,7 +80,9 @@ var uid = 0,
 				move: ''       // Mover, Restaurar e as edições do Desligar
 			},
 			// Buscar em segundo plano os dados dos painéis Usuário e Informações
-			prefetch: true,
+			// Pré-carregamento do painel Informações: 'hover' (ao passar o mouse no botão; padrão),
+			// 'always' (também em segundo plano, logo depois que a página abre) ou 'off'
+			prefetch: 'hover',
 			// Filas de administração (desligáveis): eliminação rápida e pedidos de desbloqueio
 			adminQueues: {
 				er: true,
@@ -301,6 +320,11 @@ ronda.can = function ( right ) {
  * @param {Function} mod.open function ( ctx, [options] )
  */
 ronda.registerModule = function ( mod ) {
+	// Um id por módulo: getModule devolveria só o primeiro
+	if ( ronda.getModule( mod.id ) ) {
+		// eslint-disable-next-line no-console
+		console.warn( '[Ronda] módulo com id repetido: "' + mod.id + '"' );
+	}
 	ronda.modules.push( mod );
 };
 
@@ -507,10 +531,44 @@ var REASONS_TTL = 7 * 24 * 60 * 60 * 1000, // 1 semana, como no FastButtonsElimi
 	// Mensagens que dependem do domínio (#switch etc.) e por isso são expandidas
 	EXPAND_REASONS = [ 'deletereason-dropdown' ];
 
+/*
+ * Utilitários comuns — uma implementação só para os módulos (antes copiados em cada um).
+ */
+ronda.util = {
+	/** [[a|b]] → b, [[a]] → a */
+	plainLinks: function ( text ) {
+		return String( text || '' )
+			.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
+			.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	},
+	/** "a", "a e b", "a, b e c" */
+	listText: function ( values ) {
+		return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
+	},
+	/** Promessa que nunca falha: erro vira null (consultas opcionais de painéis) */
+	soft: function ( promise ) {
+		return promise.then( function ( d ) {
+			return d;
+		}, function () {
+			return $.Deferred().resolve( null ).promise();
+		} );
+	},
+	/** Mensagem do MediaWiki, ou o texto dado se ela não existir */
+	msgOr: function ( key, fallback ) {
+		return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
+	},
+	/** Data em pt-BR (dd/mm/aaaa) */
+	formatDate: function ( time ) {
+		return new Date( time ).toLocaleDateString( 'pt-BR' );
+	},
+	/** Separador " · " das linhas dos painéis */
+	sep: function () {
+		return document.createTextNode( ' · ' );
+	}
+};
+
 function stripLinks( text ) {
-	return text
-		.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
-		.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	return ronda.util.plainLinks( text );
 }
 
 /**
@@ -666,8 +724,8 @@ ronda.sequence = function ( items, fn, onStep ) {
 		item = items[ i++ ];
 		$.when( fn( item ) ).then( function () {
 			results.push( { item: item, ok: true } );
-		}, function ( code ) {
-			results.push( { item: item, ok: false, code: code } );
+		}, function ( code, data ) {
+			results.push( { item: item, ok: false, code: code, data: data } );
 		} ).always( function () {
 			if ( onStep ) {
 				onStep( i, items.length, results[ results.length - 1 ] );
@@ -694,6 +752,24 @@ ronda.joinReason = function ( selected, extra ) {
  * Substituto para String#replace que insere o texto como está: sem função, padrões
  * como $&, $1 ou $$ no texto do usuário seriam interpretados pelo replace.
  */
+/**
+ * Resumo de reversão a partir do modelo das preferências — o único preenchimento para
+ * Reverter, reversão rápida, restaurar versão e "reverter todas no topo".
+ * $1 = autor da versão restaurada, $2 = usuário revertido, $3 = número da versão, $4 = motivo.
+ * Um ":" solto no fim (motivo vazio) sai; o comentário, se houver, vai entre parênteses.
+ * @param {Object} o { restored, target, revid, reason, comment }
+ */
+ronda.revertSummary = function ( tpl, o ) {
+	var s = String( tpl || '' )
+		.split( '$1' ).join( o.restored === undefined || o.restored === null ? '?' : String( o.restored ) )
+		.split( '$2' ).join( String( o.target || '' ) )
+		.split( '$3' ).join( o.revid === undefined || o.revid === null ? '' : String( o.revid ) )
+		.split( '$4' ).join( String( o.reason || '' ) )
+		.replace( /:\s*$/, '' );
+
+	return o.comment ? s + ' (' + o.comment + ')' : s;
+};
+
 ronda.literal = function ( value ) {
 	var text = value === null || value === undefined ? '' : String( value );
 
@@ -810,27 +886,48 @@ ronda.useNoinclude = function ( page ) {
  * você, a página não veio de uma moção e não é um IP que criou há mais de 24 h.
  * @return {jQuery.Promise} resolve com o nome ou null
  */
-ronda.eligibleCreator = function ( title ) {
+/**
+ * Criador da página e se ele pode ser avisado — o critério único para todos os módulos:
+ * não é quem está usando o Ronda; IP só nas primeiras 24 h; página que só tem a edição
+ * de moção (redirecionamento deixado por moção) não tem criador a avisar.
+ * onlyCreator: só o criador (e quem usa o Ronda) editou, sem contar moções.
+ * @return {jQuery.Promise} { creator: string|null, onlyCreator: boolean }
+ */
+ronda.creatorInfo = function ( title ) {
+	var MOVE = /moveu \[\[.+?\]\] para \[\[.+?\]\]/;
+
 	return api.get( {
 		action: 'query',
 		titles: title,
 		prop: 'revisions',
 		rvprop: 'user|timestamp|comment',
-		rvlimit: 2,
+		rvlimit: 50,
 		rvdir: 'newer'
 	} ).then( function ( data ) {
 		var revs = data.query.pages[ 0 ].revisions || [],
 			first = revs[ 0 ],
+			me = mw.config.get( 'wgUserName' ),
 			creator = first && first.user;
 
-		if ( !creator
-			|| creator === mw.config.get( 'wgUserName' )
-			|| ( revs.length === 1 && /moveu \[\[.+?\]\] para \[\[.+?\]\]/.test( first.comment || '' ) )
+		if ( !creator || creator === me
+			|| ( revs.length === 1 && MOVE.test( first.comment || '' ) )
 			|| ( mw.util.isIPAddress( creator ) && Date.parse( first.timestamp ) + 864e5 < Date.now() )
 		) {
-			return null;
+			return { creator: null, onlyCreator: false };
 		}
-		return creator;
+		return {
+			creator: creator,
+			onlyCreator: revs.every( function ( r ) {
+				return r.user === creator || r.user === me || MOVE.test( r.comment || '' );
+			} )
+		};
+	} );
+};
+
+/** Criador que pode ser avisado, ou null (ronda.creatorInfo) */
+ronda.eligibleCreator = function ( title ) {
+	return ronda.creatorInfo( title ).then( function ( info ) {
+		return info.creator;
 	} );
 };
 
@@ -934,16 +1031,96 @@ ronda.inEditForm = function () {
  * Executa fn() quando o usuário clicar em "Publicar alterações" e só então
  * envia o formulário (usado para avisos depois de marcar no modo de edição).
  */
-ronda.ui.onSave = function ( fn ) {
-	$( '#wpSave' ).one( 'click.ronda', function ( e ) {
-		var form = $( '#editform' )[ 0 ];
+/*
+ * Ações para depois de publicar (formulário de edição): avisos ao criador, registros…
+ * Só rodam quando o salvamento dá certo. Ao clicar em Publicar, ficam guardadas na
+ * sessão; na página que abre depois do salvamento (wgPostEdit), rodam e são apagadas.
+ * Um manipulador só, sem interceptar o envio: o formulário é enviado uma vez, pelo navegador.
+ *   ronda.pending.register( tipo, fn( args ) ) — no carregamento do módulo
+ *   ronda.ui.onSave( tipo, args ) — args só com dados (vão para o sessionStorage)
+ */
+ronda.pending = ( function () {
+	var KEY = 'ronda-ao-salvar',
+		TTL = 3600e3,
+		handlers = {},
+		queue = [],
+		bound = false;
 
-		e.preventDefault();
-		$.when( fn() ).always( function () {
-			$( '<input type="hidden" name="wpSave">' ).val( '1' ).appendTo( form );
-			form.submit();
-		} );
-	} );
+	function store() {
+		return mw.storage && mw.storage.session;
+	}
+
+	function list() {
+		return ( store() && store().getObject( KEY ) ) || [];
+	}
+
+	function keep( items ) {
+		if ( store() ) {
+			if ( items.length ) {
+				store().setObject( KEY, items );
+			} else {
+				store().remove( KEY );
+			}
+		}
+	}
+
+	function pageName() {
+		return String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' );
+	}
+
+	return {
+		register: function ( type, fn ) {
+			handlers[ type ] = fn;
+		},
+		/** Guarda para quando a edição desta página for publicada */
+		add: function ( type, args ) {
+			queue.push( { type: type, args: args } );
+			if ( bound ) {
+				return;
+			}
+			bound = true;
+			$( '#wpSave' ).on( 'click.rondaPendente', function () {
+				var now = Date.now();
+
+				keep( list().filter( function ( x ) {
+					return now - x.t < TTL;
+				} ).concat( queue.map( function ( x ) {
+					return $.extend( { title: pageName(), t: now }, x );
+				} ) ) );
+				queue = [];
+			} );
+		},
+		/** Depois do salvamento: roda o que foi guardado para esta página */
+		run: function ( title ) {
+			var now = Date.now(),
+				all = list(),
+				mine = all.filter( function ( x ) {
+					return x.title === title && now - x.t < TTL;
+				} );
+
+			keep( all.filter( function ( x ) {
+				return x.title !== title && now - x.t < TTL;
+			} ) );
+			return ronda.sequence( mine, function ( x ) {
+				return handlers[ x.type ] ? handlers[ x.type ]( x.args ) : $.Deferred().reject( 'ronda-pendente-desconhecido' ).promise();
+			} ).then( function ( results ) {
+				if ( results.length ) {
+					mw.notify( results.every( function ( x ) {
+						return x.ok;
+					} ) ? ronda.msg( 'core-pendentes-feitos' ) : ronda.msg( 'core-pendentes-falha' ),
+					{ title: ronda.msg( 'core-nome' ), type: results.every( function ( x ) {
+						return x.ok;
+					} ) ? 'success' : 'warn' } );
+				}
+				return results;
+			} );
+		},
+		pageName: pageName
+	};
+}() );
+
+ronda.ui.onSave = function ( type, args ) {
+	ronda.pending.add( type, args );
 };
 
 /* ------------------------------------------------------------------ *
@@ -954,7 +1131,7 @@ ronda.ui = ronda.ui || {};
 
 /* Menus de sugestão (autocomplete) abertos a partir do Ronda recebem uma classe
  * própria, para o estilo do modo escuro não afetar os de outros scripts */
-$( document ).on( 'autocompleteopen', function ( e ) {
+$( document ).off( 'autocompleteopen.ronda' ).on( 'autocompleteopen.ronda', function ( e ) {
 	var $input = $( e.target );
 
 	if ( $input.closest( '.ronda-form, #ronda-toolbar' ).length ) {
@@ -1151,10 +1328,37 @@ ronda.ui.message = function ( type, content ) {
  * @param {jQuery} $dlg
  * @param {jQuery} $progress <div class="ronda-progress">
  * @param {jQuery} $log <ul class="ronda-log">
- * @param {Function} [errorText] code → texto
+ * @param {Function|Object} [errorText] textos próprios do módulo: ( code, data ) → texto, ou { código: texto }
+ * @param {Object} [opts] { abortText: registrado quando uma tarefa crítica falha e o processo para }
  * @return {Function} run( tasks, onFinish( ok ) )
  */
-ronda.ui.runner = function ( $dlg, $progress, $log, errorText ) {
+/**
+ * Texto de um erro da API para quem usa: o mapa próprio do módulo (extras: objeto
+ * código → texto, ou função), senão a mensagem localizada do MediaWiki, senão o código.
+ */
+ronda.errorText = function ( code, data, extras ) {
+	var own = extras && ( typeof extras === 'function' ? extras( code, data ) : extras[ code ] ),
+		t;
+
+	if ( own && own !== code ) {
+		return own;
+	}
+	if ( data && typeof data === 'object' && typeof api.getErrorMessage === 'function' ) {
+		try {
+			t = api.getErrorMessage( data ).text();
+		} catch ( e ) {
+			t = '';
+		}
+		if ( t ) {
+			return t;
+		}
+	}
+	return String( code || '?' );
+};
+
+ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
+	opts = opts || {};
+
 	function log( type, text ) {
 		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
 	}
@@ -1177,8 +1381,8 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText ) {
 			$.when( task.fn() ).then( function ( info ) {
 				log( '', task.label + ( typeof info === 'string' ? ': ' + info : ronda.msg( 'core-feito' ) ) );
 				return true;
-			}, function ( code ) {
-				log( 'error', task.label + ': ' + ( errorText ? errorText( code ) : code ) );
+			}, function ( code, data ) {
+				log( 'error', task.label + ': ' + ronda.errorText( code, data, errorText ) );
 				return !task.critical;
 			} ).then( function ( goOn ) {
 				done++;
@@ -1186,11 +1390,46 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText ) {
 				if ( goOn ) {
 					next( i + 1 );
 				} else {
+					// Tarefa crítica falhou: o porquê de parar, se o módulo tiver um texto próprio
+					if ( opts.abortText ) {
+						log( 'error', opts.abortText );
+					}
 					onFinish( false, log );
 				}
 			} );
 		}( 0 ) );
 	};
+};
+
+/**
+ * Confirmação antes de agir, num diálogo do jQuery UI (nunca window.confirm).
+ * @param {string|jQuery} content texto (ou elementos) da pergunta
+ * @param {string} okLabel rótulo do botão que confirma
+ * @param {Object} [opts] { danger: botão vermelho (padrão) ou azul se false, title, width }
+ * @return {jQuery.Promise} resolvida ao confirmar; rejeitada ao cancelar ou fechar
+ */
+ronda.ui.confirm = function ( content, okLabel, opts ) {
+	var d = $.Deferred(),
+		$dlg;
+
+	opts = opts || {};
+	$dlg = ronda.ui.dialog( {
+		title: opts.title || ronda.msg( 'patrulha-confirmar' ),
+		width: opts.width || 440,
+		content: typeof content === 'string' ? $( '<p></p>' ).text( content ) : content,
+		buttons: [ { text: okLabel, 'class': 'ui-priority-primary ' + ( opts.danger === false ? 'ui-button-blue' : 'ui-button-red' ), click: function () {
+			d.resolve();
+			ronda.ui.close( $dlg );
+		} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
+			ronda.ui.close( $dlg );
+		} } ]
+	} );
+	$dlg.on( 'dialogclose', function () {
+		if ( d.state() === 'pending' ) {
+			d.reject( 'ronda-cancelled' );
+		}
+	} );
+	return d.promise();
 };
 
 /** Botões de fechamento depois de um processo: Fechar (recarrega se ok) e extras */
@@ -1592,7 +1831,7 @@ ronda.renderToolbar = function () {
 				mod.open( ctx );
 			} )
 			.one( 'mouseenter focus', function () {
-				if ( ronda.config.prefetch !== false ) {
+				if ( prefetchMode() !== 'off' ) {
 					prefetchModule( mod, ctx );
 				}
 			} )
@@ -1714,7 +1953,8 @@ ronda.PREFS = [
 	[ 'theme', ronda.msg( 'core-tema' ), 'select', ronda.THEMES ],
 	[ 'icon', ronda.msg( 'core-mostrar-o-icone-na-barra' ), 'icon' ],
 	[ 'dryRun', ronda.msg( 'core-modo-de-simulacao-nada-e-gravado' ), 'check' ],
-	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'check' ],
+	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'select', [ [ 'hover', ronda.msg( 'core-pre-carregar-hover' ) ],
+		[ 'always', ronda.msg( 'core-pre-carregar-sempre' ) ], [ 'off', ronda.msg( 'core-pre-carregar-nunca' ) ] ] ],
 	[ 'strips', ronda.msg( 'core-faixas-mostrar' ), 'strips' ],
 	{ section: 'Vigilância' },
 	[ 'watchlist', ronda.msg( 'core-paginas-editadas' ), 'select', [ [ 'preferences', ronda.msg( 'core-seguir-as-minhas-preferencias-do-mediawiki' ) ],
@@ -2079,15 +2319,7 @@ ronda.openPreferences = function () {
 
 		ronda.ui.setBusy( $dlg, true );
 		// Sem o modo de simulação: preferências são sempre salvas de verdade
-		$.Deferred( function ( d ) {
-			mw.loader.using( 'mediawiki.api' ).then( function () {
-				new mw.Api().postWithToken( 'csrf', {
-					action: 'options',
-					optionname: ronda.PREFS_OPTION,
-					optionvalue: JSON.stringify( prefs )
-				} ).then( d.resolve, d.reject );
-			} );
-		} ).then( function () {
+		saveOption( ronda.PREFS_OPTION, JSON.stringify( prefs ) ).then( function () {
 			// Faixas de boas-vindas e novidades: reativar (ou desligar) também pelas preferências
 			return strips === stripsStart ? null : saveOption( ronda.STRIPS_OPTION, strips ? '' : 'off' );
 		} ).then( function () {
@@ -2112,7 +2344,7 @@ ronda.openPreferences = function () {
 
 	function reset() {
 		ronda.ui.setBusy( $dlg, true );
-		new mw.Api().postWithToken( 'csrf', { action: 'options', change: ronda.PREFS_OPTION } ).then( function () {
+		saveOption( ronda.PREFS_OPTION, null ).then( function () {
 			mw.notify( ronda.msg( 'core-preferencias-restauradas-para-o-padrao' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 			location.reload();
 		}, function ( code, data ) {
@@ -2221,14 +2453,7 @@ ronda.favorites = ( function () {
 				list.splice( i, 1 );
 			}
 			value = JSON.stringify( list );
-			if ( mw.user.options && mw.user.options.set ) {
-				mw.user.options.set( ronda.FAVORITES_OPTION, value );
-			}
-			return new mw.Api().postWithToken( 'csrf', {
-				action: 'options',
-				optionname: ronda.FAVORITES_OPTION,
-				optionvalue: value
-			} );
+			return saveOption( ronda.FAVORITES_OPTION, value );
 		}
 	};
 }() );
@@ -2266,14 +2491,7 @@ ronda.recentTags = ( function () {
 				return ids.indexOf( id ) === -1;
 			} ) ).slice( 0, MAX );
 			value = JSON.stringify( list );
-			if ( mw.user.options && mw.user.options.set ) {
-				mw.user.options.set( ronda.RECENT_TAGS_OPTION, value );
-			}
-			return new mw.Api().postWithToken( 'csrf', {
-				action: 'options',
-				optionname: ronda.RECENT_TAGS_OPTION,
-				optionvalue: value
-			} );
+			return saveOption( ronda.RECENT_TAGS_OPTION, value );
 		}
 	};
 }() );
@@ -2733,15 +2951,21 @@ ronda.news = [
 	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações',
 	'Preferências em abas, com uma busca que procura em todas elas',
 	'Filas › Pedidos de desbloqueio: também as subcategorias, com a origem e filtro por origem',
-	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel'
+	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel',
+	'Avisos ao criador no formulário de edição só depois de a edição ser publicada; erros da API sempre com a mensagem do MediaWiki'
 ];
 
-/** Grava uma opção de usuário (também na simulação, como as preferências) */
+/**
+ * Grava uma opção de usuário — o único caminho para todas as opções userjs-ronda-*.
+ * Sempre de verdade, também na simulação (como as preferências); null volta ao padrão.
+ */
 function saveOption( name, value ) {
 	if ( mw.user.options && mw.user.options.set ) {
 		mw.user.options.set( name, value );
 	}
-	return new mw.Api().postWithToken( 'csrf', { action: 'options', optionname: name, optionvalue: value } );
+	return new mw.Api().postWithToken( 'csrf', value === null
+		? { action: 'options', optionname: name }
+		: { action: 'options', optionname: name, optionvalue: value } );
 }
 
 /*
@@ -2955,7 +3179,7 @@ ronda.openMeta = function () {
 			links = ronda.config.revert.links || {},
 			quick = [
 				[ 'dryRun', ronda.msg( 'core-modo-de-simulacao' ), !!ronda.config.dryRun ],
-				[ 'prefetch', ronda.msg( 'core-meta-segundo-plano' ), ronda.config.prefetch !== false ],
+				[ 'prefetch', ronda.msg( 'core-meta-segundo-plano' ), prefetchMode() === 'always' ],
 				[ 'revert.links', ronda.msg( 'core-meta-links-rapidos' ), LINK_KEYS.every( function ( k ) {
 					return links[ k ] !== false;
 				} ) ]
@@ -2990,6 +3214,8 @@ ronda.openMeta = function () {
 					LINK_KEYS.forEach( function ( k ) {
 						changes[ 'revert.links.' + k ] = on;
 					} );
+				} else if ( q[ 0 ] === 'prefetch' ) {
+					changes.prefetch = on ? 'always' : 'hover';
 				} else {
 					changes[ q[ 0 ] ] = on;
 				}
@@ -3185,7 +3411,7 @@ ronda.forget = function ( key ) {
  * Pré-carregamento: módulos com prefetch( ctx ) (os painéis Usuário e Informações)
  * buscam os dados em segundo plano, quando o navegador fica ocioso, para o painel
  * abrir pronto. Também ao passar o mouse (ou o foco) sobre o botão.
- * Desligável com window.rondaConfig = { prefetch: false } ou nas preferências.
+ * Por padrão só ao passar o mouse (prefetch: 'hover'); 'always' também em segundo plano; 'off' desliga.
  */
 function prefetchModule( mod, ctx ) {
 	try {
@@ -3198,8 +3424,21 @@ function prefetchModule( mod, ctx ) {
 	}
 }
 
+/**
+ * Modo do pré-carregamento: 'hover', 'always' ou 'off'. Preferências antigas guardavam
+ * true/false (true era o padrão de então, gravado junto com o resto): true conta como o
+ * padrão novo, 'hover'; false, como 'off'.
+ */
+function prefetchMode() {
+	var p = ronda.config.prefetch;
+
+	return p === false || p === 'off' ? 'off' : p === 'always' ? 'always' : 'hover';
+}
+
+ronda.prefetchMode = prefetchMode;
+
 function schedulePrefetch( ctx ) {
-	if ( ronda.config.prefetch === false ) {
+	if ( prefetchMode() !== 'always' ) {
 		return;
 	}
 	setTimeout( function () {
@@ -3255,6 +3494,10 @@ ronda.start = function () {
 		showNews( $bar );
 		// Depois de uma ação que recarregou a página, o Desfazer continua disponível
 		ronda.undo.offer( true );
+		// Edição publicada agora: as ações guardadas para depois do salvamento
+		if ( mw.config.get( 'wgPostEdit' ) ) {
+			ronda.pending.run( ronda.pending.pageName() );
+		}
 		if ( $bar ) {
 			schedulePrefetch( ctx );
 		}
@@ -3393,12 +3636,6 @@ ronda.palette = ( function () {
 		};
 	}
 
-	function adminModule( id ) {
-		return ronda.modules.filter( function ( m ) {
-			return m.id === id && m.admin;
-		} )[ 0 ];
-	}
-
 	/** Comandos para um usuário digitado ("Usuário:Fulano" ou um IP) */
 	function userCommands( name ) {
 		var ns2 = mw.config.get( 'wgFormattedNamespaces' )[ 2 ],
@@ -3437,8 +3674,8 @@ ronda.palette = ( function () {
 			pctx = { type: 'view', ns: ns || 0, page: title, title: bare, exists: true },
 			g = ronda.msg( 'core-paleta-grupo-pagina' ),
 			info = ronda.getModule( 'info' ),
-			del = adminModule( 'eliminacao' ),
-			prot = adminModule( 'protecao' ),
+			del = ronda.getModule( 'eliminar' ),
+			prot = ronda.getModule( 'protecao' ),
 			list = [ { id: 'p-ir', label: ronda.msg( 'core-paleta-ir', title ), group: g, run: go( title ) } ];
 
 		if ( info ) {
@@ -3526,7 +3763,7 @@ ronda.palette = ( function () {
 
 	function open() {
 		var all, shown = [], sel = 0, timer,
-			$input = $( '<input type="search" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
+			$input = $( '<input type="text" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
 				.attr( { placeholder: ronda.msg( 'core-paleta-buscar' ), 'aria-label': ronda.msg( 'core-paleta-buscar' ), autocomplete: 'off' } ),
 			$list = $( '<ul class="ronda-paleta-lista" role="listbox"></ul>' ),
 			$dlg;

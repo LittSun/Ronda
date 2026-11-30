@@ -37,6 +37,11 @@
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var DAY = 864e5,
 	LEVEL_WORDS = { 2: 'Segundo ', 3: 'Terceiro ' },
 	LEVEL_ORDINAL = { 1: 'primeiro', 2: 'segundo', 3: 'terceiro' };
@@ -284,9 +289,7 @@ function blockText( block, user ) {
 
 /** Motivo do bloqueio sem a marcação de ligações: [[alvo|texto]] → texto, [[alvo]] → alvo */
 function plainReason( text ) {
-	return String( text || '' )
-		.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
-		.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	return ronda.util.plainLinks( text );
 }
 
 /** Algum dos avisos escolhidos pede confirmação por o usuário estar bloqueado? (as notificações de bloqueio, não) */
@@ -339,14 +342,13 @@ function analyzeRevert( revs, oldId, target ) {
 	};
 }
 
-/** Resumo da reversão: $1 = autor da versão restaurada, $2 = usuário revertido, $3 = versão */
+/** Resumo da reversão (ronda.revertSummary): $1 = autor da versão restaurada, $2 = usuário revertido, $3 = versão */
 function revertSummary( tpl, restoredUser, target, oldId, comment ) {
-	var s = tpl.split( '$1' ).join( restoredUser || '?' )
-		.split( '$2' ).join( target )
-		.split( '$3' ).join( String( oldId ) );
-
-	return comment ? s + ' (' + comment + ')' : s;
+	return ronda.revertSummary( tpl, { restored: restoredUser || undefined, target: target, revid: oldId, comment: comment } );
 }
+
+/** Discussão do usuário: histórico recente, texto atual e categorias de notificado */
+ronda.loadTalk = loadTalk;
 
 ronda.warnings = {
 	fill: fill,
@@ -502,9 +504,7 @@ function loadRevertPlan( ctx ) {
 
 /** rcid do link "Marcar como patrulhada" do diff, se houver */
 function patrolRcid() {
-	var href = $( '.patrollink a' ).first().attr( 'href' );
-
-	return href ? mw.util.getParamValue( 'rcid', href ) : null;
+	return ronda.patrolRcid();
 }
 
 /* ================================================================== *
@@ -512,7 +512,7 @@ function patrolRcid() {
  * ================================================================== */
 
 function formatDate( time ) {
-	return new Date( time ).toLocaleDateString( 'pt-BR' );
+	return ronda.util.formatDate( time );
 }
 
 function userLinks( user ) {
@@ -526,7 +526,7 @@ function userLinks( user ) {
 
 /** "a", "a e b", "a, b e c" */
 function listText( values ) {
-	return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
+	return ronda.util.listText( values );
 }
 
 /** Campo de várias caixas de seleção (fields[].checks) dentro dos parâmetros de um aviso */
@@ -944,8 +944,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 	 * aviso repetido em 24 h e discussão editada há menos de 1 min (warnings.confirm)
 	 */
 	function confirmThen( chosen, go ) {
-		var issues = chosen.length && cfg().confirm !== false ? confirmations( chosen, talk, Date.now() ) : [],
-			$c;
+		var issues = chosen.length && cfg().confirm !== false ? confirmations( chosen, talk, Date.now() ) : [];
 
 		if ( blockedConfirm( chosen, standing.block ) ) {
 			issues.unshift( blockText( standing.block, user ) );
@@ -955,19 +954,10 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			go();
 			return;
 		}
-		$c = ronda.ui.dialog( {
-			title: ronda.msg( 'patrulha-confirmar' ),
-			width: 480,
-			content: ronda.ui.message( 'error', $( '<span></span>' ).append( issues.map( function ( t ) {
-				return $( '<div></div>' ).text( t );
-			} ), $( '<div></div>' ).text( ronda.msg( 'patrulha-enviar-mesmo-assim' ) ) ) ),
-			buttons: [ { text: ronda.msg( 'patrulha-enviar-mesmo-assim-botao' ), 'class': 'ui-priority-primary ui-button-red', click: function () {
-				ronda.ui.close( $c );
-				go();
-			} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
-				ronda.ui.close( $c );
-			} } ]
-		} );
+		ronda.ui.confirm( ronda.ui.message( 'error', $( '<span></span>' ).append( issues.map( function ( t ) {
+			return $( '<div></div>' ).text( t );
+		} ), $( '<div></div>' ).text( ronda.msg( 'patrulha-enviar-mesmo-assim' ) ) ) ),
+		ronda.msg( 'patrulha-enviar-mesmo-assim-botao' ), { width: 480 } ).then( go, function () {} );
 	}
 
 	function run() {
@@ -1048,11 +1038,10 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				return;
 			}
 			$.when( task.fn() ).then( function ( info ) {
-				log( '', task.label + ': ' + ( typeof info === 'string' ? info : 'feito' ) );
+				log( '', task.label + ( typeof info === 'string' ? ': ' + info : ronda.msg( 'core-feito' ) ) );
 				next( i + 1 );
 			}, function ( code, data ) {
-				log( 'error', task.label + ': ' + ( ( data && typeof data === 'object' && ronda.api.getErrorMessage )
-					? ronda.api.getErrorMessage( data ).text() : code ) );
+				log( 'error', task.label + ': ' + ronda.errorText( code, data ) );
 				if ( task.critical ) {
 					$revertBox.find( 'input' ).prop( 'disabled', false );
 					$revertNow.button( 'enable' );
@@ -1065,7 +1054,6 @@ function showForm( ctx, mode, talk, plan, standing ) {
 
 	function execute( chosen ) {
 		var tasks = [],
-			done = 0,
 			doRevert = canRevert && !revertedEarly && ( !cbForce || cbForce.isChecked() ),
 			welcome = chosen && chosen.length && cbWelcome.isChecked();
 
@@ -1124,39 +1112,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			} } );
 		}
 
-		ronda.ui.setBusy( $dlg, true );
-		$dlg.find( 'input, select' ).prop( 'disabled', true );
-		$progress.show().progressbar( { value: 0 } );
-
-		( function next( i ) {
-			var task = tasks[ i ];
-
-			if ( !task ) {
-				finish( true );
-				return;
-			}
-
-			$.when( task.fn() ).then( function ( info ) {
-				log( '', task.label + ': ' + ( typeof info === 'string' ? info : 'feito' ) );
-				return true;
-			}, function ( code, data ) {
-				var msg = ( data && typeof data === 'object' && ronda.api.getErrorMessage )
-					? ronda.api.getErrorMessage( data ).text()
-					: code;
-
-				log( 'error', task.label + ': ' + msg );
-				return !task.critical;
-			} ).then( function ( goOn ) {
-				done++;
-				$progress.progressbar( 'value', Math.round( done / tasks.length * 100 ) );
-				if ( goOn ) {
-					next( i + 1 );
-				} else {
-					log( 'error', ronda.msg( 'patrulha-processo-interrompido-a-reversao-falhou-entao' ) );
-					finish( false );
-				}
-			} );
-		}( 0 ) );
+		ronda.ui.runner( $dlg, $progress, $log, null, { abortText: ronda.msg( 'patrulha-processo-interrompido-a-reversao-falhou-entao' ) } )( tasks, finish );
 	}
 
 	function finish( ok ) {
@@ -1376,6 +1332,11 @@ ronda.registerModule( {
 /* global mw, $ */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var DAY = 864e5,
 	// [ masculino, feminino, desconhecido ] e, opcionalmente, página de pedidos
@@ -1780,10 +1741,6 @@ ronda.userInfo = {
  * Leituras
  * ================================================================== */
 
-function first( data ) {
-	return data;
-}
-
 function loadUser( user, isIP ) {
 	var params = isIP ? {
 		action: 'query',
@@ -1824,11 +1781,7 @@ function loadUser( user, isIP ) {
 
 /** Resolve com os dados ou null; nunca rejeita (cada informação extra é opcional) */
 function soft( promise ) {
-	return promise.then( function ( d ) {
-		return d;
-	}, function () {
-		return $.Deferred().resolve( null ).promise();
-	} );
+	return ronda.util.soft( promise );
 }
 
 /**
@@ -1914,22 +1867,9 @@ function loadExtra( user, isIP ) {
 	} );
 }
 
+/** A discussão do usuário: o mesmo carregamento do Avisar (ronda.loadTalk) */
 function loadTalk( user ) {
-	var title = mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user;
-
-	return $.when(
-		ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'timestamp|comment', rvlimit: 50 } ).then( first ),
-		ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'content', rvslots: 'main' } ).then( first )
-	).then( function ( a, b ) {
-		var hist = a.query.pages[ 0 ],
-			cur = b.query.pages[ 0 ];
-
-		return {
-			exists: !hist.missing,
-			revisions: hist.revisions || [],
-			text: cur.revisions ? cur.revisions[ 0 ].slots.main.content : ''
-		};
-	} );
+	return ronda.loadTalk( user );
 }
 
 /* ================================================================== *
@@ -1937,7 +1877,7 @@ function loadTalk( user ) {
  * ================================================================== */
 
 function formatDate( ts ) {
-	return new Date( ts ).toLocaleDateString( 'pt-BR' );
+	return ronda.util.formatDate( ts );
 }
 
 function link( title, text, params ) {
@@ -1950,9 +1890,7 @@ function expiryText( expiry ) {
 
 /** [[alvo|texto]] → texto, [[alvo]] → alvo (motivos de bloqueio vêm em wikitexto) */
 function plain( text ) {
-	return String( text || '' )
-		.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
-		.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	return ronda.util.plainLinks( text );
 }
 
 /** Link que abre um módulo do Ronda */
@@ -1968,7 +1906,7 @@ function action( mod, ctx, text ) {
 }
 
 function sep() {
-	return document.createTextNode( ' · ' );
+	return ronda.util.sep();
 }
 
 /** Diálogo: reverter (rollback) as edições do usuário que ainda estão no topo */
@@ -1979,7 +1917,7 @@ function rollbackAll( user, titles ) {
 		$list = $( '<div class="ui-widget-content ui-corner-all ronda-list"></div>' ),
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
-		summary = ( ronda.config.revert.rollbackSummary || '' ).split( '$2' ).join( user ),
+		summary = ronda.revertSummary( ronda.config.revert.rollbackSummary, { target: user } ),
 		$dlg;
 
 	items.forEach( function ( it ) {
@@ -2496,6 +2434,11 @@ ronda.userPanel = {
  * ================================================================== */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var MAX = 10,
 	LISTS = [
@@ -3050,7 +2993,7 @@ ronda.lists.bigRemovals = bigRemovals;
 /* ---------------- Interface ---------------- */
 
 function sep() {
-	return document.createTextNode( ' · ' );
+	return ronda.util.sep();
 }
 
 function pct( p ) {
@@ -3328,6 +3271,11 @@ ronda.registerModule( {
 
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var CACHE_KEY = 'ronda-filtros',
 	CACHE_TTL = 3600e3,
@@ -3731,6 +3679,11 @@ mw.hook( 'ronda.ready' ).add( start );
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 /* ---------------- Funções puras ---------------- */
 
 /**
@@ -3758,11 +3711,7 @@ function quickPlan( revs, user ) {
 }
 
 function fillSummary( tpl, restoredUser, user, revid, reason ) {
-	return tpl.replace( /\$1/g, ronda.literal( restoredUser ) )
-		.replace( /\$2/g, ronda.literal( user ) )
-		.replace( /\$3/g, ronda.literal( revid ) )
-		.replace( /\$4/g, ronda.literal( reason ) )
-		.replace( /:\s*$/, '' );
+	return ronda.revertSummary( tpl, { restored: restoredUser, target: user, revid: revid, reason: reason } );
 }
 
 /** Domínio de um título, pelos prefixos do wiki */
@@ -3865,23 +3814,11 @@ function ask( title, label, placeholder, required, done ) {
 }
 
 function confirmFirst( text, go ) {
-	var $dlg;
-
 	if ( !cfg().confirm ) {
 		go();
 		return;
 	}
-	$dlg = ronda.ui.dialog( {
-		title: ronda.msg( 'patrulha-confirmar' ),
-		width: 420,
-		content: $( '<p></p>' ).text( text ),
-		buttons: [ { text: ronda.msg( 'patrulha-reverter-botao' ), 'class': 'ui-priority-primary ui-button-red', click: function () {
-			ronda.ui.close( $dlg );
-			go();
-		} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
-			ronda.ui.close( $dlg );
-		} } ]
-	} );
+	ronda.ui.confirm( text, ronda.msg( 'patrulha-reverter-botao' ) ).then( go, function () {} );
 }
 
 function status( $box, type, text ) {

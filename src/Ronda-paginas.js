@@ -32,6 +32,11 @@
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var ALIASES_TTL = 7 * 24 * 60 * 60 * 1000,
 	HATNOTE = /^(dablink|distinguir|hatnote|(mini|ver )?desambig(?!-)|não confundir|nota:|outrosusos|redirect|rellink)/i;
 
@@ -429,35 +434,19 @@ function loadAliases( refresh ) {
 
 /** "a", "a e b", "a, b e c" */
 function listText( values ) {
-	return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
+	return ronda.util.listText( values );
 }
 
 function warnCreator( ctx, items ) {
-	return ronda.api.get( {
-		action: 'query',
-		titles: ctx.page,
-		prop: 'revisions',
-		rvprop: 'user|timestamp|comment',
-		rvlimit: 50,
-		rvdir: 'newer'
-	} ).then( function ( data ) {
+	// O mesmo critério de quem pode ser avisado dos outros módulos (ronda.creatorInfo)
+	return ronda.creatorInfo( ctx.page ).then( function ( info ) {
 		var seen = {},
-			me = mw.config.get( 'wgUserName' ),
-			revs = data.query.pages[ 0 ].revisions || [],
-			creator = revs[ 0 ] && revs[ 0 ].user,
-			onlyCreator;
+			creator = info.creator,
+			onlyCreator = info.onlyCreator;
 
-		if ( !creator || creator === me ) {
+		if ( !creator ) {
 			return;
 		}
-		// Mesmo critério do FastButtons: IP que criou há mais de 24 h não é avisado
-		if ( mw.util.isIPAddress( creator ) && Date.parse( revs[ 0 ].timestamp ) + 864e5 < Date.now() ) {
-			return;
-		}
-
-		onlyCreator = revs.every( function ( r ) {
-			return r.user === creator || r.user === me || /moveu \[\[.+?\]\] para \[\[.+?\]\]/.test( r.comment || '' );
-		} );
 
 		items = items.filter( function ( item ) {
 			if ( seen[ item.warn ] || ( item.sameEditor && !onlyCreator ) ) {
@@ -486,6 +475,16 @@ function warnCreator( ctx, items ) {
 		} );
 	} );
 }
+
+/* Depois de publicar no formulário de edição (ronda.pending) */
+ronda.pending.register( 'manutencao', function ( a ) {
+	var byId = {};
+
+	ronda.catalog.maintenance.forEach( function ( item ) {
+		byId[ item.id ] = item;
+	} );
+	return followUps( { page: a.page }, { added: a.added }, a.values, byId, a.warn );
+} );
 
 function followUps( ctx, result, values, byId, warn ) {
 	var tasks = [],
@@ -838,9 +837,7 @@ function showForm( ctx, text, aliases, info ) {
 			ronda.recentTags.push( result.added ).then( null, function () {} );
 			// Formulário de edição: avisos e registros só quando o usuário publicar
 			if ( res.form ) {
-				ronda.ui.onSave( function () {
-					return followUps( ctx, result, values, byId, cbWarn.isChecked() );
-				} );
+				ronda.ui.onSave( 'manutencao', { page: ctx.page, added: result.added, values: values, warn: cbWarn.isChecked() } );
 				mw.notify( ronda.msg( 'paginas-marcacoes-aplicadas-ao-texto-publique-a' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 				ronda.ui.close( $dlg );
 				return $.Deferred().reject( 'ronda-form' ).promise();
@@ -988,6 +985,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var SIG = '~~' + '~~',
 	HATNOTE = /^(dablink|distinguir|hatnote|(mini|ver )?desambig(?!-)|não confundir|nota:|outrosusos|redirect|rellink)/i,
 	FORBIDDEN_NS = [ 8, 828 ];
@@ -1131,12 +1133,12 @@ function tagPage( page, code, summary, hatnotes ) {
 	} );
 }
 
-function errorText( code ) {
-	return {
+function errorText( code, data ) {
+	return ronda.errorText( code, data, {
 		'ronda-already-tagged': ronda.msg( 'paginas-a-pagina-ja-tem-uma-marcacao' ),
 		editconflict: ronda.msg( 'paginas-conflito-de-edicao' ),
 		missingtitle: ronda.msg( 'paginas-a-pagina-nao-existe-mais' )
-	}[ code ] || code;
+	} );
 }
 
 /**
@@ -1144,7 +1146,7 @@ function errorText( code ) {
  * No formulário de edição, a marca vai para a caixa de texto e o aviso só é
  * enviado quando o usuário publicar, como no FastButtons.
  */
-function tasksFor( page, tagFn, warnCode, extraWarn ) {
+function tasksFor( page, tagFn, warnCode, extraSpec ) {
 	var inForm = ronda.inEditForm(),
 		rcid = ronda.patrolRcid(),
 		tasks = [ { critical: true, label: ronda.msg( 'paginas-marcando', page.title ), fn: tagFn } ];
@@ -1155,19 +1157,21 @@ function tasksFor( page, tagFn, warnCode, extraWarn ) {
 		} } );
 	}
 
-	if ( warnCode || extraWarn ) {
+	if ( warnCode || extraSpec ) {
 		tasks.push( { label: ronda.msg( 'paginas-aviso-ao-criador' ), fn: function () {
 			if ( inForm ) {
-				ronda.ui.onSave( function () {
-					return ronda.warnCreator( page.title, warnCode, null, extraWarn );
-				} );
+				ronda.ui.onSave( 'aviso-criador', { title: page.title, code: warnCode, extra: extraSpec } );
 				return ronda.msg( 'paginas-sera-enviado-ao-publicar-a-edicao' );
 			}
-			return ronda.warnCreator( page.title, warnCode, null, extraWarn );
+			return ronda.warnCreator( page.title, warnCode, null, extraWarnFor( extraSpec ) );
 		} } );
 	}
 	return tasks;
 }
+
+ronda.pending.register( 'aviso-criador', function ( a ) {
+	return ronda.warnCreator( a.title, a.code, null, extraWarnFor( a.extra ) );
+} );
 
 function runTasks( $dlg, $progress, $log, tasks, doneText ) {
 	ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, function ( ok ) {
@@ -1198,6 +1202,48 @@ function extraWarnings() {
 	} ).sort( function ( a, b ) {
 		return ( fav && fav.has( b.id ) ? 1 : 0 ) - ( fav && fav.has( a.id ) ? 1 : 0 );
 	} );
+}
+
+/**
+ * function( criador ) para ronda.warnCreator a partir do aviso a mais escolhido
+ * ({ id, level: 'auto' | número, title }), ou null.
+ */
+function extraWarnFor( spec ) {
+	var w = spec && extraWarnings().filter( function ( x ) {
+			return x.id === spec.id;
+		} )[ 0 ],
+		choice = spec && spec.level;
+
+	if ( !w ) {
+		return null;
+	}
+	return function ( creator ) {
+		var talk = mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + creator,
+			days = ( ronda.config.warnings && ronda.config.warnings.window ) || 30,
+			getLevel = !w.levels ? $.Deferred().resolve( null ).promise()
+				: choice !== 'auto' ? $.Deferred().resolve( Number( choice ) ).promise()
+					: ronda.api.get( { action: 'query', titles: talk, prop: 'revisions',
+						rvprop: 'timestamp|comment|content', rvslots: 'main', rvlimit: 1 } ).then( function ( d1 ) {
+						return ronda.api.get( { action: 'query', titles: talk, prop: 'revisions',
+							rvprop: 'timestamp|comment', rvlimit: 50 } ).then( function ( d2 ) {
+							var cur = ( d1.query.pages[ 0 ].revisions || [] )[ 0 ],
+								prev = ronda.warnings.previous( w, d2.query.pages[ 0 ].revisions || [],
+									cur ? cur.slots.main.content : '', Date.now(), days );
+
+							return ronda.warnings.suggest( prev ).level;
+						} );
+					}, function () {
+						return 1;
+					} );
+
+		return getLevel.then( function ( level ) {
+			return {
+				text: ronda.warnings.build( w, level, { pagina: spec.title },
+					{ marker: !ronda.config.warnings || ronda.config.warnings.marker !== false } ),
+				summary: ronda.warnings.summaryFor( w, level )
+			};
+		} );
+	};
 }
 
 /** Campos do aviso a mais: aviso e nível ("sugerido" = pelos avisos dos últimos dias) */
@@ -1239,41 +1285,11 @@ function extraWarnFields() {
 	return {
 		$el: $( '<span></span>' ).append( $item, ' ', $level ),
 		available: items.length > 0,
-		/** function( criador ) para ronda.warnCreator, ou null */
-		fn: function ( title ) {
-			var w = chosen(),
-				choice = $level.val();
+		/** Aviso a mais escolhido, só com dados (cabe na sessão, para depois de publicar): { id, level, title } ou null */
+		spec: function ( title ) {
+			var w = chosen();
 
-			if ( !w ) {
-				return null;
-			}
-			return function ( creator ) {
-				var talk = mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + creator,
-					days = ( ronda.config.warnings && ronda.config.warnings.window ) || 30,
-					getLevel = !w.levels ? $.Deferred().resolve( null ).promise()
-						: choice !== 'auto' ? $.Deferred().resolve( Number( choice ) ).promise()
-							: ronda.api.get( { action: 'query', titles: talk, prop: 'revisions',
-								rvprop: 'timestamp|comment|content', rvslots: 'main', rvlimit: 1 } ).then( function ( d1 ) {
-								return ronda.api.get( { action: 'query', titles: talk, prop: 'revisions',
-									rvprop: 'timestamp|comment', rvlimit: 50 } ).then( function ( d2 ) {
-									var cur = ( d1.query.pages[ 0 ].revisions || [] )[ 0 ],
-										prev = ronda.warnings.previous( w, d2.query.pages[ 0 ].revisions || [],
-											cur ? cur.slots.main.content : '', Date.now(), days );
-
-									return ronda.warnings.suggest( prev ).level;
-								} );
-							}, function () {
-								return 1;
-							} );
-
-				return getLevel.then( function ( level ) {
-					return {
-						text: ronda.warnings.build( w, level, { pagina: title },
-							{ marker: !ronda.config.warnings || ronda.config.warnings.marker !== false } ),
-						summary: ronda.warnings.summaryFor( w, level )
-					};
-				} );
-			};
+			return w ? { id: w.id, level: $level.val(), title: title } : null;
 		}
 	};
 }
@@ -1414,7 +1430,7 @@ function showSpeedy( ctx, page ) {
 				'Eliminação rápida: proposta pela regra [[WP:' + r.rule + '|' + r.rule + ']]', false );
 		}, !r.noWarn && warnType ? ( warnType === 'er'
 			? 'Aviso-ER|' + page.title + '|' + r.rule + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
-			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.fn( page.title ) );
+			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ) );
 		tasks[ 0 ].label += ' (' + r.rule + ')';
 
 		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-rapida' ) );
@@ -1650,6 +1666,11 @@ ronda.registerModule( {
 /* global mw, $ */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var FORBIDDEN_NS = [ -1, 8, 828 ];
 
@@ -1935,14 +1956,14 @@ function warnCreator( title ) {
 
 /* ---------------- interface ---------------- */
 
-function errorText( code ) {
-	return {
+function errorText( code, data ) {
+	return ronda.errorText( code, data, {
 		'ronda-pe-template': ronda.msg( 'paginas-o-modelo-da-discussao-nao-tem' ),
 		'ronda-archive-full': ronda.msg( 'paginas-ha-mais-de-30-discussoes-arquivadas' ),
 		'ronda-pe-exists': ronda.msg( 'paginas-pe-existe-interrompido' ),
 		'ronda-already-tagged': ronda.msg( 'paginas-a-pagina-ja-tem-uma-marcacao' ),
 		articleexists: ronda.msg( 'paginas-a-pagina-ja-existe' )
-	}[ code ] || code;
+	} );
 }
 
 function showForm( ctx, masterPage, oldPE ) {
@@ -2075,13 +2096,8 @@ function showForm( ctx, masterPage, oldPE ) {
 		$log
 	);
 
-	function log( type, text ) {
-		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
-	}
-
 	function run() {
 		var tasks = [],
-			done = 0,
 			archived = {},
 			justification = $justification.val().trim(),
 			master = masterPage.title,
@@ -2137,36 +2153,7 @@ function showForm( ctx, masterPage, oldPE ) {
 			} );
 		}
 
-		ronda.ui.setBusy( $dlg, true );
-		$justification.prop( 'disabled', true );
-		$add.prop( 'disabled', true );
-		$progress.show().progressbar( { value: 0 } );
-
-		( function next( i ) {
-			var task = tasks[ i ];
-
-			if ( !task ) {
-				finish( true );
-				return;
-			}
-
-			$.when( task.fn() ).then( function ( info ) {
-				log( '', task.label + ( typeof info === 'string' ? ': ' + info : ronda.msg( 'core-feito' ) ) );
-				return true;
-			}, function ( code ) {
-				log( 'error', task.label + ': ' + errorText( code ) );
-				return !task.critical;
-			} ).then( function ( goOn ) {
-				done++;
-				$progress.progressbar( 'value', Math.round( done / tasks.length * 100 ) );
-				if ( goOn ) {
-					next( i + 1 );
-				} else {
-					log( 'error', ronda.msg( 'paginas-processo-interrompido-a-discussao-mestra-nao' ) );
-					finish( false );
-				}
-			} );
-		}( 0 ) );
+		ronda.ui.runner( $dlg, $progress, $log, errorText, { abortText: ronda.msg( 'paginas-processo-interrompido-a-discussao-mestra-nao' ) } )( tasks, finish );
 	}
 
 	function finish( ok ) {
@@ -2263,6 +2250,11 @@ ronda.registerModule( {
  */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var TYPES = [ 'rapida', 'semirrapida', 'consenso' ],
 	NAMES = {
@@ -2520,6 +2512,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 /* ================================================================== *
  * Funções puras
  * ================================================================== */
@@ -2645,15 +2642,15 @@ function checkTarget( title, talk ) {
  * Interface
  * ================================================================== */
 
-function errorText( code ) {
-	return {
+function errorText( code, data ) {
+	return ronda.errorText( code, data, {
 		'ronda-invalid-title': ronda.msg( 'paginas-titulo-invalido' ),
 		'ronda-target-exists': ronda.msg( 'paginas-o-destino-ja-existe-e-voce' ),
 		articleexists: ronda.msg( 'paginas-o-destino-ja-existe' ),
 		selfmove: ronda.msg( 'paginas-o-destino-e-igual-a-origem' ),
 		protectedtitle: ronda.msg( 'paginas-o-titulo-de-destino-esta-protegido' ),
 		'cantmove-titleprotected': ronda.msg( 'paginas-o-titulo-de-destino-esta-protegido' )
-	}[ code ] || code;
+	} );
 }
 
 function showForm( ctx, page, groups ) {
@@ -2925,35 +2922,7 @@ function showForm( ctx, page, groups ) {
 	}
 
 	function run( tasks, newTitle ) {
-		var done = 0;
-
-		$dlg.find( ':input' ).prop( 'disabled', true );
-		$progress.show().progressbar( { value: 0 } );
-
-		( function next( i ) {
-			var task = tasks[ i ];
-
-			if ( !task ) {
-				finish( true );
-				return;
-			}
-
-			$.when( task.fn() ).then( function () {
-				log( '', ronda.msg( 'paginas-feito', task.label ) );
-				return true;
-			}, function ( code ) {
-				log( 'error', task.label + ': ' + errorText( code ) );
-				return !task.critical;
-			} ).then( function ( goOn ) {
-				done++;
-				$progress.progressbar( 'value', Math.round( done / tasks.length * 100 ) );
-				if ( goOn ) {
-					next( i + 1 );
-				} else {
-					finish( false );
-				}
-			} );
-		}( 0 ) );
+		ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, finish );
 
 		function finish( ok ) {
 			mw.notify( ok ? ronda.msg( 'paginas-pagina-movida' ) : ronda.msg( 'paginas-a-mocao-nao-foi-concluida-veja' ), {
@@ -3044,6 +3013,11 @@ ronda.registerModule( {
  * ================================================================== */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var SIG = '~~' + '~~';
 
@@ -3173,7 +3147,7 @@ function patrolCurrent() {
 }
 
 function sep() {
-	return document.createTextNode( ' · ' );
+	return ronda.util.sep();
 }
 
 function done( $dlg, message, url ) {
@@ -3865,11 +3839,7 @@ function showQuality( res ) {
 }
 
 function soft( promise ) {
-	return promise.then( function ( d ) {
-		return d;
-	}, function () {
-		return $.Deferred().resolve( null ).promise();
-	} );
+	return ronda.util.soft( promise );
 }
 
 /** Título sem o qualificador entre parênteses, em minúsculas e sem acentos */

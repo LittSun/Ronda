@@ -200,6 +200,114 @@ html.ronda-tema-previsao .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-butto
 	border-color: #ff6b3d !important;
 }
 
+/* ---- Interface da 0.9 à 0.12: selos, paleta, abas das preferências, filtros, listas ---- */
+
+/* Selos "!" (botão Informações e Filas, filas com novidade, linha de recriação) */
+html.ronda-tema-previsao #ronda-toolbar .ronda-alert-badge,
+html.ronda-tema-previsao #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after {
+	color: #fff !important;
+	background: #ff6b3d !important;
+}
+
+/* Linha selecionada no painel (fila aberta, origem escolhida) */
+html.ronda-tema-previsao #ronda-toolbar .ronda-up-current {
+	color: #1a2b4a !important;
+}
+
+html.ronda-tema-previsao #ronda-toolbar .ronda-feed-facets {
+	color: #4b6488 !important;
+}
+
+/* Prévia ao passar o mouse nas Filas */
+html.ronda-tema-previsao .ronda-hover-preview {
+	font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+	color: #1a2b4a !important;
+	background: #f4f9ff !important;
+	border: 0 !important;
+	border-radius: 10px !important;
+}
+
+/* Paleta de comandos */
+html.ronda-tema-previsao .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: #1a2b4a !important;
+	background: #ffd23f !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-paleta-grupo {
+	color: #4b6488 !important;
+	opacity: 1 !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: inherit !important;
+	opacity: 0.8 !important;
+}
+
+/* Abas das preferências (jQuery UI tabs) */
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 0 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	background: #fff !important;
+	border: 1px solid #9db6d8 !important;
+	border-radius: 999px 999px 0 0 !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	color: #1a2b4a !important;
+	font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active,
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active {
+	background: #ffd23f !important;
+	border-color: #ffd23f !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: #1a2b4a !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: #1a2b4a !important;
+	background: transparent !important;
+}
+
+/* Botões dentro do formulário (setas da barra, Escolher filtros…) */
+html.ronda-tema-previsao .ronda-dialog .ronda-form .ui-button {
+	font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+	color: #1a2b4a !important;
+	background: #fff !important;
+	border: 1px solid #9db6d8 !important;
+	border-radius: 999px !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-form .ui-button .ui-button-text {
+	color: inherit !important;
+}
+
+/* Tabela de filtros de abusos e listas (histórico, preferências da barra) */
+html.ronda-tema-previsao .ronda-dialog .ronda-af-table th {
+	color: #1a4f96 !important;
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-af-table th,
+html.ronda-tema-previsao .ronda-dialog .ronda-af-table td,
+html.ronda-tema-previsao .ronda-dialog .ronda-pref-barra-lista li {
+	border-bottom-color: rgba( 127, 127, 127, 0.25 );
+}
+
+html.ronda-tema-previsao .ronda-dialog .ronda-pref-nota,
+html.ronda-tema-previsao .ronda-dialog .ronda-af-access,
+html.ronda-tema-previsao .ronda-dialog .ronda-hist .ronda-feed-muted {
+	color: #4b6488 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-previsao #ronda-toolbar .ronda-brand::before { content: '☀ '; }
 html.ronda-tema-previsao #ronda-toolbar .ronda-brand { border-radius: 10px 0 0 10px; }
