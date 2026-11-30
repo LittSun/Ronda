@@ -2251,15 +2251,7 @@ ronda.openPreferences = function () {
 
 		ronda.ui.setBusy( $dlg, true );
 		// Sem o modo de simulação: preferências são sempre salvas de verdade
-		$.Deferred( function ( d ) {
-			mw.loader.using( 'mediawiki.api' ).then( function () {
-				new mw.Api().postWithToken( 'csrf', {
-					action: 'options',
-					optionname: ronda.PREFS_OPTION,
-					optionvalue: JSON.stringify( prefs )
-				} ).then( d.resolve, d.reject );
-			} );
-		} ).then( function () {
+		saveOption( ronda.PREFS_OPTION, JSON.stringify( prefs ) ).then( function () {
 			// Faixas de boas-vindas e novidades: reativar (ou desligar) também pelas preferências
 			return strips === stripsStart ? null : saveOption( ronda.STRIPS_OPTION, strips ? '' : 'off' );
 		} ).then( function () {
@@ -2284,7 +2276,7 @@ ronda.openPreferences = function () {
 
 	function reset() {
 		ronda.ui.setBusy( $dlg, true );
-		new mw.Api().postWithToken( 'csrf', { action: 'options', change: ronda.PREFS_OPTION } ).then( function () {
+		saveOption( ronda.PREFS_OPTION, null ).then( function () {
 			mw.notify( ronda.msg( 'core-preferencias-restauradas-para-o-padrao' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 			location.reload();
 		}, function ( code, data ) {
@@ -2393,14 +2385,7 @@ ronda.favorites = ( function () {
 				list.splice( i, 1 );
 			}
 			value = JSON.stringify( list );
-			if ( mw.user.options && mw.user.options.set ) {
-				mw.user.options.set( ronda.FAVORITES_OPTION, value );
-			}
-			return new mw.Api().postWithToken( 'csrf', {
-				action: 'options',
-				optionname: ronda.FAVORITES_OPTION,
-				optionvalue: value
-			} );
+			return saveOption( ronda.FAVORITES_OPTION, value );
 		}
 	};
 }() );
@@ -2438,14 +2423,7 @@ ronda.recentTags = ( function () {
 				return ids.indexOf( id ) === -1;
 			} ) ).slice( 0, MAX );
 			value = JSON.stringify( list );
-			if ( mw.user.options && mw.user.options.set ) {
-				mw.user.options.set( ronda.RECENT_TAGS_OPTION, value );
-			}
-			return new mw.Api().postWithToken( 'csrf', {
-				action: 'options',
-				optionname: ronda.RECENT_TAGS_OPTION,
-				optionvalue: value
-			} );
+			return saveOption( ronda.RECENT_TAGS_OPTION, value );
 		}
 	};
 }() );
@@ -2908,12 +2886,17 @@ ronda.news = [
 	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel'
 ];
 
-/** Grava uma opção de usuário (também na simulação, como as preferências) */
+/**
+ * Grava uma opção de usuário — o único caminho para todas as opções userjs-ronda-*.
+ * Sempre de verdade, também na simulação (como as preferências); null volta ao padrão.
+ */
 function saveOption( name, value ) {
 	if ( mw.user.options && mw.user.options.set ) {
 		mw.user.options.set( name, value );
 	}
-	return new mw.Api().postWithToken( 'csrf', { action: 'options', optionname: name, optionvalue: value } );
+	return new mw.Api().postWithToken( 'csrf', value === null
+		? { action: 'options', optionname: name }
+		: { action: 'options', optionname: name, optionvalue: value } );
 }
 
 /*
