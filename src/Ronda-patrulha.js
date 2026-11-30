@@ -3665,11 +3665,12 @@ mw.hook( 'ronda.ready' ).add( start );
  *
  * Links ao lado da edição atual em diffs, histórico, contribuições,
  * mudanças recentes e páginas vigiadas:
- *   reverter (BF)          pede um motivo; resumo de boa-fé
- *   reverter               direto
- *   reverter (vandalismo)  direto e, depois, abre o Avisar com "Vandalismo"
- *                          e a página preenchidos (nível sugerido)
- * Só "reverter (vandalismo)" usa a reversão rápida da API, e só para quem tem
+ *   reverter       direto, com o resumo padrão
+ *   +comentário    pede um comentário, que vai no resumo; "edição de boa-fé"
+ *                  (marcado por padrão, lembrado no navegador) usa o resumo de boa-fé
+ *   vandalismo     direto e, depois, abre o Avisar com "Vandalismo"
+ *                  e a página preenchidos (nível sugerido)
+ * Só "vandalismo" usa a reversão rápida da API, e só para quem tem
  * o direito rollback; os demais (e quem não tem o direito) desfazem
  * (undo/undoafter) até a última versão de outra pessoa. Se outra pessoa
  * editou depois, não reverte.
@@ -3728,7 +3729,7 @@ function nsOf( title ) {
 	return found;
 }
 
-ronda.quick = { plan: quickPlan, summary: fillSummary, nsOf: nsOf };
+ronda.quick = { plan: quickPlan, summary: fillSummary, nsOf: nsOf, links: revertLinks };
 
 /* ---------------- Ações ---------------- */
 
@@ -3753,7 +3754,10 @@ function revertNow( title, user, mode, reason ) {
 		if ( !plan.ok ) {
 			return $.Deferred().reject( 'ronda-quick', plan.reason ).promise();
 		}
-		summary = fillSummary( tpl, plan.good.user, user, plan.good.revid, reason );
+		// O comentário vai no $4 do modelo; um modelo sem $4 recebe o comentário entre parênteses
+		summary = reason && String( tpl ).indexOf( '$4' ) === -1
+			? ronda.revertSummary( tpl, { restored: plan.good.user, target: user, revid: plan.good.revid, comment: reason } )
+			: fillSummary( tpl, plan.good.user, user, plan.good.revid, reason );
 
 		if ( useRollback ) {
 			return ronda.api.postWithToken( 'rollback', ronda.params( {
@@ -3813,6 +3817,43 @@ function ask( title, label, placeholder, required, done ) {
 	$reason.trigger( 'focus' );
 }
 
+/**
+ * "+comentário": o comentário (obrigatório) vai no resumo. "Edição de boa-fé" troca o
+ * resumo padrão pelo de boa-fé; a escolha fica lembrada neste navegador.
+ */
+function askComment( user, done ) {
+	var KEY = 'ronda-comentario-bf',
+		$comment = ronda.ui.text( '', ronda.msg( 'patrulha-comentario-dica' ) ),
+		cbAgf = ronda.ui.checkbox( ronda.msg( 'patrulha-comentario-bf' ), mw.storage.get( KEY ) !== '0' ),
+		$dlg;
+
+	function ok() {
+		var v = $comment.val().trim();
+
+		if ( ronda.ui.require( $comment, !!v ) ) {
+			mw.storage.set( KEY, cbAgf.isChecked() ? '1' : '0' );
+			ronda.ui.close( $dlg );
+			done( v, cbAgf.isChecked() );
+		}
+	}
+
+	$comment.on( 'keydown', function ( e ) {
+		if ( e.key === 'Enter' ) {
+			ok();
+		}
+	} );
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'patrulha-comentario-titulo', user ),
+		width: 480,
+		content: [ ronda.ui.row( ronda.msg( 'patrulha-comentario' ), $comment ), cbAgf.$element ],
+		buttons: [ { text: ronda.msg( 'patrulha-reverter-botao' ), 'class': 'ui-priority-primary ui-button-blue', click: ok },
+			{ text: ronda.msg( 'core-cancelar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+	} );
+	$comment.trigger( 'focus' );
+}
+
 function confirmFirst( text, go ) {
 	if ( !cfg().confirm ) {
 		go();
@@ -3851,8 +3892,11 @@ function quick( $box, title, user, mode ) {
 		} );
 	}
 
-	if ( mode === 'agf' ) {
-		ask( 'Reverter edição de boa-fé', 'Motivo', 'Motivo (vai no resumo)', false, go );
+	if ( mode === 'comment' ) {
+		askComment( user, function ( reason, agf ) {
+			mode = agf ? 'agf' : 'comment';
+			go( reason );
+		} );
 	} else {
 		confirmFirst( 'Reverter as edições de ' + user + ' em ' + title + '?', go );
 	}
@@ -3912,7 +3956,7 @@ function link( text, title, fn, cls ) {
 		} );
 }
 
-/** [reverter (BF) | reverter | reverter (vandalismo)] */
+/** [reverter | +comentário | vandalismo] */
 function revertLinks( title, user ) {
 	var $box = $( '<span class="ronda-quick"></span>' );
 
@@ -3920,12 +3964,12 @@ function revertLinks( title, user ) {
 		return $();
 	}
 	$box.append( '[',
-		link( ronda.msg( 'patrulha-reverter-bf' ), ronda.msg( 'patrulha-reverter-edicoes-de-boa-fe-com' ), function () {
-			quick( $box, title, user, 'agf' );
-		}, 'ronda-quick-agf' ), ' | ',
 		link( 'reverter', ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {
 			quick( $box, title, user, 'normal' );
 		} ), ' | ',
+		link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( 'patrulha-reverter-comentario-dica' ), function () {
+			quick( $box, title, user, 'comment' );
+		}, 'ronda-quick-comment' ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-vandalismo' ), ronda.msg( 'patrulha-reverter-como-vandalismo-e-abrir-o' ), function () {
 			quick( $box, title, user, 'vandal' );
 		}, 'ronda-quick-vandal' ), ']' );

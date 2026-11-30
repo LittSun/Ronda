@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.13.0',
+		version: '0.13.1',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -158,13 +158,13 @@ var uid = 0,
 				summary: 'Desfeita(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
 				// Mesmo caso, quando feito pela reversão rápida (rollback)
 				rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
-				agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4',
+				agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4', // +comentário com "boa-fé"
 				vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
 				restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 				patrol: true,         // marcar como patrulhada (quando o diff tem o link)
 				confirm: false,       // pedir confirmação antes de reverter pelos links rápidos
 				vandalWarn: true,     // abrir o Avisar depois de reverter vandalismo
-				// Onde aparecem os links rápidos (reverter BF / reverter / vandalismo / restaurar)
+				// Onde aparecem os links rápidos (reverter / +comentário / vandalismo / restaurar)
 				links: { diff: true, history: true, contribs: true, recentchanges: true, watchlist: true }
 			},
 			warnings: {
@@ -2947,6 +2947,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 	ronda.news = [
+	'Reversão rápida: [reverter | +comentário | vandalismo]. O +comentário põe um comentário seu no resumo e substitui o antigo "reverter (BF)" (boa-fé vira uma opção, marcada por padrão)',
 	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
 	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
 	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações',

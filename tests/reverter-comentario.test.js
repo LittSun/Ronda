@@ -1,0 +1,81 @@
+/** Links de reversão rápida: [reverter | +comentário | vandalismo] */
+'use strict';
+
+const test = require( 'node:test' );
+const assert = require( 'node:assert' );
+const { criar } = require( './ambiente' );
+
+const revisoes = { query: { pages: [ { title: 'Artigo', revisions: [
+	{ revid: 6, user: 'Fulano', timestamp: '2026-11-30T10:00:00Z' },
+	{ revid: 5, user: 'Beltrano', timestamp: '2026-11-29T10:00:00Z' } ] } ] } };
+
+function montar() {
+	const a = criar( { ctx: { type: 'diff', ns: 0, page: 'Artigo', title: 'Artigo', exists: true, targetUser: 'Fulano', oldId: 5, newId: 6 },
+		responder: ( p ) => p.prop === 'revisions' && p.rvlimit ? revisoes : undefined } );
+
+	a.$( '#mw-content-text' ).append( '<div id="mw-diff-ntitle2"></div>' );
+	a.$( '#mw-diff-ntitle2' ).append( a.ronda.quick.links( 'Artigo', 'Fulano' ) );
+	return a;
+}
+
+function clicar( a, texto ) {
+	a.$( '#mw-diff-ntitle2 .ronda-quick a' ).filter( ( i, el ) => a.$( el ).text() === texto ).trigger( 'click' );
+}
+
+function comentar( a, texto, bf ) {
+	const $d = a.$( '.ui-dialog' ).last();
+	const $cb = $d.find( 'input[type=checkbox]' );
+
+	$d.find( 'input[type=text], textarea' ).first().val( texto );
+	if ( $cb.prop( 'checked' ) !== bf ) {
+		$cb.trigger( 'click' );
+	}
+	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+}
+
+test( 'Reversão rápida: três links, sem o antigo "reverter (BF)"', () => {
+	const a = montar();
+
+	assert.strictEqual( a.$( '#mw-diff-ntitle2 .ronda-quick' ).text(), '[reverter | +comentário | vandalismo]' );
+} );
+
+test( '+comentário: o comentário vai no resumo; "boa-fé" (padrão) usa o resumo de boa-fé', async () => {
+	const a = montar();
+
+	clicar( a, '+comentário' );
+	const $cb = a.$( '.ui-dialog' ).last().find( 'input[type=checkbox]' );
+	assert.ok( $cb.prop( 'checked' ), 'boa-fé marcado por padrão' );
+	comentar( a, 'fonte não confiável', true );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	const e = a.escritas( 'edit' )[ 0 ];
+	assert.strictEqual( e.undo, 6 );
+	assert.match( e.summary, /boa-fé de \[\[Special:Contribs\/Fulano\|Fulano\]\]: fonte não confiável/ );
+} );
+
+test( '+comentário sem boa-fé: resumo padrão, com o comentário; a escolha fica lembrada', async () => {
+	const a = montar();
+
+	clicar( a, '+comentário' );
+	comentar( a, 'sem fonte', false );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	const e = a.escritas( 'edit' )[ 0 ];
+	assert.match( e.summary, /^Desfeita\(s\) uma ou mais edições de \[\[Special:Contribs\/Fulano\|Fulano\]\]/ );
+	assert.match( e.summary, /sem fonte/ );
+	assert.doesNotMatch( e.summary, /boa-fé/ );
+	assert.strictEqual( a.window.mw.storage.get( 'ronda-comentario-bf' ), '0' );
+} );
+
+test( '+comentário: o comentário é obrigatório; "reverter" continua direto', async () => {
+	const a = montar();
+
+	clicar( a, '+comentário' );
+	comentar( a, '', true );
+	await a.esperar();
+	assert.strictEqual( a.escritas( 'edit' ).length, 0, 'sem comentário, não reverte' );
+	a.$( '.ui-dialog .ui-dialog-buttonpane button' ).last().trigger( 'click' );
+
+	clicar( a, 'reverter' );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	assert.strictEqual( a.escritas( 'edit' ).length, 1 );
+	assert.doesNotMatch( a.escritas( 'edit' )[ 0 ].summary, /boa-fé/ );
+} );

@@ -90,11 +90,11 @@ Os botões que alteram o texto aparecem em páginas compatíveis, inclusive dura
 
 === Patrulhamento e reversão ===
 '''Reversão rápida.''' Ao lado de edições recentes, nas diferenças, históricos, contribuições, mudanças recentes e páginas vigiadas, podem aparecer três links:
-* '''reverter (BF)''': desfaz edições de boa-fé, solicitando um motivo;
-* '''reverter''': desfaz diretamente, sem pedir motivo;
-* '''reverter (vandalismo)''': desfaz e abre o formulário de aviso, com vandalismo e a página já selecionados e o nível sugerido.
+* '''reverter''': desfaz diretamente, com o resumo padrão;
+* '''+comentário''': desfaz com um comentário seu no resumo. A opção '''Edição de boa-fé''', marcada por padrão, usa o resumo de boa-fé; desmarcada, o resumo padrão com o comentário entre parênteses. A escolha fica lembrada no navegador;
+* '''vandalismo''': desfaz e abre o formulário de aviso, com vandalismo e a página já selecionados e o nível sugerido.
 
-Esses links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa. Não revertem se houver edição posterior de outra pessoa. Só '''reverter (vandalismo)''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. O link '''restaurar''', disponível em versões antigas, diferenças e históricos, republica o texto de uma versão anterior, com motivo opcional.
+Esses links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa. Não revertem se houver edição posterior de outra pessoa. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. O link '''restaurar''', disponível em versões antigas, diferenças e históricos, republica o texto de uma versão anterior, com motivo opcional.
 
 {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} permite voltar à versão da esquerda de uma diferença, partindo da versão atual. Se houver edições posteriores de outras pessoas, o diálogo as identifica e exige a opção '''Reverter mesmo assim'''. Quando o resultado é equivalente, reversores utilizam a reversão rápida. É possível acrescentar um comentário, marcar a edição como patrulhada quando essa opção existir e selecionar avisos para o autor; estes só são enviados após uma reversão bem-sucedida. O botão {{Usuário:Little Sunshine/Ronda/Botão|Reverter agora}} faz a reversão na hora, enquanto os avisos ainda estão sendo escolhidos; depois, basta clicar em {{Usuário:Little Sunshine/Ronda/Botão|Enviar aviso|tipo=azul}}.
 
