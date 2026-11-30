@@ -116,20 +116,23 @@ test( 'Lote: confirmação em diálogo; só grava depois de confirmar', async ()
 	$src.val( 'manual' ).trigger( 'change' );
 	$d.find( 'textarea' ).first().val( 'A\nB' );
 	$d.find( 'button' ).filter( ( i, el ) => /Carregar/.test( a.$( el ).text() ) ).trigger( 'click' );
-	await a.ate( () => $d.find( '.ronda-list input[type=checkbox], input.ronda-item' ).length > 0 || $d.text().includes( 'A' ) );
-	await a.esperar( 50 );
+	await a.ate( () => $d.find( 'input[type=checkbox]:checked' ).length >= 4 );
 	const $acao = $d.find( 'select' ).filter( ( i, el ) => a.$( el ).find( 'option[value=delete]' ).length );
 	$acao.val( 'delete' ).trigger( 'change' );
-	const $motivo = $d.find( 'select' ).filter( ( i, el ) => a.$( el ).find( 'option' ).length > 3 && !a.$( el ).find( 'option[value=delete]' ).length && !a.$( el ).find( 'option[value=manual]' ).length ).first();
-	$motivo.find( 'option' ).eq( 2 ).prop( 'selected', true );
-	$motivo.trigger( 'change' );
-	$d.find( 'input[type=text]' ).last().val( 'teste' ).trigger( 'input' );
-	$d.parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.esperar( 30 );
+	// A lista de motivos pode ser refeita depois de carregar (mensagens do MediaWiki): escolhe de novo até o Executar pedir confirmação
+	for ( let tentativa = 0; tentativa < 5 && !/Eliminar 2 páginas\?/.test( a.$( '.ronda-dialog' ).last().text() ); tentativa++ ) {
+		const $motivo = $d.find( 'select' ).filter( ( i, el ) => a.$( el ).find( 'option' ).length > 3 && !a.$( el ).find( 'option[value=delete]' ).length && !a.$( el ).find( 'option[value=manual]' ).length ).first();
+
+		$motivo.find( 'option' ).eq( 2 ).prop( 'selected', true );
+		$motivo.trigger( 'change' );
+		$d.find( 'input[type=text]' ).last().val( 'teste' ).trigger( 'input' );
+		$d.parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+		await a.esperar( 80 );
+	}
 	assert.match( a.$( '.ronda-dialog' ).last().text(), /Eliminar 2 páginas\?/ );
 	assert.strictEqual( a.escritas( 'delete' ).length, 0, 'nada antes de confirmar' );
 	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.esperar( 100 );
+	await a.ate( () => a.escritas( 'delete' ).length === 2 && /Eliminando B/.test( a.$( '.ronda-log' ).text() ) );
 	assert.strictEqual( a.escritas( 'delete' ).length, 2 );
 	assert.match( a.$( '.ronda-log' ).text(), /Eliminando A: feito/ );
 } );
