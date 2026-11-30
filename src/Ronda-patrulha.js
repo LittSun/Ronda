@@ -1751,10 +1751,6 @@ ronda.userInfo = {
  * Leituras
  * ================================================================== */
 
-function first( data ) {
-	return data;
-}
-
 function loadUser( user, isIP ) {
 	var params = isIP ? {
 		action: 'query',
