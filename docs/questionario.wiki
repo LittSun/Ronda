@@ -27,7 +27,7 @@ Para relatar um erro específico, use de preferência a [[Usuário Discussão:Li
 # Já usou o '''modo de simulação'''? Ele ajudou a aprender a ferramenta?
 # Os '''níveis sugeridos''' dos avisos costumam estar certos?
 # Os '''avisos favoritos''' são úteis para você?
-# Os '''links rápidos''' de reversão (reverter, reverter (BF), reverter (vandalismo)) ficam no lugar certo e com o resumo adequado?
+# Os '''links rápidos''' de reversão (reverter, +comentário, vandalismo) ficam no lugar certo e com o resumo adequado?
 # (Para quem tem ferramentas administrativas ou é reversor) O Eliminar, o Bloquear, o Proteger e o Lote atendem ao que precisa? Os limites dos reversores no Bloquear estão claros?
 # Falta algum recurso que o FastButtons, o DiffTools ou o Twinkle tinham?
 

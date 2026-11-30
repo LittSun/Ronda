@@ -38,7 +38,7 @@ A regra geral segue o FastButtons: o que marca o texto da página aparece na lei
 | Eliminação | Eliminar | Páginas existentes, exceto discussões de usuário, em qualquer ação | `delete` |
 | Restaurar | Restaurar | Páginas eliminadas (inexistentes com edições eliminadas) | `undelete` |
 | Lote | Lote | Páginas (leitura e histórico), categorias, contribuições, página/discussão de usuário | `delete`, `undelete` ou `protect` (as ações aparecem conforme o direito) |
-| Reversão rápida | links `[reverter (BF) \| reverter \| reverter (vandalismo)]` e `[restaurar]` | Diff, versão antiga, histórico, contribuições, mudanças recentes, páginas vigiadas | `edit` (`rollback` para a reversão rápida da API, só no modo vandalismo) |
+| Reversão rápida | links `[reverter \| +comentário \| vandalismo]` e `[restaurar]` | Diff, versão antiga, histórico, contribuições, mudanças recentes, páginas vigiadas | `edit` (`rollback` para a reversão rápida da API, só no modo vandalismo) |
 | Desligar | Desligar | Páginas, exceto categorias, em qualquer ação | `delete` (configurável) |
 | Bloqueio | Bloquear | Diff, reversão, página/discussão de usuário, contribuições | `block` (reversores com limites: só não confirmados, até 24 h, por vandalismo) |
 | Proteção | Proteger | Páginas (inclusive inexistentes, para proteção contra criação), em qualquer ação | `protect` |
@@ -181,11 +181,11 @@ As faixas (Usuário, Busca, PetScan, Informações, Listar) ficam dentro da barr
 
 ### Reversão rápida (como no Twinkle)
 Ao lado da edição atual, em diffs, no histórico, nas contribuições, nas mudanças recentes e nas páginas vigiadas:
-- **reverter (BF)**: pede um motivo e reverte com o resumo de boa-fé (`revert.agfSummary`);
 - **reverter**: reverte direto (`revert.summary`);
-- **reverter (vandalismo)**: reverte (`revert.vandalSummary`) e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido.
+- **+comentário**: pede um comentário (obrigatório) e reverte com ele no resumo. Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
+- **vandalismo**: reverte (`revert.vandalSummary`) e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido.
 
-Só o link **reverter (vandalismo)** usa a reversão rápida da API, e só para quem tem o direito `rollback`; **reverter** e **reverter (BF)**, e todos os links para quem não tem o direito, desfazem até a última versão de outra pessoa pelo desfazimento comum. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
+Só o link **vandalismo** usa a reversão rápida da API, e só para quem tem o direito `rollback`; **reverter** e **+comentário**, e todos os links para quem não tem o direito, desfazem até a última versão de outra pessoa pelo desfazimento comum. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
 
 **Restaurar esta versão**: `[restaurar]` na versão da esquerda do diff, na página de uma versão antiga e em cada linha do histórico. Pede um motivo opcional e grava o texto daquela versão (`revert.restoreSummary`), com detecção de conflito.
 
