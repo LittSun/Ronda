@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.13.0',
+		version: '0.12.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2588,7 +2588,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 ronda.news = [
-	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)'
+	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
+	'Detectar VDA: verificar cópia sem sair da página, com a porcentagem de semelhança e a fonte, no Informações e no Propor eliminação'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
