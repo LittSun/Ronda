@@ -1715,6 +1715,7 @@ ronda.PREFS = [
 	[ 'icon', ronda.msg( 'core-mostrar-o-icone-na-barra' ), 'icon' ],
 	[ 'dryRun', ronda.msg( 'core-modo-de-simulacao-nada-e-gravado' ), 'check' ],
 	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'check' ],
+	[ 'strips', ronda.msg( 'core-faixas-mostrar' ), 'strips' ],
 	{ section: 'Vigilância' },
 	[ 'watchlist', ronda.msg( 'core-paginas-editadas' ), 'select', [ [ 'preferences', ronda.msg( 'core-seguir-as-minhas-preferencias-do-mediawiki' ) ],
 		[ 'watch', ronda.msg( 'core-sempre-vigiar' ) ], [ 'nochange', ronda.msg( 'core-nao-mudar-a-vigilancia' ) ], [ 'unwatch', ronda.msg( 'core-deixar-de-vigiar' ) ] ] ],
@@ -1759,6 +1760,16 @@ ronda.PREFS = [
 	{ section: 'Barra' },
 	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
 	[ 'toolbar', ronda.msg( 'core-barra-intro' ), 'toolbar' ]
+];
+
+/** Abas das preferências: as seções de ronda.PREFS agrupadas, com uma frase de ajuda */
+ronda.PREFS_TABS = [
+	{ label: 'Geral', help: ronda.msg( 'core-prefs-aba-geral' ), sections: [ 'Geral' ] },
+	{ label: 'Patrulha', help: ronda.msg( 'core-prefs-aba-patrulha' ), sections: [ 'Reversão', 'Avisos' ] },
+	{ label: 'Vigilância', help: ronda.msg( 'core-prefs-aba-vigilancia' ), sections: [ 'Vigilância' ] },
+	{ label: 'Filas', help: ronda.msg( 'core-prefs-aba-filas' ), sections: [ 'Filas' ] },
+	{ label: 'Eliminação e outros', help: ronda.msg( 'core-prefs-aba-outros' ), sections: [ 'Eliminação rápida', 'Outros' ] },
+	{ label: 'Barra', help: ronda.msg( 'core-prefs-aba-barra' ), sections: [ 'Barra' ] }
 ];
 
 function getPath( obj, path ) {
@@ -1906,17 +1917,19 @@ ronda.openPreferences = function () {
 		fields = [],
 		$content = $( '<div></div>' ),
 		$fs = null,
+		sections = {},
+		stripsStart = !stripsOff(),
 		saved = false,
 		startTheme = ronda.config.theme || '',
+		stripsBox = null,
 		initial, $dlg;
 
 	ronda.PREFS.forEach( function ( f ) {
 		var path, label, type, cur, $input, cb;
 
 		if ( f.section ) {
-			$fs = $( '<fieldset class="ui-widget-content ui-corner-all"></fieldset>' )
-				.append( $( '<legend></legend>' ).text( f.section ) )
-				.appendTo( $content );
+			$fs = sections[ f.section ] = $( '<fieldset class="ui-widget-content ui-corner-all"></fieldset>' )
+				.append( $( '<legend></legend>' ).text( f.section ) );
 			return;
 		}
 		if ( f.note ) {
@@ -1928,6 +1941,12 @@ ronda.openPreferences = function () {
 		type = f[ 2 ];
 		cur = getPath( base, path );
 
+		if ( type === 'strips' ) {
+			// Faixas de boas-vindas e novidades: opção à parte (STRIPS_OPTION), fora do JSON das preferências
+			stripsBox = ronda.ui.checkbox( label, stripsStart );
+			$fs.append( stripsBox.$element );
+			return;
+		}
 		if ( type === 'check' || type === 'icon' ) {
 			cb = ronda.ui.checkbox( label, type === 'icon' ? !!cur : !!cur );
 			$fs.append( cb.$element );
@@ -1983,6 +2002,55 @@ ronda.openPreferences = function () {
 		} } );
 	} );
 
+	/*
+	 * Abas (jQuery UI tabs), cada uma com uma frase de ajuda, e uma busca que mostra,
+	 * de todas as abas, só as opções com o texto digitado.
+	 */
+	( function () {
+		var id = ronda.ui.id( 'prefs' ),
+			$search = ronda.ui.text( '', ronda.msg( 'core-prefs-buscar' ) ).addClass( 'ronda-prefs-busca' ),
+			$tabs = $( '<div class="ronda-prefs-abas"></div>' ),
+			$nav = $( '<ul></ul>' ).appendTo( $tabs ),
+			$found = $( '<div class="ronda-prefs-achados"></div>' ).hide(),
+			used = {};
+
+		ronda.PREFS_TABS.forEach( function ( t, i ) {
+			var $panel = $( '<div></div>' ).attr( 'id', id + '-' + i ).append( $( '<p class="ronda-pref-nota ronda-prefs-ajuda"></p>' ).text( t.help ) );
+
+			t.sections.forEach( function ( name ) {
+				if ( sections[ name ] ) {
+					$panel.append( sections[ name ] );
+					used[ name ] = true;
+				}
+			} );
+			$nav.append( $( '<li></li>' ).append( $( '<a></a>' ).attr( 'href', '#' + id + '-' + i ).text( t.label ) ) );
+			$tabs.append( $panel );
+		} );
+		// Seções fora das abas (acrescentadas depois) vão para a última
+		Object.keys( sections ).forEach( function ( name ) {
+			if ( !used[ name ] ) {
+				$tabs.children( 'div' ).last().append( sections[ name ] );
+			}
+		} );
+
+		$search.on( 'input', function () {
+			var q = $search.val().toLowerCase().trim();
+
+			$tabs.find( 'fieldset' ).children().not( 'legend' ).each( function () {
+				$( this ).toggleClass( 'ronda-prefs-oculto', !!q && $( this ).text().toLowerCase().indexOf( q ) === -1 );
+			} );
+			$tabs.find( 'fieldset' ).each( function () {
+				$( this ).toggleClass( 'ronda-prefs-oculto', !!q && !$( this ).children().not( 'legend' ).not( '.ronda-prefs-oculto' ).length );
+			} );
+			// Buscando: todas as abas abertas de uma vez, sem a navegação
+			$tabs.toggleClass( 'ronda-prefs-buscando', !!q );
+			$found.toggle( !!q && !$tabs.find( 'fieldset' ).not( '.ronda-prefs-oculto' ).length ).text( ronda.msg( 'core-prefs-nada' ) );
+		} );
+
+		$content.append( $search, $found, $tabs );
+		$content.data( 'tabs', $tabs );
+	}() );
+
 	function collect() {
 		var prefs = { _v: ronda.PREFS_VERSION };
 
@@ -2006,6 +2074,7 @@ ronda.openPreferences = function () {
 
 	function save() {
 		var prefs = collect(),
+			strips = stripsBox ? stripsBox.isChecked() : stripsStart,
 			onlyTheme = JSON.stringify( $.extend( {}, prefs, { theme: '' } ) ) === JSON.stringify( $.extend( {}, initial, { theme: '' } ) );
 
 		ronda.ui.setBusy( $dlg, true );
@@ -2018,6 +2087,9 @@ ronda.openPreferences = function () {
 					optionvalue: JSON.stringify( prefs )
 				} ).then( d.resolve, d.reject );
 			} );
+		} ).then( function () {
+			// Faixas de boas-vindas e novidades: reativar (ou desligar) também pelas preferências
+			return strips === stripsStart ? null : saveOption( ronda.STRIPS_OPTION, strips ? '' : 'off' );
 		} ).then( function () {
 			saved = true;
 			// Só o tema mudou: aplica na hora, sem recarregar
@@ -2065,6 +2137,7 @@ ronda.openPreferences = function () {
 				ronda.ui.close( $dlg );
 			} } ]
 	} );
+	$content.data( 'tabs' ).tabs();
 	initial = collect();
 	// Fechou sem salvar: volta o tema que estava antes da prévia
 	$dlg.on( 'dialogclose', function () {
@@ -2657,7 +2730,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 ronda.news = [
 	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
 	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
-	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações'
+	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações',
+	'Preferências em abas, com busca; as novidades podem ser religadas no meta-painel'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
@@ -2891,6 +2965,19 @@ ronda.openMeta = function () {
 			} );
 			$quick.append( $( '<label class="ronda-meta-quick"></label>' ).append(
 				document.createTextNode( ronda.msg( 'core-meta-tema' ) + ' ' ), $sel ) );
+		}() );
+
+		// Quem desligou as faixas de novidades pode religar aqui, sem recarregar
+		( function () {
+			var cb = ronda.ui.checkbox( ronda.msg( 'core-faixas-mostrar' ), !stripsOff() );
+
+			cb.$element.addClass( 'ronda-meta-quick' );
+			cb.$input.on( 'change', function () {
+				saveOption( ronda.STRIPS_OPTION, cb.isChecked() ? '' : 'off' ).then( function () {
+					mw.notify( ronda.msg( cb.isChecked() ? 'core-faixas-ligadas' : 'core-faixas-desligadas' ), { title: ronda.msg( 'core-nome' ), type: 'success' } );
+				}, ronda.fail );
+			} );
+			$quick.append( cb.$element );
 		}() );
 
 		item( ronda.msg( 'core-meta-preferencias' ), ronda.openPreferences, true );

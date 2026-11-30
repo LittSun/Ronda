@@ -2646,13 +2646,18 @@ var MAX = 10,
 				return [ item.rule, ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ].filter( Boolean ).join( ' · ' );
 			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ) },
 		// Pedidos de desbloqueio (quem pode bloquear): os mais antigos primeiro
+		// (com as subcategorias, como a dos usuários renomeados aguardando nova análise, cada item com a origem)
 		{ id: 'DESB', label: ronda.msg( 'patrulha-fila-desbloqueio' ), title: ronda.msg( 'patrulha-fila-desbloqueio-dica' ), right: 'block',
-			category: ronda.catalog.unblockCategory, show: function () {
+			category: ronda.catalog.unblockCategory, deep: true, show: function () {
 				return ( ronda.config.adminQueues || {} ).unblock !== false;
 			}, params: function () {
-				return { list: 'categorymembers', cmtitle: ronda.catalog.unblockCategory, cmprop: 'title|timestamp', cmsort: 'timestamp', cmdir: 'asc', cmlimit: MAX };
+				return { list: 'categorymembers', cmtitle: ronda.catalog.unblockCategory, cmtype: 'page|subcat', cmprop: 'title|timestamp|type', cmsort: 'timestamp', cmdir: 'asc', cmlimit: 50 };
+			}, pick: function ( list ) {
+				return withSubcategories( list, ronda.catalog.unblockCategory );
+			}, facet: function ( item ) {
+				return item.origin;
 			}, note: function ( item ) {
-				return ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) );
+				return item.origin + ' · ' + ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) );
 			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-fila-desbloqueio-vazia' ) }
 	],
 	runId = 0;
@@ -2662,6 +2667,45 @@ function age( ts ) {
 	var h = Math.max( 0, Math.round( ( Date.now() - Date.parse( ts ) ) / 36e5 ) );
 
 	return h < 1 ? ronda.msg( 'patrulha-idade-minutos' ) : h < 48 ? ronda.msg( 'patrulha-idade-horas', h ) : ronda.msg( 'patrulha-idade-dias', Math.round( h / 24 ) );
+}
+
+/** "Categoria:!Usuários renomeados aguardando nova análise" → "Usuários renomeados aguardando nova análise" */
+function categoryName( title ) {
+	return String( title ).replace( /^[^:]*:/, '' ).replace( /^!/, '' );
+}
+
+/**
+ * Páginas da categoria e das subcategorias diretas (até 5), cada uma com a origem,
+ * das mais antigas para as mais novas.
+ */
+function withSubcategories( list, category ) {
+	var pages = list.filter( function ( x ) {
+			return x.type !== 'subcat';
+		} ).map( function ( x ) {
+			return $.extend( {}, x, { origin: categoryName( category ) } );
+		} ),
+		subs = list.filter( function ( x ) {
+			return x.type === 'subcat';
+		} ).slice( 0, 5 );
+
+	return $.when.apply( $, subs.map( function ( c ) {
+		return ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: c.title, cmtype: 'page', cmprop: 'title|timestamp',
+			cmsort: 'timestamp', cmdir: 'asc', cmlimit: 50 } ).then( function ( d ) {
+			return ( ( d.query || {} ).categorymembers || [] ).map( function ( x ) {
+				return $.extend( {}, x, { origin: categoryName( c.title ) } );
+			} );
+		}, function () {
+			return [];
+		} );
+	} ) ).then( function () {
+		var more = [].slice.call( arguments ).reduce( function ( acc, l ) {
+			return acc.concat( Array.isArray( l ) ? l : [] );
+		}, [] );
+
+		return pages.concat( more ).sort( function ( a, b ) {
+			return Date.parse( a.timestamp ) - Date.parse( b.timestamp );
+		} );
+	} );
 }
 
 /** Regra da marcação {{ER|regra}} de cada página da fila */
@@ -2697,11 +2741,20 @@ function SEEN( id ) {
 }
 
 function markFresh( def, $link ) {
+	var req;
+
 	if ( !def.category ) {
 		return;
 	}
-	ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: def.category, cmprop: 'timestamp', cmsort: 'timestamp', cmdir: 'desc', cmlimit: 1 } )
-		.then( function ( d ) {
+	// Com subcategorias (def.deep), a mais recente entre todas as páginas
+	req = def.deep
+		? ronda.api.get( $.extend( { action: 'query' }, def.params() ) ).then( function ( d ) {
+			return def.pick( ( d.query || {} ).categorymembers || [] );
+		} ).then( function ( list ) {
+			return { query: { categorymembers: list.slice().reverse() } };
+		} )
+		: ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: def.category, cmprop: 'timestamp', cmsort: 'timestamp', cmdir: 'desc', cmlimit: 1 } );
+	req.then( function ( d ) {
 			var top = ( ( d.query || {} ).categorymembers || [] )[ 0 ],
 				seen = mw.storage.get( SEEN( def.id ) );
 
@@ -3065,14 +3118,47 @@ function attachHover( $link, item, def ) {
 }
 
 /** Um resultado por linha: título, diferença de tamanho, autor, resumo (e pontuações, se houver) */
-function render( $out, def, list ) {
-	var $ul = $( '<ul class="ronda-feed"></ul>' );
+function render( $out, def, list, only ) {
+	var $ul = $( '<ul class="ronda-feed"></ul>' ),
+		all = list,
+		groups = [];
 
 	$out.empty();
 
 	if ( !list.length ) {
 		$out.append( $( '<i></i>' ).text( def.empty ) );
 		return;
+	}
+
+	// Filas com origens diferentes (def.facet): filtro por origem, com a contagem de cada uma
+	if ( def.facet ) {
+		list.forEach( function ( item ) {
+			var k = def.facet( item ),
+				g = groups.filter( function ( x ) {
+					return x.k === k;
+				} )[ 0 ];
+
+			if ( g ) {
+				g.n++;
+			} else {
+				groups.push( { k: k, n: 1 } );
+			}
+		} );
+		if ( groups.length > 1 ) {
+			$out.append( $( '<div class="ronda-feed-facets"></div>' ).append( [ { k: null, n: all.length } ].concat( groups ).reduce( function ( acc, g, i ) {
+				return acc.concat( [ i ? document.createTextNode( ' · ' ) : null, $( '<a href="#" role="button"></a>' ).text( ( g.k === null ? ronda.msg( 'patrulha-fila-todas' ) : g.k ) + ' (' + g.n + ')' )
+					.toggleClass( 'ronda-up-current', ( only || null ) === g.k )
+					.on( 'click', function ( e ) {
+						e.preventDefault();
+						render( $out, def, all, g.k );
+					} ) ].filter( Boolean ) );
+			}, [] ) ) );
+		}
+		if ( only ) {
+			list = list.filter( function ( item ) {
+				return def.facet( item ) === only;
+			} );
+		}
 	}
 
 	list.slice( 0, MAX ).forEach( function ( item ) {

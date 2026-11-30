@@ -131,3 +131,53 @@ test( 'Histórico de ações: guarda as ações bem-sucedidas, com ligações; n
 	await b.esperar( 10 );
 	assert.strictEqual( b.ronda.history.list().length, 0 );
 } );
+
+test( 'Pedidos de desbloqueio: inclui as subcategorias, com a origem de cada item e filtro por origem', async () => {
+	const a = criar( { rights: [ 'edit', 'block' ], responder: ( p ) => {
+		if ( p.list !== 'categorymembers' ) {
+			return;
+		}
+		if ( p.cmtitle === 'Categoria:!Pedidos de desbloqueio' ) {
+			return { query: { categorymembers: [
+				{ title: 'Categoria:!Usuários renomeados aguardando nova análise', type: 'subcat', timestamp: '2026-11-16T10:00:00Z' },
+				{ title: 'Usuário(a) Discussão:Joycers', type: 'page', timestamp: '2026-11-25T10:00:00Z' } ] } };
+		}
+		return { query: { categorymembers: [ { title: 'Usuário(a) Discussão:Renomeado', timestamp: '2026-11-20T10:00:00Z' } ] } };
+	} } );
+
+	abrirFila( a, 'DESB' );
+	await a.ate( () => a.$( '.ronda-feed li' ).length === 2 );
+	const linhas = () => Array.from( a.$( '.ronda-feed li' ).map( ( i, el ) => a.$( el ).text() ).get() );
+
+	assert.match( linhas()[ 0 ], /^Usuário\(a\) Discussão:Renomeado · Usuários renomeados aguardando nova análise · há / );
+	assert.match( linhas()[ 1 ], /^Usuário\(a\) Discussão:Joycers · Pedidos de desbloqueio · há / );
+	assert.ok( !linhas().some( ( l ) => /^Categoria:/.test( l ) ), 'a subcategoria não aparece como item' );
+	assert.match( a.$( '.ronda-feed-facets' ).text(), /Todas \(2\) · Usuários renomeados aguardando nova análise \(1\) · Pedidos de desbloqueio \(1\)/ );
+
+	a.$( '.ronda-feed-facets a' ).filter( ( i, el ) => /^Pedidos/.test( a.$( el ).text() ) ).trigger( 'click' );
+	assert.strictEqual( linhas().length, 1 );
+	assert.match( linhas()[ 0 ], /Joycers/ );
+} );
+
+test( 'Preferências: abas com ajuda, busca em todas as abas e as novidades religáveis', async () => {
+	const a = criar( { options: { 'userjs-ronda-faixas': 'off' } } );
+
+	a.ronda.openPreferences();
+	const $d = a.$( '.ronda-dialog' ).last();
+
+	assert.deepStrictEqual( Array.from( $d.find( '.ui-tabs-nav a' ).map( ( i, el ) => a.$( el ).text() ).get() ).join( ' | ' ),
+		'Geral | Patrulha | Vigilância | Filas | Eliminação e outros | Barra' );
+	$d.find( '.ronda-prefs-busca' ).val( 'atalho' ).trigger( 'input' );
+	assert.ok( $d.find( '.ronda-prefs-abas' ).hasClass( 'ronda-prefs-buscando' ) );
+	assert.ok( !$d.find( '[data-pref="paletteKey"]' ).closest( '.ronda-prefs-oculto' ).length, 'o atalho aparece' );
+	assert.ok( $d.find( '[data-pref="removals.bytes"]' ).closest( '.ronda-prefs-oculto' ).length > 0, 'o resto some' );
+	$d.find( '.ronda-prefs-busca' ).val( '' ).trigger( 'input' );
+
+	const $faixas = $d.find( 'label' ).filter( ( i, el ) => /Mostrar as novidades/.test( a.$( el ).text() ) ).closest( '.ronda-checkbox, div' ).find( 'input' ).first();
+	assert.strictEqual( $faixas.prop( 'checked' ), false );
+	$faixas.prop( 'checked', true );
+	$d.parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'options' ).length > 1 );
+	const f = a.escritas( 'options' ).find( ( c ) => c.optionname === 'userjs-ronda-faixas' );
+	assert.strictEqual( f.optionvalue, '' );
+} );
