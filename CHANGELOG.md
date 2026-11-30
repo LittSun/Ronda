@@ -3,9 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
-## 0.13.0 — 29/11/2026
+## 0.12.1 — 29/11/2026
 - **Pedidos de desbloqueio com as subcategorias**: a fila passa a trazer também as páginas das subcategorias de pedidos de desbloqueio (como a dos usuários renomeados aguardando nova análise), cada uma com a origem, e um filtro por origem no topo, com a contagem de cada uma.
 - **Preferências em abas**: Geral, Patrulha, Vigilância, Filas, Eliminação e outros e Barra, cada uma com uma frase de ajuda, e uma busca que procura em todas as abas de uma vez. Nenhuma opção saiu.
+- **"!" visto uma vez, visto em todo lugar**: o que já foi visto nas filas com "!" (Eliminação rápida, Pedidos de desbloqueio) e nas ocorrências dos filtros com alerta fica guardado na conta, não no navegador. Aberto num dispositivo, não volta com "!" em outro, e uma ocorrência já avisada num dispositivo não gera notificação de novo em outro. A consulta dos alertas relê esse estado a cada minuto.
 - **Novidades religáveis**: quem escolheu "Não mostrar mais" pode voltar a ver as novidades depois das atualizações (e as boas-vindas) pelo meta-painel, na hora, ou em *Preferências › Geral*.
 
 ## 0.12.0 — 29/11/2026

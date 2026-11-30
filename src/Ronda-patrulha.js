@@ -2736,10 +2736,6 @@ function speedyRules( list ) {
  * Selo "!" nas filas de categoria (ER, desbloqueio) com item novo desde a última vez
  * que a fila foi aberta. Uma consulta leve por fila, ao abrir as Filas.
  */
-function SEEN( id ) {
-	return 'ronda-fila-vista-' + id;
-}
-
 function markFresh( def, $link ) {
 	var req;
 
@@ -2756,12 +2752,20 @@ function markFresh( def, $link ) {
 		: ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: def.category, cmprop: 'timestamp', cmsort: 'timestamp', cmdir: 'desc', cmlimit: 1 } );
 	req.then( function ( d ) {
 			var top = ( ( d.query || {} ).categorymembers || [] )[ 0 ],
-				seen = mw.storage.get( SEEN( def.id ) );
+				seen = ronda.seen.get( 'fila:' + def.id );
 
 			if ( top && ( !seen || top.timestamp > seen ) && !$link.find( '.ronda-alert-badge' ).length ) {
 				$link.append( $( '<span class="ronda-alert-badge ronda-alert-badge-after">!</span>' ) ).data( 'top', top.timestamp );
 			}
 		} );
+}
+
+/** Fila de categoria aberta: o que está nela agora conta como visto, na conta */
+function seenQueue( id, ts ) {
+	var c = {};
+
+	c[ 'fila:' + id ] = ts;
+	return ronda.seen.set( c );
 }
 
 /**
@@ -3240,7 +3244,8 @@ function load( def, $out ) {
 function open( ctx, listId ) {
 	ronda.ui.togglePanel( 'listar', function ( $panel ) {
 		var $out = $( '<div class="ronda-up-line"></div>' ),
-			$bar = $( '<div class="ronda-up-line"></div>' );
+			$bar = $( '<div class="ronda-up-line"></div>' ),
+			freshQueue = [];
 
 		$bar.append( document.createTextNode( ronda.msg( 'patrulha-listar-rotulo' ) ) );
 		LISTS.filter( function ( def ) {
@@ -3257,15 +3262,21 @@ function open( ctx, listId ) {
 					$( this ).addClass( 'ronda-up-current' ).attr( 'aria-current', 'true' );
 					// Fila de categoria aberta: o que está nela agora conta como visto
 					if ( def.category ) {
-						mw.storage.set( SEEN( def.id ), $( this ).data( 'top' ) || new Date().toISOString() );
+						seenQueue( def.id, $( this ).data( 'top' ) || new Date().toISOString() );
 						$( this ).find( '.ronda-alert-badge' ).remove();
 					}
 					load( def, $out );
 				} ).attr( 'data-fila', def.id ) );
-			markFresh( def, $bar.children( 'a' ).last() );
+			freshQueue.push( [ def, $bar.children( 'a' ).last() ] );
 		} );
 
 		$panel.append( $bar, $out );
+		// "!" das filas de categoria: primeiro relê da conta o que já foi visto (em qualquer dispositivo)
+		ronda.seen.sync().then( function () {
+			freshQueue.forEach( function ( x ) {
+				markFresh( x[ 0 ], x[ 1 ] );
+			} );
+		} );
 		if ( listId ) {
 			$bar.find( '[data-fila="' + listId + '"]' ).trigger( 'click' );
 		}
@@ -3320,8 +3331,8 @@ ronda.registerModule( {
 
 var CACHE_KEY = 'ronda-filtros',
 	CACHE_TTL = 3600e3,
-	SEEN_KEY = 'ronda-filtro-visto',
-	BADGE_KEY = 'ronda-filtro-novos',
+	unread = 0,
+	lastTop = 0,
 	POLL = 60e3,
 	names = {},
 	started = false,
@@ -3522,14 +3533,20 @@ function badge( n ) {
 }
 
 function badgeCount() {
-	return Number( mw.storage.get( BADGE_KEY ) || 0 );
+	return unread;
 }
 
-/** Ocorrências vistas: tira o selo do botão Filas e da fila Alertas */
+/**
+ * Ocorrências vistas (a fila Alertas foi aberta): tira o selo do botão Filas e da fila,
+ * e grava na conta, para não voltarem com "!" em outro dispositivo.
+ */
 function clearBadge() {
-	mw.storage.remove( BADGE_KEY );
+	unread = 0;
 	badge( 0 );
 	$( '[data-fila="FAL"] .ronda-alert-badge' ).remove();
+	if ( lastTop && lastTop > ( ronda.seen.get( 'af:lido' ) || 0 ) ) {
+		ronda.seen.set( { 'af:lido': lastTop } );
+	}
 }
 
 /**
@@ -3570,21 +3587,39 @@ function poll() {
 	if ( !ids.length || document.hidden ) {
 		return $.Deferred().resolve( [] ).promise();
 	}
+	// Na mesma consulta, o que já foi avisado e lido, como está na conta agora (outro dispositivo pode ter visto)
 	return ronda.api.get( { action: 'query', list: 'abuselog', aflfilter: ids.join( '|' ), afllimit: 20,
-		aflprop: 'ids|filter|user|title|action|result|timestamp|revid' } ).then( function ( d ) {
-		var entries = ( d.query || {} ).abuselog || [],
-			raw = mw.storage.get( SEEN_KEY ),
-			seen = raw === null || raw === false ? null : Number( raw ),
-			hits = fresh( entries, seen ),
-			top = entries.length ? entries[ 0 ].id : ( seen || 0 ),
-			count;
+		aflprop: 'ids|filter|user|title|action|result|timestamp|revid', meta: 'userinfo', uiprop: 'options' } ).then( function ( d ) {
+		var entries, warned, read, hits, top, changes = {};
 
-		// Grava antes de avisar: outra aba aberta não repete o alerta
-		mw.storage.set( SEEN_KEY, String( Math.max( top, seen || 0 ) ) );
+		ronda.seen.refresh( d );
+		entries = ( ( d && d.query ) || {} ).abuselog || [];
+		warned = ronda.seen.get( 'af:avisado' );
+		warned = warned === undefined ? null : Number( warned );
+		read = ronda.seen.get( 'af:lido' );
+		hits = fresh( entries, warned );
+		top = entries.length ? entries[ 0 ].id : ( warned || 0 );
+		lastTop = Math.max( lastTop, top );
+
+		// Primeira vez: o ponto de partida conta como avisado e lido
+		if ( warned === null ) {
+			changes[ 'af:avisado' ] = top;
+			changes[ 'af:lido' ] = top;
+			read = top;
+		} else if ( top > warned ) {
+			// Grava antes de avisar: outra aba ou dispositivo não repete o alerta
+			changes[ 'af:avisado' ] = top;
+		}
+		ronda.seen.set( changes );
+
+		unread = entries.filter( function ( e ) {
+			return e.id > ( read === undefined ? top : Number( read ) );
+		} ).length;
+		badge( unread );
+		if ( !unread ) {
+			$( '[data-fila="FAL"] .ronda-alert-badge' ).remove();
+		}
 		if ( hits.length ) {
-			count = Number( mw.storage.get( BADGE_KEY ) || 0 ) + hits.length;
-			mw.storage.set( BADGE_KEY, String( count ) );
-			badge( count );
 			notifyHits( hits );
 		}
 		return hits;
@@ -3598,16 +3633,9 @@ function start() {
 		return;
 	}
 	started = true;
-	badge( badgeCount() );
 	info();
 	poll();
 	setInterval( poll, POLL );
-	// Selo em dia entre abas
-	window.addEventListener( 'storage', function ( e ) {
-		if ( e.key === BADGE_KEY ) {
-			badge( Number( e.newValue || 0 ) );
-		}
-	} );
 }
 
 ronda.abuse = {

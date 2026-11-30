@@ -82,7 +82,7 @@ test( 'Fila Eliminação rápida: mais antigas primeiro, com a regra e a idade; 
 	assert.strictEqual( b.$( '[data-fila="ER"]' ).length, 0 );
 } );
 
-test( 'Fila Pedidos de desbloqueio: só para quem bloqueia; "!" com pedido novo, que some ao abrir; desligável', async () => {
+test( 'Fila Pedidos de desbloqueio: só para quem bloqueia; "!" com pedido novo, que some ao abrir (e na conta); desligável', async () => {
 	const novo = new Date().toISOString();
 	const a = criar( { rights: [ 'edit', 'block' ], responder: ( p ) => {
 		if ( p.list === 'categorymembers' ) {
@@ -95,7 +95,8 @@ test( 'Fila Pedidos de desbloqueio: só para quem bloqueia; "!" com pedido novo,
 	await a.ate( () => a.$( '[data-fila="DESB"] .ronda-alert-badge' ).length === 1 );
 	a.$( '[data-fila="DESB"]' ).trigger( 'click' );
 	assert.strictEqual( a.$( '[data-fila="DESB"] .ronda-alert-badge' ).length, 0 );
-	assert.strictEqual( a.window.mw.storage.get( 'ronda-fila-vista-DESB' ), novo );
+	await a.ate( () => a.opcoes[ 'userjs-ronda-vistos' ] );
+	assert.strictEqual( JSON.parse( a.opcoes[ 'userjs-ronda-vistos' ] )[ 'fila:DESB' ], novo, 'visto na conta, não no navegador' );
 
 	const b = criar( { rights: [ 'edit' ] } );
 	b.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
@@ -180,4 +181,21 @@ test( 'Preferências: abas com ajuda, busca em todas as abas e as novidades reli
 	await a.ate( () => a.escritas( 'options' ).length > 1 );
 	const f = a.escritas( 'options' ).find( ( c ) => c.optionname === 'userjs-ronda-faixas' );
 	assert.strictEqual( f.optionvalue, '' );
+} );
+
+test( 'Filas de categoria: o que foi visto em outro dispositivo (na conta) não volta com "!"', async () => {
+	const ts = '2026-11-29T10:00:00Z';
+	const a = criar( { rights: [ 'edit', 'block' ], responder: ( p ) => {
+		if ( p.meta === 'userinfo' ) {
+			return { query: { userinfo: { options: { 'userjs-ronda-vistos': JSON.stringify( { 'fila:DESB': ts, 'fila:ER': ts } ) } } } };
+		}
+		if ( p.list === 'categorymembers' ) {
+			return { query: { categorymembers: [ { title: 'Usuário(a) Discussão:Fulano', timestamp: ts } ] } };
+		}
+	} } );
+
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'listar' ).open( a.ronda.ctx );
+	await a.esperar( 60 );
+	assert.strictEqual( a.$( '[data-fila="DESB"] .ronda-alert-badge, [data-fila="ER"] .ronda-alert-badge' ).length, 0 );
 } );

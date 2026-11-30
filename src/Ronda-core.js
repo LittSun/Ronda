@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.13.0',
+		version: '0.12.1',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2730,7 +2730,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 ronda.news = [
 	'Preferências em abas, com uma busca que procura em todas elas',
 	'Filas › Pedidos de desbloqueio: também as subcategorias, com a origem e filtro por origem',
-	'Quem desligou as novidades pode religá-las no meta-painel'
+	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
@@ -2740,6 +2740,50 @@ function saveOption( name, value ) {
 	}
 	return new mw.Api().postWithToken( 'csrf', { action: 'options', optionname: name, optionvalue: value } );
 }
+
+/*
+ * O que já foi visto (filas com "!", ocorrências dos filtros com alerta), na conta e não
+ * no navegador: o que foi visto num dispositivo não volta com "!" em outro.
+ * Opção userjs-ronda-vistos (JSON); ronda.seen.sync() relê o valor atual da conta.
+ */
+ronda.SEEN_OPTION = 'userjs-ronda-vistos';
+
+ronda.seen = {
+	all: function () {
+		try {
+			return JSON.parse( mw.user.options.get( ronda.SEEN_OPTION ) || '{}' ) || {};
+		} catch ( e ) {
+			return {};
+		}
+	},
+	get: function ( key ) {
+		return ronda.seen.all()[ key ];
+	},
+	/** Grava só o que mudou */
+	set: function ( changes ) {
+		var cur = ronda.seen.all(),
+			next = $.extend( {}, cur, changes );
+
+		if ( JSON.stringify( next ) === JSON.stringify( cur ) ) {
+			return $.Deferred().resolve().promise();
+		}
+		return saveOption( ronda.SEEN_OPTION, JSON.stringify( next ) );
+	},
+	/** Atualiza a partir de uma resposta com meta=userinfo&uiprop=options */
+	refresh: function ( d ) {
+		var opts = d && d.query && d.query.userinfo && d.query.userinfo.options;
+
+		if ( opts && opts[ ronda.SEEN_OPTION ] !== undefined ) {
+			mw.user.options.set( ronda.SEEN_OPTION, opts[ ronda.SEEN_OPTION ] );
+		}
+	},
+	/** Relê da conta (o que outro dispositivo marcou como visto) */
+	sync: function () {
+		return api.get( { action: 'query', meta: 'userinfo', uiprop: 'options' } ).then( function ( d ) {
+			ronda.seen.refresh( d );
+		}, function () {} );
+	}
+};
 
 function stripsOff() {
 	return mw.user.options.get( ronda.STRIPS_OPTION ) === 'off';
