@@ -155,6 +155,8 @@ window.rondaMessages = {
 	'core-recolher-expandir-a-barra': 'Recolher/expandir a barra',
 	'core-preferencias': 'Preferências',
 	'core-simulacao': 'Simulação',
+	'core-pendentes-feitos': 'Edição publicada: avisos e registros enviados.',
+	'core-pendentes-falha': 'Edição publicada, mas um aviso ou registro não foi enviado. Confira o Histórico de ações.',
 	'core-faixas-mostrar': 'Mostrar as novidades depois de cada atualização (e as boas-vindas)',
 	'core-faixas-ligadas': 'As novidades voltam a aparecer depois das atualizações.',
 	'core-faixas-desligadas': 'As novidades não abrem mais sozinhas; o selo "novo" continua no nome Ronda.',

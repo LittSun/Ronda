@@ -956,16 +956,96 @@ ronda.inEditForm = function () {
  * Executa fn() quando o usuário clicar em "Publicar alterações" e só então
  * envia o formulário (usado para avisos depois de marcar no modo de edição).
  */
-ronda.ui.onSave = function ( fn ) {
-	$( '#wpSave' ).one( 'click.ronda', function ( e ) {
-		var form = $( '#editform' )[ 0 ];
+/*
+ * Ações para depois de publicar (formulário de edição): avisos ao criador, registros…
+ * Só rodam quando o salvamento dá certo. Ao clicar em Publicar, ficam guardadas na
+ * sessão; na página que abre depois do salvamento (wgPostEdit), rodam e são apagadas.
+ * Um manipulador só, sem interceptar o envio: o formulário é enviado uma vez, pelo navegador.
+ *   ronda.pending.register( tipo, fn( args ) ) — no carregamento do módulo
+ *   ronda.ui.onSave( tipo, args ) — args só com dados (vão para o sessionStorage)
+ */
+ronda.pending = ( function () {
+	var KEY = 'ronda-ao-salvar',
+		TTL = 3600e3,
+		handlers = {},
+		queue = [],
+		bound = false;
 
-		e.preventDefault();
-		$.when( fn() ).always( function () {
-			$( '<input type="hidden" name="wpSave">' ).val( '1' ).appendTo( form );
-			form.submit();
-		} );
-	} );
+	function store() {
+		return mw.storage && mw.storage.session;
+	}
+
+	function list() {
+		return ( store() && store().getObject( KEY ) ) || [];
+	}
+
+	function keep( items ) {
+		if ( store() ) {
+			if ( items.length ) {
+				store().setObject( KEY, items );
+			} else {
+				store().remove( KEY );
+			}
+		}
+	}
+
+	function pageName() {
+		return String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' );
+	}
+
+	return {
+		register: function ( type, fn ) {
+			handlers[ type ] = fn;
+		},
+		/** Guarda para quando a edição desta página for publicada */
+		add: function ( type, args ) {
+			queue.push( { type: type, args: args } );
+			if ( bound ) {
+				return;
+			}
+			bound = true;
+			$( '#wpSave' ).on( 'click.rondaPendente', function () {
+				var now = Date.now();
+
+				keep( list().filter( function ( x ) {
+					return now - x.t < TTL;
+				} ).concat( queue.map( function ( x ) {
+					return $.extend( { title: pageName(), t: now }, x );
+				} ) ) );
+				queue = [];
+			} );
+		},
+		/** Depois do salvamento: roda o que foi guardado para esta página */
+		run: function ( title ) {
+			var now = Date.now(),
+				all = list(),
+				mine = all.filter( function ( x ) {
+					return x.title === title && now - x.t < TTL;
+				} );
+
+			keep( all.filter( function ( x ) {
+				return x.title !== title && now - x.t < TTL;
+			} ) );
+			return ronda.sequence( mine, function ( x ) {
+				return handlers[ x.type ] ? handlers[ x.type ]( x.args ) : $.Deferred().reject( 'ronda-pendente-desconhecido' ).promise();
+			} ).then( function ( results ) {
+				if ( results.length ) {
+					mw.notify( results.every( function ( x ) {
+						return x.ok;
+					} ) ? ronda.msg( 'core-pendentes-feitos' ) : ronda.msg( 'core-pendentes-falha' ),
+					{ title: ronda.msg( 'core-nome' ), type: results.every( function ( x ) {
+						return x.ok;
+					} ) ? 'success' : 'warn' } );
+				}
+				return results;
+			} );
+		},
+		pageName: pageName
+	};
+}() );
+
+ronda.ui.onSave = function ( type, args ) {
+	ronda.pending.add( type, args );
 };
 
 /* ------------------------------------------------------------------ *
@@ -3301,6 +3381,10 @@ ronda.start = function () {
 		showNews( $bar );
 		// Depois de uma ação que recarregou a página, o Desfazer continua disponível
 		ronda.undo.offer( true );
+		// Edição publicada agora: as ações guardadas para depois do salvamento
+		if ( mw.config.get( 'wgPostEdit' ) ) {
+			ronda.pending.run( ronda.pending.pageName() );
+		}
 		if ( $bar ) {
 			schedulePrefetch( ctx );
 		}
