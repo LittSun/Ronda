@@ -574,12 +574,30 @@ ronda.catalog.search = [
 	{ label: 'Bing', title: 'Pesquisar o título no Bing', url: '//www.bing.com/search?q=' }
 ];
 
+/*
+ * PetScan: consultas prontas na categoria. params é um objeto ou uma função ( agora ) → objeto
+ * (para datas relativas). group separa as linhas do painel.
+ */
+function petscanDate( now, days ) {
+	return new Date( now - days * 864e5 ).toISOString().slice( 0, 10 ).replace( /-/g, '' );
+}
+
 ronda.catalog.petscan = [
-	{ label: 'Sem fontes', title: 'Páginas desta categoria que precisam de fontes', params: { templates_yes: 'Sem-fontes' } },
-	{ label: 'Revisão', title: 'Páginas desta categoria que precisam de revisão', params: { templates_yes: 'Revisão' } },
-	{ label: 'Wikificação', title: 'Páginas desta categoria que precisam de wikificação', params: { templates_yes: 'Wikificação' } },
-	{ label: 'Menos de 1 000 bytes ou 4 links', title: 'Páginas pequenas desta categoria', params: { smaller: 1000, minlinks: 4 } },
-	{ label: 'Menos de 500 bytes ou 2 links', title: 'Páginas muito pequenas desta categoria', params: { smaller: 500, minlinks: 2 } }
+	{ group: 'manutencao', label: 'Sem fontes', title: 'Páginas desta categoria que precisam de fontes', params: { templates_yes: 'Sem-fontes' } },
+	{ group: 'manutencao', label: 'Revisão', title: 'Páginas desta categoria que precisam de revisão', params: { templates_yes: 'Revisão' } },
+	{ group: 'manutencao', label: 'Wikificação', title: 'Páginas desta categoria que precisam de wikificação', params: { templates_yes: 'Wikificação' } },
+	{ group: 'tamanho', label: 'Menos de 1 000 bytes ou 4 links', title: 'Páginas pequenas desta categoria', params: { smaller: 1000, minlinks: 4 } },
+	{ group: 'tamanho', label: 'Menos de 500 bytes ou 2 links', title: 'Páginas muito pequenas desta categoria', params: { smaller: 500, minlinks: 2 } },
+	{ group: 'dados', label: 'Sem item no Wikidata', title: 'Páginas desta categoria ainda não ligadas a um item do Wikidata', params: { wikidata_item: 'without' } },
+	{ group: 'dados', label: 'Sem imagem', title: 'Páginas desta categoria sem imagem principal', params: { page_image: 'no' } },
+	{ group: 'tempo', label: 'Criadas nos últimos 7 dias', title: 'Páginas desta categoria criadas na última semana', params: { max_age: 168, only_new: 'on' } },
+	{ group: 'tempo', label: 'Criadas nos últimos 30 dias', title: 'Páginas desta categoria criadas no último mês', params: { max_age: 720, only_new: 'on' } },
+	{ group: 'tempo', label: 'Sem edição há mais de 1 ano', title: 'Páginas desta categoria cuja última edição tem mais de um ano', params: function ( now ) {
+		return { before: petscanDate( now, 365 ) };
+	} },
+	{ group: 'tempo', label: 'Sem edição há mais de 5 anos', title: 'Páginas desta categoria cuja última edição tem mais de cinco anos', params: function ( now ) {
+		return { before: petscanDate( now, 5 * 365 ) };
+	} }
 ];
 
 }( window.ronda ) );
