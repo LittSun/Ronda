@@ -3249,6 +3249,128 @@ ronda.palette = ( function () {
 		return list;
 	}
 
+	/* ---------------- Páginas, usuários e números digitados ---------------- */
+
+	var USER_PREFIX = /^\s*(?:usu[aá]ri[oa](?:\(a\))?|user)\s*:\s*(.+?)\s*$/i,
+		searchCache = {};
+
+	function go( title, params ) {
+		return function () {
+			location.href = mw.util.getUrl( title, params );
+		};
+	}
+
+	function adminModule( id ) {
+		return ronda.modules.filter( function ( m ) {
+			return m.id === id && m.admin;
+		} )[ 0 ];
+	}
+
+	/** Comandos para um usuário digitado ("Usuário:Fulano" ou um IP) */
+	function userCommands( name ) {
+		var ns2 = mw.config.get( 'wgFormattedNamespaces' )[ 2 ],
+			uctx = { type: 'view', ns: 2, page: ns2 + ':' + name, title: name, exists: true, targetUser: name },
+			g = ronda.msg( 'core-paleta-grupo-usuario' ),
+			list = [
+				{ id: 'u-ir', label: ronda.msg( 'core-paleta-ir', ns2 + ':' + name ), group: g, run: go( ns2 + ':' + name ) },
+				{ id: 'u-contrib', label: ronda.msg( 'core-paleta-contribuicoes', name ), group: g, run: go( 'Special:Contributions/' + name ) }
+			],
+			info = ronda.getModule( 'info' ),
+			warn = ronda.getModule( 'avisar' ),
+			block = ronda.getModule( 'bloqueio' );
+
+		if ( info ) {
+			list.push( { id: 'u-info', label: ronda.msg( 'core-paleta-informacoes', name ), group: g, run: function () {
+				info.open( uctx );
+			} } );
+		}
+		if ( warn && ronda.can( 'edit' ) && name !== mw.config.get( 'wgUserName' ) ) {
+			list.push( { id: 'u-avisar', label: ronda.msg( 'core-paleta-avisar', name ), group: g, run: function () {
+				warn.open( $.extend( {}, uctx, { page: '' } ) );
+			} } );
+		}
+		if ( block && ronda.can( 'block' ) ) {
+			list.push( { id: 'u-bloquear', label: ronda.msg( 'core-paleta-bloquear', name ), group: g, run: function () {
+				block.open( uctx );
+			} } );
+		}
+		return list;
+	}
+
+	/** Comandos para uma página (título completo, com o domínio) */
+	function pageCommands( title, ns ) {
+		var names = mw.config.get( 'wgFormattedNamespaces' ),
+			bare = ns && names[ ns ] ? title.slice( names[ ns ].length + 1 ) : title,
+			pctx = { type: 'view', ns: ns || 0, page: title, title: bare, exists: true },
+			g = ronda.msg( 'core-paleta-grupo-pagina' ),
+			info = ronda.getModule( 'info' ),
+			del = adminModule( 'eliminacao' ),
+			prot = adminModule( 'protecao' ),
+			list = [ { id: 'p-ir', label: ronda.msg( 'core-paleta-ir', title ), group: g, run: go( title ) } ];
+
+		if ( info ) {
+			list.push( { id: 'p-info', label: ronda.msg( 'core-paleta-informacoes', title ), group: g, run: function () {
+				info.open( pctx );
+			} } );
+		}
+		if ( del && ronda.can( 'delete' ) ) {
+			list.push( { id: 'p-eliminar', label: ronda.msg( 'core-paleta-eliminar', title ), group: g, run: function () {
+				del.open( pctx );
+			} } );
+		}
+		if ( prot && ronda.can( 'protect' ) ) {
+			list.push( { id: 'p-proteger', label: ronda.msg( 'core-paleta-proteger', title ), group: g, run: function () {
+				prot.open( pctx );
+			} } );
+		}
+		return list;
+	}
+
+	/**
+	 * O que o texto digitado pode ser além de um comando: usuário, número (revisão ou
+	 * filtro) ou página (pelas sugestões da busca, quando já chegaram).
+	 */
+	function targetCommands( q ) {
+		var text = String( q || '' ).trim(),
+			m = USER_PREFIX.exec( text ),
+			list = [];
+
+		if ( text.length < 2 ) {
+			return list;
+		}
+		if ( m || mw.util.isIPAddress( text, true ) ) {
+			return userCommands( m ? m[ 1 ] : text );
+		}
+		if ( /^\d+$/.test( text ) ) {
+			return [
+				{ id: 'n-rev', label: ronda.msg( 'core-paleta-revisao', text ), group: ronda.msg( 'core-paleta-grupo-numero' ), run: go( 'Special:Diff/' + text ) },
+				{ id: 'n-filtro', label: ronda.msg( 'core-paleta-filtro', text ), group: ronda.msg( 'core-paleta-grupo-numero' ), run: go( 'Special:AbuseFilter/' + text ) }
+			];
+		}
+		( searchCache[ text ] || [] ).forEach( function ( p, i ) {
+			// A primeira sugestão com as ações; as demais só com "Ir para" e "Informações"
+			list = list.concat( pageCommands( p.title, p.ns ).slice( 0, i ? 2 : 4 ) );
+		} );
+		return list;
+	}
+
+	/** Sugestões de páginas para o texto (busca pelo começo do título), uma consulta por texto */
+	function searchPages( q ) {
+		var text = String( q || '' ).trim();
+
+		if ( text.length < 2 || searchCache[ text ] || USER_PREFIX.test( text ) || /^\d+$/.test( text ) || mw.util.isIPAddress( text, true ) ) {
+			return $.Deferred().resolve( searchCache[ text ] || [] ).promise();
+		}
+		return api.get( { action: 'query', list: 'prefixsearch', pssearch: text, pslimit: 4 } ).then( function ( d ) {
+			searchCache[ text ] = ( ( d.query || {} ).prefixsearch || [] ).map( function ( p ) {
+				return { title: p.title, ns: p.ns };
+			} );
+			return searchCache[ text ];
+		}, function () {
+			return [];
+		} );
+	}
+
 	/** Filtra por todas as palavras digitadas; os mais usados primeiro */
 	function filter( list, q ) {
 		var words = norm( q ).split( /\s+/ ).filter( Boolean ),
@@ -3270,7 +3392,7 @@ ronda.palette = ( function () {
 	}
 
 	function open() {
-		var all, shown = [], sel = 0,
+		var all, shown = [], sel = 0, timer,
 			$input = $( '<input type="search" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
 				.attr( { placeholder: ronda.msg( 'core-paleta-buscar' ), 'aria-label': ronda.msg( 'core-paleta-buscar' ), autocomplete: 'off' } ),
 			$list = $( '<ul class="ronda-paleta-lista" role="listbox"></ul>' ),
@@ -3291,11 +3413,12 @@ ronda.palette = ( function () {
 		}
 
 		function render() {
-			shown = filter( all, $input.val() );
+			shown = filter( all, $input.val() ).concat( targetCommands( $input.val() ) );
 			sel = 0;
 			$list.empty();
 			if ( !shown.length ) {
-				$list.append( $( '<li class="ronda-paleta-vazio"></li>' ).text( ronda.msg( 'core-paleta-nada' ) ) );
+				$list.append( $( '<li class="ronda-paleta-vazio"></li>' ).text( ronda.msg(
+					searchCache[ $input.val().trim() ] || $input.val().trim().length < 2 ? 'core-paleta-nada' : 'core-paleta-procurando' ) ) );
 				return;
 			}
 			shown.forEach( function ( c, i ) {
@@ -3325,7 +3448,20 @@ ronda.palette = ( function () {
 			c.run();
 		}
 
-		$input.on( 'input', render ).on( 'keydown', function ( e ) {
+		$input.on( 'input', function () {
+			var q = $input.val();
+
+			render();
+			// Sugestões de páginas: depois de uma pausa na digitação
+			clearTimeout( timer );
+			timer = setTimeout( function () {
+				searchPages( q ).then( function () {
+					if ( $input.val() === q ) {
+						render();
+					}
+				} );
+			}, 250 );
+		} ).on( 'keydown', function ( e ) {
 			if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
 				e.preventDefault();
 				sel = ( sel + ( e.key === 'ArrowDown' ? 1 : -1 ) + shown.length ) % Math.max( shown.length, 1 );
@@ -3345,6 +3481,7 @@ ronda.palette = ( function () {
 		$dlg.dialog( 'widget' ).addClass( 'ronda-paleta' );
 		$dlg.on( 'dialogclose', function () {
 			$open = null;
+			clearTimeout( timer );
 		} );
 		render();
 		$input.trigger( 'focus' );
@@ -3357,7 +3494,8 @@ ronda.palette = ( function () {
 		}
 	} );
 
-	return { open: open, commands: commands, filter: filter, parseKey: parseKey, matches: matches, typing: typing, keyLabel: keyLabel };
+	return { open: open, commands: commands, filter: filter, parseKey: parseKey, matches: matches, typing: typing, keyLabel: keyLabel,
+		targetCommands: targetCommands, searchPages: searchPages };
 }() );
 
 // jQuery 3 executa isto depois do código síncrono: todos os arquivos já se registraram

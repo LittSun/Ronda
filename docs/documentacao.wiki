@@ -208,6 +208,11 @@ Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações
 === Paleta de comandos ===
 Pressione '''Ctrl+K''' (no Mac, '''Cmd+K''') em qualquer página para abrir a paleta de comandos: digite o que quer fazer ("rev", "avisar", "alertas", "tema"…) e pressione Enter. A lista traz só o que vale na página atual: os botões do Ronda (inclusive os guardados no menu '''Mais''' ou escondidos da barra), cada fila das {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, '''Desfazer''' (quando houver), as preferências, o meta-painel, ligar ou desligar a simulação, a documentação, '''Informar erro''' e a troca de tema. Os comandos mais usados sobem na lista. ↑ e ↓ escolhem, Esc fecha.
 
+A paleta também entende o que você digita como alvo:
+* '''Usuário:Nome''' (ou um IP): ir para a página do usuário, contribuições, '''Informações''' do usuário (sem sair da página atual), '''Avisar''' e, para quem pode, '''Bloquear''';
+* '''o começo de um título''': depois de uma pausa na digitação, as páginas sugeridas pela busca da wiki, com '''Ir para''' e '''Informações''' e, para administradores, '''Eliminar''' e '''Proteger''' na primeira sugestão;
+* '''um número''': ir para a revisão ou para o filtro de abusos com esse número.
+
 Dentro de campos de texto e editores o atalho não abre a paleta, porque lá o Ctrl+K insere uma ligação. O atalho pode ser trocado (por exemplo, Ctrl+/ ou Alt+K) ou desligado em '''Preferências… › Barra'''. Sem teclado, como no celular, a paleta fica no meta-painel, em '''Comandos…'''.
 
 === Barra ===

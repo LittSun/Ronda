@@ -63,7 +63,7 @@ test( 'Busca: só o que vale nesta página; palavras sem acento; Enter executa',
 	$busca.val( 'informacoes' ).trigger( 'input' );
 	assert.strictEqual( a.$( '.ronda-paleta-lista li' ).first().find( '.ronda-paleta-rotulo' ).text(), 'Informações' );
 	$busca.val( 'xyzzy' ).trigger( 'input' );
-	assert.match( a.$( '.ronda-paleta-lista' ).text(), /Nenhum comando/ );
+	assert.match( a.$( '.ronda-paleta-lista' ).text(), /Procurando páginas|Nada encontrado/ );
 
 	let aberto = false;
 	a.ronda.getModule( 'info' ).open = () => {
@@ -73,4 +73,36 @@ test( 'Busca: só o que vale nesta página; palavras sem acento; Enter executa',
 	$busca.trigger( a.$.Event( 'keydown', { key: 'Enter' } ) );
 	assert.ok( aberto );
 	assert.strictEqual( a.$( '.ronda-paleta-busca' ).length, 0 );
+} );
+
+test( 'Paleta com páginas: Usuário:Nome, IP e número viram ações; títulos pela busca, com Informações sem sair da página', async () => {
+	const a = criar( { rights: [ 'edit', 'block', 'delete', 'protect' ], ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
+		responder: ( p ) => ( p.list === 'prefixsearch' ? { query: { prefixsearch: [ { title: 'Brasil', ns: 0 }, { title: 'Brasília', ns: 0 } ] } } : undefined ) } );
+	const rotulos = ( l ) => l.map( ( c ) => c.label ).join( ' | ' );
+	const p = a.ronda.palette;
+
+	assert.strictEqual( rotulos( p.targetCommands( 'Usuário:Fulano' ) ),
+		'Ir para Usuário(a):Fulano | Contribuições de Fulano | Informações de Fulano | Avisar Fulano | Bloquear Fulano' );
+	assert.match( rotulos( p.targetCommands( '10.0.0.1' ) ), /Contribuições de 10\.0\.0\.1/ );
+	assert.strictEqual( rotulos( p.targetCommands( '12345' ) ), 'Ir para a revisão 12345 | Ir para o filtro de abusos 12345' );
+	assert.strictEqual( p.targetCommands( 'Bra' ).length, 0, 'sem a busca, nada ainda' );
+
+	let ok;
+	p.searchPages( 'Bra' ).then( () => {
+		ok = true;
+	} );
+	await a.ate( () => ok );
+	assert.strictEqual( rotulos( p.targetCommands( 'Bra' ) ),
+		'Ir para Brasil | Informações de Brasil | Eliminar Brasil | Proteger Brasil | Ir para Brasília | Informações de Brasília' );
+	p.searchPages( 'Bra' );
+	assert.strictEqual( a.consultas.filter( ( q ) => q.list === 'prefixsearch' ).length, 1, 'uma consulta por texto' );
+
+	let ctxInfo;
+	a.ronda.getModule( 'info' ).open = ( c ) => {
+		ctxInfo = c;
+	};
+	p.targetCommands( 'Usuário:Fulano' ).find( ( c ) => /^Informações/.test( c.label ) ).run();
+	assert.strictEqual( ctxInfo.targetUser, 'Fulano' );
+	p.targetCommands( 'Bra' ).find( ( c ) => c.label === 'Informações de Brasil' ).run();
+	assert.strictEqual( ctxInfo.page, 'Brasil' );
 } );
