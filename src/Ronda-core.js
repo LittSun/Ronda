@@ -1173,9 +1173,33 @@ ronda.ui.message = function ( type, content ) {
  * @param {jQuery} $dlg
  * @param {jQuery} $progress <div class="ronda-progress">
  * @param {jQuery} $log <ul class="ronda-log">
- * @param {Function} [errorText] code → texto
+ * @param {Function|Object} [errorText] textos próprios do módulo: ( code, data ) → texto, ou { código: texto }
  * @return {Function} run( tasks, onFinish( ok ) )
  */
+/**
+ * Texto de um erro da API para quem usa: o mapa próprio do módulo (extras: objeto
+ * código → texto, ou função), senão a mensagem localizada do MediaWiki, senão o código.
+ */
+ronda.errorText = function ( code, data, extras ) {
+	var own = extras && ( typeof extras === 'function' ? extras( code, data ) : extras[ code ] ),
+		t;
+
+	if ( own && own !== code ) {
+		return own;
+	}
+	if ( data && typeof data === 'object' && typeof api.getErrorMessage === 'function' ) {
+		try {
+			t = api.getErrorMessage( data ).text();
+		} catch ( e ) {
+			t = '';
+		}
+		if ( t ) {
+			return t;
+		}
+	}
+	return String( code || '?' );
+};
+
 ronda.ui.runner = function ( $dlg, $progress, $log, errorText ) {
 	function log( type, text ) {
 		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
@@ -1199,8 +1223,8 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText ) {
 			$.when( task.fn() ).then( function ( info ) {
 				log( '', task.label + ( typeof info === 'string' ? ': ' + info : ronda.msg( 'core-feito' ) ) );
 				return true;
-			}, function ( code ) {
-				log( 'error', task.label + ': ' + ( errorText ? errorText( code ) : code ) );
+			}, function ( code, data ) {
+				log( 'error', task.label + ': ' + ronda.errorText( code, data, errorText ) );
 				return !task.critical;
 			} ).then( function ( goOn ) {
 				done++;

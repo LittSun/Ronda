@@ -1141,12 +1141,12 @@ function tagPage( page, code, summary, hatnotes ) {
 	} );
 }
 
-function errorText( code ) {
-	return {
+function errorText( code, data ) {
+	return ronda.errorText( code, data, {
 		'ronda-already-tagged': ronda.msg( 'paginas-a-pagina-ja-tem-uma-marcacao' ),
 		editconflict: ronda.msg( 'paginas-conflito-de-edicao' ),
 		missingtitle: ronda.msg( 'paginas-a-pagina-nao-existe-mais' )
-	}[ code ] || code;
+	} );
 }
 
 /**
@@ -1950,14 +1950,14 @@ function warnCreator( title ) {
 
 /* ---------------- interface ---------------- */
 
-function errorText( code ) {
-	return {
+function errorText( code, data ) {
+	return ronda.errorText( code, data, {
 		'ronda-pe-template': ronda.msg( 'paginas-o-modelo-da-discussao-nao-tem' ),
 		'ronda-archive-full': ronda.msg( 'paginas-ha-mais-de-30-discussoes-arquivadas' ),
 		'ronda-pe-exists': ronda.msg( 'paginas-pe-existe-interrompido' ),
 		'ronda-already-tagged': ronda.msg( 'paginas-a-pagina-ja-tem-uma-marcacao' ),
 		articleexists: ronda.msg( 'paginas-a-pagina-ja-existe' )
-	}[ code ] || code;
+	} );
 }
 
 function showForm( ctx, masterPage, oldPE ) {
@@ -2670,15 +2670,15 @@ function checkTarget( title, talk ) {
  * Interface
  * ================================================================== */
 
-function errorText( code ) {
-	return {
+function errorText( code, data ) {
+	return ronda.errorText( code, data, {
 		'ronda-invalid-title': ronda.msg( 'paginas-titulo-invalido' ),
 		'ronda-target-exists': ronda.msg( 'paginas-o-destino-ja-existe-e-voce' ),
 		articleexists: ronda.msg( 'paginas-o-destino-ja-existe' ),
 		selfmove: ronda.msg( 'paginas-o-destino-e-igual-a-origem' ),
 		protectedtitle: ronda.msg( 'paginas-o-titulo-de-destino-esta-protegido' ),
 		'cantmove-titleprotected': ronda.msg( 'paginas-o-titulo-de-destino-esta-protegido' )
-	}[ code ] || code;
+	} );
 }
 
 function showForm( ctx, page, groups ) {

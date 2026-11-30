@@ -1610,8 +1610,8 @@ function msgOr( key, fallback ) {
 	return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
 }
 
-function apiError( code, info ) {
-	return ( info && typeof info === 'object' && ronda.api.getErrorMessage ) ? ronda.api.getErrorMessage( info ).text() : code;
+function apiError( code, data ) {
+	return ronda.errorText( code, data );
 }
 
 /* ---------------- Funções puras ---------------- */
