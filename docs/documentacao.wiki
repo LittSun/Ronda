@@ -196,14 +196,14 @@ No tema Minerva, a barra fica no início do conteúdo, com botões maiores e di�
 == Meta-painel, preferências e simulação ==
 Clicar no nome '''Ronda''', no início da barra, abre o '''meta-painel''', com:
 * a versão instalada e as novidades dela, com ligação para o [[/Changelog|histórico de versões]];
-* opções rápidas, que valem ao recarregar a página: modo de simulação, carregamento dos painéis em segundo plano e links rápidos de reversão;
+* opções rápidas, que valem ao recarregar a página: modo de simulação, carregamento do painel Informações em segundo plano e links rápidos de reversão;
 * '''Preferências…''', com todas as opções;
 * a documentação, o histórico de versões e o código no GitHub;
 * '''Informar erro''', que abre um formulário e publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]], com informações técnicas opcionais (versão, página, tema, navegador e erros recentes).
 
 Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções. Depois de cada atualização, uma faixa com as novidades da versão se abre sozinha uma vez, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas, e o meta-painel continua no nome '''Ronda'''. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências… › Geral'''.
 
-Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações. O painel {{Usuário:Little Sunshine/Ronda/Botão|Informações}} é carregado em segundo plano logo depois que a página abre, para aparecerem prontos; isso pode ser desligado nas preferências. É possível configurar tema, vigilância, ícone, simulação, reversão, links rápidos, avisos, Desligar e Manutenção. As preferências são salvas na conta e funcionam em diferentes navegadores.
+Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações. O painel {{Usuário:Little Sunshine/Ronda/Botão|Informações}} é carregado quando você passa o mouse no botão, para abrir pronto; nas preferências dá para carregá-lo sempre, logo depois que a página abre, ou só ao abrir o painel. É possível configurar tema, vigilância, ícone, simulação, reversão, links rápidos, avisos, Desligar e Manutenção. As preferências são salvas na conta e funcionam em diferentes navegadores.
 
 As preferências ficam em abas — '''Geral''', '''Patrulha''', '''Vigilância''', '''Filas''', '''Eliminação e outros''' e '''Barra''' —, cada uma com uma frase sobre o que ela ajusta. O campo de busca no topo procura em todas as abas de uma vez e mostra só as opções com o texto digitado (por exemplo, "vigiar", "filtro" ou "atalho").
 
@@ -282,7 +282,7 @@ importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [
 |-
 | <code>dryRun</code> || <code>false</code> || Ativa a simulação.
 |-
-| <code>prefetch</code> || <code>true</code> || Carrega em segundo plano os painéis Usuário e Informações, para que abram prontos.
+| <code>prefetch</code> || <code>'hover'</code> || Quando carregar antes o painel Informações, para abrir pronto: <code>'hover'</code> (ao passar o mouse no botão), <code>'always'</code> (também logo depois que a página abre) ou <code>'off'</code>.
 |-
 | <code>revert.patrol</code> || <code>true</code> || Marca edições como patrulhadas ao reverter, quando possível.
 |-

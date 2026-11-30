@@ -80,7 +80,9 @@ var uid = 0,
 				move: ''       // Mover, Restaurar e as edições do Desligar
 			},
 			// Buscar em segundo plano os dados dos painéis Usuário e Informações
-			prefetch: true,
+			// Pré-carregamento do painel Informações: 'hover' (ao passar o mouse no botão; padrão),
+			// 'always' (também em segundo plano, logo depois que a página abre) ou 'off'
+			prefetch: 'hover',
 			// Filas de administração (desligáveis): eliminação rápida e pedidos de desbloqueio
 			adminQueues: {
 				er: true,
@@ -1829,7 +1831,7 @@ ronda.renderToolbar = function () {
 				mod.open( ctx );
 			} )
 			.one( 'mouseenter focus', function () {
-				if ( ronda.config.prefetch !== false ) {
+				if ( prefetchMode() !== 'off' ) {
 					prefetchModule( mod, ctx );
 				}
 			} )
@@ -1951,7 +1953,8 @@ ronda.PREFS = [
 	[ 'theme', ronda.msg( 'core-tema' ), 'select', ronda.THEMES ],
 	[ 'icon', ronda.msg( 'core-mostrar-o-icone-na-barra' ), 'icon' ],
 	[ 'dryRun', ronda.msg( 'core-modo-de-simulacao-nada-e-gravado' ), 'check' ],
-	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'check' ],
+	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'select', [ [ 'hover', ronda.msg( 'core-pre-carregar-hover' ) ],
+		[ 'always', ronda.msg( 'core-pre-carregar-sempre' ) ], [ 'off', ronda.msg( 'core-pre-carregar-nunca' ) ] ] ],
 	[ 'strips', ronda.msg( 'core-faixas-mostrar' ), 'strips' ],
 	{ section: 'Vigilância' },
 	[ 'watchlist', ronda.msg( 'core-paginas-editadas' ), 'select', [ [ 'preferences', ronda.msg( 'core-seguir-as-minhas-preferencias-do-mediawiki' ) ],
@@ -3175,7 +3178,7 @@ ronda.openMeta = function () {
 			links = ronda.config.revert.links || {},
 			quick = [
 				[ 'dryRun', ronda.msg( 'core-modo-de-simulacao' ), !!ronda.config.dryRun ],
-				[ 'prefetch', ronda.msg( 'core-meta-segundo-plano' ), ronda.config.prefetch !== false ],
+				[ 'prefetch', ronda.msg( 'core-meta-segundo-plano' ), prefetchMode() === 'always' ],
 				[ 'revert.links', ronda.msg( 'core-meta-links-rapidos' ), LINK_KEYS.every( function ( k ) {
 					return links[ k ] !== false;
 				} ) ]
@@ -3210,6 +3213,8 @@ ronda.openMeta = function () {
 					LINK_KEYS.forEach( function ( k ) {
 						changes[ 'revert.links.' + k ] = on;
 					} );
+				} else if ( q[ 0 ] === 'prefetch' ) {
+					changes.prefetch = on ? 'always' : 'hover';
 				} else {
 					changes[ q[ 0 ] ] = on;
 				}
@@ -3405,7 +3410,7 @@ ronda.forget = function ( key ) {
  * Pré-carregamento: módulos com prefetch( ctx ) (os painéis Usuário e Informações)
  * buscam os dados em segundo plano, quando o navegador fica ocioso, para o painel
  * abrir pronto. Também ao passar o mouse (ou o foco) sobre o botão.
- * Desligável com window.rondaConfig = { prefetch: false } ou nas preferências.
+ * Por padrão só ao passar o mouse (prefetch: 'hover'); 'always' também em segundo plano; 'off' desliga.
  */
 function prefetchModule( mod, ctx ) {
 	try {
@@ -3418,8 +3423,21 @@ function prefetchModule( mod, ctx ) {
 	}
 }
 
+/**
+ * Modo do pré-carregamento: 'hover', 'always' ou 'off'. Preferências antigas guardavam
+ * true/false (true era o padrão de então, gravado junto com o resto): true conta como o
+ * padrão novo, 'hover'; false, como 'off'.
+ */
+function prefetchMode() {
+	var p = ronda.config.prefetch;
+
+	return p === false || p === 'off' ? 'off' : p === 'always' ? 'always' : 'hover';
+}
+
+ronda.prefetchMode = prefetchMode;
+
 function schedulePrefetch( ctx ) {
-	if ( ronda.config.prefetch === false ) {
+	if ( prefetchMode() !== 'always' ) {
 		return;
 	}
 	setTimeout( function () {
