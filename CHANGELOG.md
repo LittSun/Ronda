@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.13.1 — 30/11/2026
+- **PetScan**: além das consultas de manutenção e tamanho, sem item no Wikidata, sem imagem, criadas nos últimos 7 ou 30 dias e sem edição há mais de 1 ou 5 anos, em grupos. No alto do painel, a profundidade das subcategorias (de só esta a 5 níveis), os domínios (artigos, artigos e anexos, categorias ou todos) e os redirecionamentos, valendo para todas as consultas. Os links passam a usar o endereço atual da ferramenta (`petscan.wmcloud.org`).
+- A 0.13.0 saiu com a versão do núcleo ainda em 0.12.4, e a construção a recusou (nada foi publicado na wiki); com esta, o tema Codex chega à wiki.
+
 ## 0.13.0 — 30/11/2026
 - Tema **Codex (wiki moderna)**: a barra e as janelas com o desenho dos componentes da interface atual da Wikipédia (Vector 2022 e Minerva). Na barra, botões discretos em negrito e o painel aberto marcado como botão ligado, sem a aba escura; nas janelas, título grande, sombra, campos cuja borda acende em azul no foco, grupos sem moldura, rodapé branco com o botão principal em azul e o perigoso em vermelho, abas das preferências sublinhadas, paleta de comandos, menus de sugestão, dicas e barra de progresso no mesmo desenho. As cores vêm das variáveis do Codex que a própria wiki define, então o tema acompanha os modos claro e escuro. É só aparência: tudo continua sendo jQuery UI.
 
@@ -14,7 +18,6 @@ Correções da auditoria de coerência da 0.12.2 (fases 1 e 2).
 - **Aviso ao criador**: um critério só para todos os módulos (a Manutenção usava outro): não avisa quem usa o Ronda, IP só nas primeiras 24 h, e redirecionamento deixado por moção não tem criador a avisar.
 - **Reverter todas no topo**: o resumo é preenchido como nas demais reversões; um modelo pessoal com `$1` ou `$3` não fica mais com o `$1` literal.
 - **Temas**: os temas próprios passam a cobrir o que entrou da 0.9 à 0.12 — selos "!", paleta de comandos, abas das preferências, filtro por origem das filas, prévia das Filas, tabela de filtros de abusos, histórico de ações e os botões dentro das janelas —, com as cores de cada tema (antes, nos temas escuros, as abas e a seleção da paleta ficavam com as cores padrão).
-- **PetScan**: além das consultas de manutenção e tamanho, sem item no Wikidata, sem imagem, criadas nos últimos 7 ou 30 dias e sem edição há mais de 1 ou 5 anos, em grupos. No alto do painel, a profundidade das subcategorias (de só esta a 5 níveis), os domínios (artigos, artigos e anexos, categorias ou todos) e os redirecionamentos, valendo para todas as consultas. Os links passam a usar o endereço atual da ferramenta (`petscan.wmcloud.org`).
 - **Pré-carregamento**: o painel Informações passa a ser carregado ao passar o mouse no botão, e não mais em toda página; *Preferências › Geral* permite carregar sempre ou nunca.
 - Interno: o Eliminar ganhou o id `eliminar` (a chave da barra não muda) e um id repetido passa a avisar no console; o Ronda carregado duas vezes (script de usuário e gadget) não monta outra barra; execução em etapas, gravação de opções, confirmação, resumo de reversão e utilitários de texto num caminho só (`ronda.ui.runner`, `saveOption`, `ronda.ui.confirm`, `ronda.revertSummary`, `ronda.util`).
 

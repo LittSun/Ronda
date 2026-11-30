@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.12.4',
+		version: '0.13.1',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2954,7 +2954,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 	'Filas › Pedidos de desbloqueio: também as subcategorias, com a origem e filtro por origem',
 	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel',
 	'Avisos ao criador no formulário de edição só depois de a edição ser publicada; erros da API sempre com a mensagem do MediaWiki',
-	'Novo tema Codex (wiki moderna): a barra e as janelas com a cara dos botões, campos, abas e menus da interface atual da Wikipédia, nos modos claro e escuro'
+	'Novo tema Codex (wiki moderna): a barra e as janelas com a cara dos botões, campos, abas e menus da interface atual da Wikipédia, nos modos claro e escuro',
+	'PetScan: consultas por Wikidata, imagem e data de criação ou edição, com profundidade das subcategorias, domínios e redirecionamentos'
 ];
 
 /**
