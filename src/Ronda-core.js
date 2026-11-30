@@ -32,7 +32,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.12.0',
+		version: '0.13.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2728,10 +2728,9 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 ronda.news = [
-	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
-	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
-	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações',
-	'Preferências em abas, com busca; as novidades podem ser religadas no meta-painel'
+	'Preferências em abas, com uma busca que procura em todas elas',
+	'Filas › Pedidos de desbloqueio: também as subcategorias, com a origem e filtro por origem',
+	'Quem desligou as novidades pode religá-las no meta-painel'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
