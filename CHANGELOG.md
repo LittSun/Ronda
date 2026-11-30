@@ -7,6 +7,7 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
 - **Pedidos de desbloqueio com as subcategorias**: a fila passa a trazer também as páginas das subcategorias de pedidos de desbloqueio (como a dos usuários renomeados aguardando nova análise), cada uma com a origem, e um filtro por origem no topo, com a contagem de cada uma.
 - **Preferências em abas**: Geral, Patrulha, Vigilância, Filas, Eliminação e outros e Barra, cada uma com uma frase de ajuda, e uma busca que procura em todas as abas de uma vez. Nenhuma opção saiu.
 - **"!" visto uma vez, visto em todo lugar**: o que já foi visto nas filas com "!" (Eliminação rápida, Pedidos de desbloqueio) e nas ocorrências dos filtros com alerta fica guardado na conta, não no navegador. Aberto num dispositivo, não volta com "!" em outro, e uma ocorrência já avisada num dispositivo não gera notificação de novo em outro. A consulta dos alertas relê esse estado a cada minuto.
+- **Detectar VDA**: quando nenhuma fonte foi de fato comparada (por exemplo, a ferramenta não conseguiu ler os links externos da página), o resultado diz isso e oferece **buscar na web**, em vez de "0% — sem indício de cópia".
 - **Novidades religáveis**: quem escolheu "Não mostrar mais" pode voltar a ver as novidades depois das atualizações (e as boas-vindas) pelo meta-painel, na hora, ou em *Preferências › Geral*.
 
 ## 0.12.0 — 29/11/2026

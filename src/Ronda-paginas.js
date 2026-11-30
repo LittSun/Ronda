@@ -2366,6 +2366,21 @@ function vdaWidget( ctx, onSuspect ) {
 		vdaCheck( ctx.page, engine ).then( function ( d ) {
 			var v = vdaSummary( d );
 
+			// Nenhuma fonte foi de fato comparada: "0%" não quer dizer "sem cópia"
+			if ( !v.sources && !v.url ) {
+				$out.empty().append(
+					$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page, !engine ) )
+						.attr( 'title', ronda.msg( 'paginas-vda-abrir-consulta' ) ).addClass( 'ronda-vda-pct ronda-feed-muted' )
+						.text( ronda.msg( engine ? 'paginas-vda-sem-fontes-web' : 'paginas-vda-sem-fontes' ) ),
+					!engine ? [ document.createTextNode( ' — ' ), $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'paginas-vda-tente-web' ) ).on( 'click', function ( e ) {
+						e.preventDefault();
+						run( true );
+					} ) ] : null,
+					vdaCredit()
+				);
+				return;
+			}
+
 			$out.empty().append(
 				// O resultado leva à mesma consulta no detector, com as partes iguais destacadas
 				$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page, !engine ) )
