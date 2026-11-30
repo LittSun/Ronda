@@ -68,3 +68,12 @@ test( 'Depois de publicar: as ações ficam guardadas ao clicar em Publicar, sem
 	await a.ate( () => r );
 	assert.strictEqual( feitos.length, 2, 'apagadas depois de rodar' );
 } );
+
+test( 'Resumo de reversão único: $1 a $4, sem "$1" literal quando o autor restaurado não é conhecido', () => {
+	const { ronda } = criar();
+
+	assert.strictEqual( ronda.revertSummary( 'Revertidas edições de [[Special:Contribs/$2|$2]] para a versão $3 de $1: $4', { restored: 'Ana', target: 'Fulano', revid: 7, reason: 'vandalismo' } ),
+		'Revertidas edições de [[Special:Contribs/Fulano|Fulano]] para a versão 7 de Ana: vandalismo' );
+	assert.strictEqual( ronda.revertSummary( 'De $2 para a versão de $1: $4', { target: 'Fulano' } ), 'De Fulano para a versão de ?', 'motivo vazio tira o ":" do fim' );
+	assert.strictEqual( ronda.revertSummary( 'Desfeita de $2', { target: 'Fu$1lano', comment: 'teste' } ), 'Desfeita de Fu$1lano (teste)', 'o nome entra como está' );
+} );

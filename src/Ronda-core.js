@@ -716,6 +716,24 @@ ronda.joinReason = function ( selected, extra ) {
  * Substituto para String#replace que insere o texto como está: sem função, padrões
  * como $&, $1 ou $$ no texto do usuário seriam interpretados pelo replace.
  */
+/**
+ * Resumo de reversão a partir do modelo das preferências — o único preenchimento para
+ * Reverter, reversão rápida, restaurar versão e "reverter todas no topo".
+ * $1 = autor da versão restaurada, $2 = usuário revertido, $3 = número da versão, $4 = motivo.
+ * Um ":" solto no fim (motivo vazio) sai; o comentário, se houver, vai entre parênteses.
+ * @param {Object} o { restored, target, revid, reason, comment }
+ */
+ronda.revertSummary = function ( tpl, o ) {
+	var s = String( tpl || '' )
+		.split( '$1' ).join( o.restored === undefined || o.restored === null ? '?' : String( o.restored ) )
+		.split( '$2' ).join( String( o.target || '' ) )
+		.split( '$3' ).join( o.revid === undefined || o.revid === null ? '' : String( o.revid ) )
+		.split( '$4' ).join( String( o.reason || '' ) )
+		.replace( /:\s*$/, '' );
+
+	return o.comment ? s + ' (' + o.comment + ')' : s;
+};
+
 ronda.literal = function ( value ) {
 	var text = value === null || value === undefined ? '' : String( value );
 

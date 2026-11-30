@@ -344,13 +344,9 @@ function analyzeRevert( revs, oldId, target ) {
 	};
 }
 
-/** Resumo da reversão: $1 = autor da versão restaurada, $2 = usuário revertido, $3 = versão */
+/** Resumo da reversão (ronda.revertSummary): $1 = autor da versão restaurada, $2 = usuário revertido, $3 = versão */
 function revertSummary( tpl, restoredUser, target, oldId, comment ) {
-	var s = tpl.split( '$1' ).join( restoredUser || '?' )
-		.split( '$2' ).join( target )
-		.split( '$3' ).join( String( oldId ) );
-
-	return comment ? s + ' (' + comment + ')' : s;
+	return ronda.revertSummary( tpl, { restored: restoredUser || undefined, target: target, revid: oldId, comment: comment } );
 }
 
 ronda.warnings = {
@@ -1955,7 +1951,7 @@ function rollbackAll( user, titles ) {
 		$list = $( '<div class="ui-widget-content ui-corner-all ronda-list"></div>' ),
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
-		summary = ( ronda.config.revert.rollbackSummary || '' ).split( '$2' ).join( user ),
+		summary = ronda.revertSummary( ronda.config.revert.rollbackSummary, { target: user } ),
 		$dlg;
 
 	items.forEach( function ( it ) {
@@ -3749,11 +3745,7 @@ function quickPlan( revs, user ) {
 }
 
 function fillSummary( tpl, restoredUser, user, revid, reason ) {
-	return tpl.replace( /\$1/g, ronda.literal( restoredUser ) )
-		.replace( /\$2/g, ronda.literal( user ) )
-		.replace( /\$3/g, ronda.literal( revid ) )
-		.replace( /\$4/g, ronda.literal( reason ) )
-		.replace( /:\s*$/, '' );
+	return ronda.revertSummary( tpl, { restored: restoredUser, target: user, revid: revid, reason: reason } );
 }
 
 /** Domínio de um título, pelos prefixos do wiki */
