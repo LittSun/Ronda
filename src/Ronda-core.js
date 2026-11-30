@@ -1515,38 +1515,6 @@ function brand() {
 	return $brand.append( document.createTextNode( ronda.msg( 'core-nome' ) ) );
 }
 
-/*
- * Modo de teste (só para o desenvolvedor, ativado pelo console):
- *   ronda.modoTeste( true )   // liga e recarrega a página
- *   ronda.modoTeste( false )  // desliga e recarrega
- *   ronda.modoTeste()         // diz se está ligado
- * Ligado, a barra mostra todos os módulos em todos os domínios, inclusive os que
- * só abrem por outros (ER, ESR, Consenso), ignorando a disponibilidade de cada um.
- * Os direitos continuam valendo: a API recusa o que a conta não pode fazer.
- * Fica salvo neste navegador (localStorage), não na conta.
- */
-ronda.TEST_USER = 'Little Sunshine';
-
-ronda.modoTeste = function ( on ) {
-	var allowed = mw.config.get( 'wgUserName' ) === ronda.TEST_USER;
-
-	if ( on === undefined ) {
-		return allowed && mw.storage.get( 'ronda-modo-teste' ) === '1';
-	}
-	if ( !allowed ) {
-		// eslint-disable-next-line no-console
-		console.warn( '[Ronda] ' + ronda.msg( 'core-teste-restrito' ) );
-		return false;
-	}
-	if ( on ) {
-		mw.storage.set( 'ronda-modo-teste', '1' );
-	} else {
-		mw.storage.remove( 'ronda-modo-teste' );
-	}
-	location.reload();
-	return !!on;
-};
-
 /**
  * Botões na ordem das preferências (toolbar.order): os da lista vêm na ordem dela; os
  * demais (ex.: um módulo novo), depois, na ordem padrão (mod.order).
@@ -1574,14 +1542,10 @@ ronda.toolbarSort = function ( mods, order ) {
 ronda.renderToolbar = function () {
 	var $group, $adminGroup, $bar, $more, $firstMore,
 		ctx = ronda.ctx,
-		testing = ronda.modoTeste(),
 		tb = ronda.config.toolbar || {},
 		hidden = tb.hidden || [],
 		more = tb.more || [],
 		available = ronda.toolbarSort( ronda.modules.filter( function ( m ) {
-			if ( testing ) {
-				return true;
-			}
 			// Módulos "hidden" só são abertos por outros (ex.: ER pelo Propor eliminação);
 			// os escondidos nas preferências da barra também ficam de fora
 			if ( m.hidden || hidden.indexOf( ronda.moduleKey( m ) ) !== -1 ) {
@@ -1620,18 +1584,7 @@ ronda.renderToolbar = function () {
 			.text( mod.label )
 			.attr( 'title', mod.title || '' )
 			.on( 'click', function () {
-				if ( !testing ) {
-					mod.open( ctx );
-					return;
-				}
-				// No modo de teste o módulo pode abrir fora do contexto previsto: erro vai ao console
-				try {
-					mod.open( ctx );
-				} catch ( e ) {
-					// eslint-disable-next-line no-console
-					console.error( '[Ronda] modo de teste — "' + mod.id + '":', e );
-					mw.notify( ronda.msg( 'core-teste-erro', mod.label, e.message ), { title: ronda.msg( 'core-nome' ), type: 'error' } );
-				}
+				mod.open( ctx );
 			} )
 			.one( 'mouseenter focus', function () {
 				if ( ronda.config.prefetch !== false ) {
@@ -1833,10 +1786,9 @@ function numberMin( f ) {
  * @return {{ $element: jQuery, value: Function }} value() → { order, more, hidden }
  */
 function toolbarEditor( cur, intro ) {
-	var testing = ronda.modoTeste(),
-		$el = $( '<div class="ronda-pref-barra"></div>' ),
+	var $el = $( '<div class="ronda-pref-barra"></div>' ),
 		mods = ronda.modules.filter( function ( m ) {
-			return !m.hidden && ( testing || !m.rights || m.rights.some( function ( r ) {
+			return !m.hidden && ( !m.rights || m.rights.some( function ( r ) {
 				return ronda.can( r );
 			} ) );
 		} ),
@@ -3042,13 +2994,6 @@ ronda.start = function () {
 				$( '<span class="ui-state-highlight ui-corner-all ronda-dry"></span>' )
 					.text( ronda.msg( 'core-simulacao' ) )
 					.attr( 'title', ronda.msg( 'core-nada-e-gravado-na-wiki-as' ) )
-			);
-		}
-		if ( $bar && ronda.modoTeste() ) {
-			$bar.find( '.ronda-brand' ).after(
-				$( '<span class="ui-state-error ui-corner-all ronda-dry ronda-teste"></span>' )
-					.text( ronda.msg( 'core-teste' ) )
-					.attr( 'title', ronda.msg( 'core-teste-dica' ) )
 			);
 		}
 		if ( $bar && ronda.isMobile() ) {
