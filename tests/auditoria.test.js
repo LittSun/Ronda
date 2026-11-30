@@ -136,3 +136,23 @@ test( 'Lote: confirmação em diálogo; só grava depois de confirmar', async ()
 	assert.strictEqual( a.escritas( 'delete' ).length, 2 );
 	assert.match( a.$( '.ronda-log' ).text(), /Eliminando A: feito/ );
 } );
+
+test( 'PetScan: grupos de consultas, com subcategorias, domínios e redirecionamentos escolhidos no painel', () => {
+	const a = criar( { ctx: { type: 'view', ns: 14, page: 'Categoria:Anfíbios', title: 'Anfíbios', exists: true } } );
+
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'petscan' ).open( a.ronda.ctx );
+	const $p = a.$( '#ronda-toolbar' );
+	const href = ( rotulo ) => decodeURIComponent( $p.find( 'a' ).filter( ( i, el ) => a.$( el ).text() === rotulo ).attr( 'href' ) );
+
+	assert.match( $p.text(), /Manutenção: Sem fontes/ );
+	assert.match( $p.text(), /Wikidata e imagem: Sem item no Wikidata · Sem imagem/ );
+	assert.match( $p.text(), /Criação e edição: Criadas nos últimos 7 dias/ );
+	assert.match( href( 'Sem item no Wikidata' ), /^https:\/\/petscan\.wmcloud\.org\/\?.*categories=Anfíbios.*depth=1.*show_redirects=no.*ns\[0\]=1.*wikidata_item=without/ );
+	assert.match( href( 'Sem edição há mais de 1 ano' ), /before=\d{8}/ );
+
+	$p.find( 'select' ).first().val( '3' ).trigger( 'change' );
+	$p.find( 'select' ).eq( 1 ).val( 'anexos' ).trigger( 'change' );
+	$p.find( 'input[type=checkbox]' ).prop( 'checked', true ).trigger( 'change' );
+	assert.match( href( 'Sem fontes' ), /depth=3.*show_redirects=both.*ns\[0\]=1.*ns\[102\]=1.*templates_yes=Sem-fontes/ );
+} );

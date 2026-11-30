@@ -3401,21 +3401,76 @@ function openSearch( ctx ) {
 	} );
 }
 
-function openPetScan( ctx ) {
-	ronda.ui.togglePanel( 'petscan', function ( $panel ) {
-		var base = {
+/**
+ * Endereço de uma consulta do PetScan na categoria.
+ * @param {Object} o { category, depth, ns: 'artigos' | 'anexos' | 'categorias' | 'todos', redirects, params }
+ */
+function petscanUrl( o ) {
+	var q = {
 			language: mw.config.get( 'wgContentLanguage' ),
 			project: 'wikipedia',
 			interface_language: mw.config.get( 'wgUserLanguage' ),
-			categories: ctx.title,
-			depth: 1,
+			categories: o.category,
+			depth: o.depth,
+			show_redirects: o.redirects ? 'both' : 'no',
 			format: 'html',
 			doit: 1
-		};
+		},
+		NS = { artigos: [ 0 ], anexos: [ 0, 102 ], categorias: [ 14 ], todos: [ 0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 100, 101, 102, 103, 104, 105 ] };
 
-		linkList( $panel, ronda.msg( 'paginas-procurar-nesta-categoria' ), ronda.catalog.petscan.map( function ( s ) {
-			return { label: s.label, title: s.title, href: 'https://petscan.wmflabs.org/?' + $.param( $.extend( {}, base, s.params ) ) };
-		} ) );
+	( NS[ o.ns ] || NS.artigos ).forEach( function ( n ) {
+		q[ 'ns[' + n + ']' ] = 1;
+	} );
+	return 'https://petscan.wmcloud.org/?' + $.param( $.extend( q, o.params ) );
+}
+
+ronda.petscanUrl = petscanUrl;
+
+function openPetScan( ctx ) {
+	ronda.ui.togglePanel( 'petscan', function ( $panel ) {
+		var $depth = $( '<select class="ronda-level"></select>' ),
+			$ns = $( '<select class="ronda-level"></select>' ),
+			cbRedirects = ronda.ui.checkbox( ronda.msg( 'paginas-petscan-redirecionamentos' ), false ),
+			$links = $( '<div></div>' ),
+			GROUPS = [ [ 'manutencao', ronda.msg( 'paginas-petscan-grupo-manutencao' ) ], [ 'tamanho', ronda.msg( 'paginas-petscan-grupo-tamanho' ) ],
+				[ 'dados', ronda.msg( 'paginas-petscan-grupo-dados' ) ], [ 'tempo', ronda.msg( 'paginas-petscan-grupo-tempo' ) ] ];
+
+		[ 0, 1, 2, 3, 4, 5 ].forEach( function ( d ) {
+			$( '<option></option>' ).val( d ).text( d === 0 ? ronda.msg( 'paginas-petscan-so-esta' ) : ronda.msg( 'paginas-petscan-niveis', d ) ).appendTo( $depth );
+		} );
+		$depth.val( '1' );
+		[ [ 'artigos', ronda.msg( 'paginas-petscan-ns-artigos' ) ], [ 'anexos', ronda.msg( 'paginas-petscan-ns-anexos' ) ],
+			[ 'categorias', ronda.msg( 'paginas-petscan-ns-categorias' ) ], [ 'todos', ronda.msg( 'paginas-petscan-ns-todos' ) ] ].forEach( function ( o ) {
+			$( '<option></option>' ).val( o[ 0 ] ).text( o[ 1 ] ).appendTo( $ns );
+		} );
+
+		/** Refaz os links com as escolhas atuais (subcategorias, domínios, redirecionamentos) */
+		function render() {
+			var now = Date.now();
+
+			$links.empty();
+			GROUPS.forEach( function ( g ) {
+				var items = ronda.catalog.petscan.filter( function ( s ) {
+					return ( s.group || 'manutencao' ) === g[ 0 ];
+				} );
+
+				if ( items.length ) {
+					linkList( $links, g[ 1 ], items.map( function ( s ) {
+						return { label: s.label, title: s.title, href: petscanUrl( {
+							category: ctx.title, depth: Number( $depth.val() ), ns: $ns.val(), redirects: cbRedirects.isChecked(),
+							params: typeof s.params === 'function' ? s.params( now ) : s.params
+						} ) };
+					} ) );
+				}
+			} );
+		}
+
+		$depth.add( $ns ).on( 'change', render );
+		cbRedirects.$input.on( 'change', render );
+		$panel.append( $( '<div class="ronda-up-line ronda-petscan-opcoes"></div>' ).append(
+			document.createTextNode( ronda.msg( 'paginas-petscan-subcategorias' ) + ' ' ), $depth, ' ',
+			document.createTextNode( ronda.msg( 'paginas-petscan-dominios' ) + ' ' ), $ns, ' ', cbRedirects.$element ), $links );
+		render();
 	} );
 }
 
