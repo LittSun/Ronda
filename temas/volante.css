@@ -200,6 +200,114 @@ html.ronda-tema-volante .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button
 	border-color: #c0392b !important;
 }
 
+/* ---- Interface da 0.9 à 0.12: selos, paleta, abas das preferências, filtros, listas ---- */
+
+/* Selos "!" (botão Informações e Filas, filas com novidade, linha de recriação) */
+html.ronda-tema-volante #ronda-toolbar .ronda-alert-badge,
+html.ronda-tema-volante #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after {
+	color: #fff !important;
+	background: #c0392b !important;
+}
+
+/* Linha selecionada no painel (fila aberta, origem escolhida) */
+html.ronda-tema-volante #ronda-toolbar .ronda-up-current {
+	color: #1d3b2f !important;
+}
+
+html.ronda-tema-volante #ronda-toolbar .ronda-feed-facets {
+	color: #1f9a6b !important;
+}
+
+/* Prévia ao passar o mouse nas Filas */
+html.ronda-tema-volante .ronda-hover-preview {
+	font-family: Arial, Helvetica, sans-serif;
+	color: #1d3b2f !important;
+	background: #fff !important;
+	border: 4px solid #1f9a6b !important;
+	border-radius: 2px !important;
+}
+
+/* Paleta de comandos */
+html.ronda-tema-volante .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: #fff !important;
+	background: #f5a300 !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-paleta-grupo {
+	color: #1f9a6b !important;
+	opacity: 1 !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: inherit !important;
+	opacity: 0.8 !important;
+}
+
+/* Abas das preferências (jQuery UI tabs) */
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 0 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	background: #fff !important;
+	border: 2px solid #1f9a6b !important;
+	border-radius: 3px 3px 0 0 !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	color: #1d3b2f !important;
+	font-family: Arial, Helvetica, sans-serif;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active,
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active {
+	background: #f5a300 !important;
+	border-color: #f5a300 !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: #fff !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: #1d3b2f !important;
+	background: transparent !important;
+}
+
+/* Botões dentro do formulário (setas da barra, Escolher filtros…) */
+html.ronda-tema-volante .ronda-dialog .ronda-form .ui-button {
+	font-family: Arial, Helvetica, sans-serif;
+	color: #1d3b2f !important;
+	background: #fff !important;
+	border: 2px solid #1f9a6b !important;
+	border-radius: 3px !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-form .ui-button .ui-button-text {
+	color: inherit !important;
+}
+
+/* Tabela de filtros de abusos e listas (histórico, preferências da barra) */
+html.ronda-tema-volante .ronda-dialog .ronda-af-table th {
+	color: #1f9a6b !important;
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-af-table th,
+html.ronda-tema-volante .ronda-dialog .ronda-af-table td,
+html.ronda-tema-volante .ronda-dialog .ronda-pref-barra-lista li {
+	border-bottom-color: rgba( 127, 127, 127, 0.25 );
+}
+
+html.ronda-tema-volante .ronda-dialog .ronda-pref-nota,
+html.ronda-tema-volante .ronda-dialog .ronda-af-access,
+html.ronda-tema-volante .ronda-dialog .ronda-hist .ronda-feed-muted {
+	color: #1f9a6b !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-volante #ronda-toolbar .ronda-brand { margin: 0.4em 0.6em; padding: 0.15em 0.6em !important; border-radius: 4px; font-size: 1.05em; }
 html.ronda-tema-volante #ronda-toolbar .ronda-toolbar-admin { border-left: 0 !important; }

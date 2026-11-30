@@ -200,6 +200,114 @@ html.ronda-tema-ocorrencia .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-but
 	border-color: #a4161a !important;
 }
 
+/* ---- Interface da 0.9 à 0.12: selos, paleta, abas das preferências, filtros, listas ---- */
+
+/* Selos "!" (botão Informações e Filas, filas com novidade, linha de recriação) */
+html.ronda-tema-ocorrencia #ronda-toolbar .ronda-alert-badge,
+html.ronda-tema-ocorrencia #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after {
+	color: #fff !important;
+	background: #a4161a !important;
+}
+
+/* Linha selecionada no painel (fila aberta, origem escolhida) */
+html.ronda-tema-ocorrencia #ronda-toolbar .ronda-up-current {
+	color: #1a1a1a !important;
+}
+
+html.ronda-tema-ocorrencia #ronda-toolbar .ronda-feed-facets {
+	color: #555 !important;
+}
+
+/* Prévia ao passar o mouse nas Filas */
+html.ronda-tema-ocorrencia .ronda-hover-preview {
+	font-family: Arial, Helvetica, sans-serif;
+	color: #1a1a1a !important;
+	background: #fbfaf5 !important;
+	border: 1px solid #1a1a1a !important;
+	border-radius: 0 !important;
+}
+
+/* Paleta de comandos */
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: #fbfaf5 !important;
+	background: #1a1a1a !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-paleta-grupo {
+	color: #555 !important;
+	opacity: 1 !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: inherit !important;
+	opacity: 0.8 !important;
+}
+
+/* Abas das preferências (jQuery UI tabs) */
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 1px solid #1a1a1a !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	background: transparent !important;
+	border: 1px solid #1a1a1a !important;
+	border-radius: 0 0 0 0 !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	color: #1a1a1a !important;
+	font-family: Arial, Helvetica, sans-serif;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active {
+	background: #1a1a1a !important;
+	border-color: #1a1a1a !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: #fbfaf5 !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: #1a1a1a !important;
+	background: transparent !important;
+}
+
+/* Botões dentro do formulário (setas da barra, Escolher filtros…) */
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-form .ui-button {
+	font-family: Arial, Helvetica, sans-serif;
+	color: #1a1a1a !important;
+	background: transparent !important;
+	border: 1px solid #1a1a1a !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-form .ui-button .ui-button-text {
+	color: inherit !important;
+}
+
+/* Tabela de filtros de abusos e listas (histórico, preferências da barra) */
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-af-table th {
+	color: #1a1a1a !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-af-table th,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-af-table td,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-pref-barra-lista li {
+	border-bottom-color: rgba( 127, 127, 127, 0.25 );
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-pref-nota,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-af-access,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-hist .ronda-feed-muted {
+	color: #555 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-ocorrencia #ronda-toolbar .ronda-brand { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85em; }
 html.ronda-tema-ocorrencia #ronda-toolbar .ronda-brand::after { content: '\00a0· B.O. nº 0722/2026'; font-weight: normal; }

@@ -200,6 +200,114 @@ html.ronda-tema-passaporte .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-but
 	border-color: #9b2f33 !important;
 }
 
+/* ---- Interface da 0.9 à 0.12: selos, paleta, abas das preferências, filtros, listas ---- */
+
+/* Selos "!" (botão Informações e Filas, filas com novidade, linha de recriação) */
+html.ronda-tema-passaporte #ronda-toolbar .ronda-alert-badge,
+html.ronda-tema-passaporte #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after {
+	color: #fff !important;
+	background: #9b2f33 !important;
+}
+
+/* Linha selecionada no painel (fila aberta, origem escolhida) */
+html.ronda-tema-passaporte #ronda-toolbar .ronda-up-current {
+	color: #1d2b25 !important;
+}
+
+html.ronda-tema-passaporte #ronda-toolbar .ronda-feed-facets {
+	color: #5b7a6c !important;
+}
+
+/* Prévia ao passar o mouse nas Filas */
+html.ronda-tema-passaporte .ronda-hover-preview {
+	font-family: Georgia, 'Times New Roman', serif;
+	color: #1d2b25 !important;
+	background: #f6faf7 !important;
+	border: 1px solid #8fb3a4 !important;
+	border-radius: 6px !important;
+}
+
+/* Paleta de comandos */
+html.ronda-tema-passaporte .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: #d4b45a !important;
+	background: #0b3d2e !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-paleta-grupo {
+	color: #5b7a6c !important;
+	opacity: 1 !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: inherit !important;
+	opacity: 0.8 !important;
+}
+
+/* Abas das preferências (jQuery UI tabs) */
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 1px dashed #9bb8ab !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	background: transparent !important;
+	border: 1px solid #0b3d2e !important;
+	border-radius: 0 0 0 0 !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	color: #0b3d2e !important;
+	font-family: Georgia, 'Times New Roman', serif;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active,
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active {
+	background: #0b3d2e !important;
+	border-color: #0b3d2e !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: #d4b45a !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: #1d2b25 !important;
+	background: transparent !important;
+}
+
+/* Botões dentro do formulário (setas da barra, Escolher filtros…) */
+html.ronda-tema-passaporte .ronda-dialog .ronda-form .ui-button {
+	font-family: Georgia, 'Times New Roman', serif;
+	color: #0b3d2e !important;
+	background: transparent !important;
+	border: 1px solid #0b3d2e !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-form .ui-button .ui-button-text {
+	color: inherit !important;
+}
+
+/* Tabela de filtros de abusos e listas (histórico, preferências da barra) */
+html.ronda-tema-passaporte .ronda-dialog .ronda-af-table th {
+	color: #5b7a6c !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-af-table th,
+html.ronda-tema-passaporte .ronda-dialog .ronda-af-table td,
+html.ronda-tema-passaporte .ronda-dialog .ronda-pref-barra-lista li {
+	border-bottom-color: rgba( 127, 127, 127, 0.25 );
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-pref-nota,
+html.ronda-tema-passaporte .ronda-dialog .ronda-af-access,
+html.ronda-tema-passaporte .ronda-dialog .ronda-hist .ronda-feed-muted {
+	color: #5b7a6c !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-passaporte #ronda-toolbar .ronda-brand { letter-spacing: 0.35em; text-transform: uppercase; font-weight: normal; }
 html.ronda-tema-passaporte #ronda-toolbar .ronda-brand::before { content: '✶\00a0\00a0'; letter-spacing: 0; }

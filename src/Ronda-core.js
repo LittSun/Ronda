@@ -3763,7 +3763,7 @@ ronda.palette = ( function () {
 
 	function open() {
 		var all, shown = [], sel = 0, timer,
-			$input = $( '<input type="search" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
+			$input = $( '<input type="text" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
 				.attr( { placeholder: ronda.msg( 'core-paleta-buscar' ), 'aria-label': ronda.msg( 'core-paleta-buscar' ), autocomplete: 'off' } ),
 			$list = $( '<ul class="ronda-paleta-lista" role="listbox"></ul>' ),
 			$dlg;

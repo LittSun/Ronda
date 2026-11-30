@@ -10,6 +10,7 @@ Correções da auditoria de coerência da 0.12.2 (fases 1 e 2).
 - **Confirmações**: a do Lote (e a do Eliminar quando a página mudou) passam a ser diálogos como os demais, em vez da caixa do navegador.
 - **Aviso ao criador**: um critério só para todos os módulos (a Manutenção usava outro): não avisa quem usa o Ronda, IP só nas primeiras 24 h, e redirecionamento deixado por moção não tem criador a avisar.
 - **Reverter todas no topo**: o resumo é preenchido como nas demais reversões; um modelo pessoal com `$1` ou `$3` não fica mais com o `$1` literal.
+- **Temas**: os temas próprios passam a cobrir o que entrou da 0.9 à 0.12 — selos "!", paleta de comandos, abas das preferências, filtro por origem das filas, prévia das Filas, tabela de filtros de abusos, histórico de ações e os botões dentro das janelas —, com as cores de cada tema (antes, nos temas escuros, as abas e a seleção da paleta ficavam com as cores padrão).
 - **Pré-carregamento**: o painel Informações passa a ser carregado ao passar o mouse no botão, e não mais em toda página; *Preferências › Geral* permite carregar sempre ou nunca.
 - Interno: o Eliminar ganhou o id `eliminar` (a chave da barra não muda) e um id repetido passa a avisar no console; o Ronda carregado duas vezes (script de usuário e gadget) não monta outra barra; execução em etapas, gravação de opções, confirmação, resumo de reversão e utilitários de texto num caminho só (`ronda.ui.runner`, `saveOption`, `ronda.ui.confirm`, `ronda.revertSummary`, `ronda.util`).
 

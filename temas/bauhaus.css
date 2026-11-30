@@ -200,6 +200,114 @@ html.ronda-tema-bauhaus .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button
 	border-color: #e53935 !important;
 }
 
+/* ---- Interface da 0.9 à 0.12: selos, paleta, abas das preferências, filtros, listas ---- */
+
+/* Selos "!" (botão Informações e Filas, filas com novidade, linha de recriação) */
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-alert-badge,
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after {
+	color: #fff !important;
+	background: #e53935 !important;
+}
+
+/* Linha selecionada no painel (fila aberta, origem escolhida) */
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-up-current {
+	color: #111 !important;
+}
+
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-feed-facets {
+	color: #1e4fa3 !important;
+}
+
+/* Prévia ao passar o mouse nas Filas */
+html.ronda-tema-bauhaus .ronda-hover-preview {
+	font-family: 'Century Gothic', Futura, 'Trebuchet MS', sans-serif;
+	color: #111 !important;
+	background: #f2efe6 !important;
+	border: 3px solid #111 !important;
+	border-radius: 0 !important;
+}
+
+/* Paleta de comandos */
+html.ronda-tema-bauhaus .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: #fff !important;
+	background: #1e4fa3 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-paleta-grupo {
+	color: #1e4fa3 !important;
+	opacity: 1 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: inherit !important;
+	opacity: 0.8 !important;
+}
+
+/* Abas das preferências (jQuery UI tabs) */
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 3px solid #111 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	background: #fff !important;
+	border: 3px solid #111 !important;
+	border-radius: 0 0 0 0 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	color: #111 !important;
+	font-family: 'Century Gothic', Futura, 'Trebuchet MS', sans-serif;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active {
+	background: #1e4fa3 !important;
+	border-color: #111 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: #fff !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: #111 !important;
+	background: transparent !important;
+}
+
+/* Botões dentro do formulário (setas da barra, Escolher filtros…) */
+html.ronda-tema-bauhaus .ronda-dialog .ronda-form .ui-button {
+	font-family: 'Century Gothic', Futura, 'Trebuchet MS', sans-serif;
+	color: #111 !important;
+	background: #fff !important;
+	border: 3px solid #111 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-form .ui-button .ui-button-text {
+	color: inherit !important;
+}
+
+/* Tabela de filtros de abusos e listas (histórico, preferências da barra) */
+html.ronda-tema-bauhaus .ronda-dialog .ronda-af-table th {
+	color: #111 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-af-table th,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-af-table td,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-pref-barra-lista li {
+	border-bottom-color: rgba( 127, 127, 127, 0.25 );
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-pref-nota,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-af-access,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-hist .ronda-feed-muted {
+	color: #1e4fa3 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-bauhaus #ronda-toolbar .ronda-brand { text-transform: lowercase; letter-spacing: 0.05em; font-weight: bold; position: relative; padding-right: 2.2em; }
 html.ronda-tema-bauhaus #ronda-toolbar .ronda-brand::after { content: ''; position: absolute; right: 0.6em; top: 50%; width: 0.9em; height: 0.9em; margin-top: -0.45em; background: #f9c80e; border-radius: 50%; }

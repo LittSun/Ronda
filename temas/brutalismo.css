@@ -200,6 +200,114 @@ html.ronda-tema-brutalismo .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-but
 	border-color: #d50000 !important;
 }
 
+/* ---- Interface da 0.9 à 0.12: selos, paleta, abas das preferências, filtros, listas ---- */
+
+/* Selos "!" (botão Informações e Filas, filas com novidade, linha de recriação) */
+html.ronda-tema-brutalismo #ronda-toolbar .ronda-alert-badge,
+html.ronda-tema-brutalismo #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after {
+	color: #fff !important;
+	background: #d50000 !important;
+}
+
+/* Linha selecionada no painel (fila aberta, origem escolhida) */
+html.ronda-tema-brutalismo #ronda-toolbar .ronda-up-current {
+	color: #000 !important;
+}
+
+html.ronda-tema-brutalismo #ronda-toolbar .ronda-feed-facets {
+	color: #000 !important;
+}
+
+/* Prévia ao passar o mouse nas Filas */
+html.ronda-tema-brutalismo .ronda-hover-preview {
+	font-family: 'Courier New', monospace;
+	color: #000 !important;
+	background: #fff !important;
+	border: 3px solid #000 !important;
+	border-radius: 0 !important;
+}
+
+/* Paleta de comandos */
+html.ronda-tema-brutalismo .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: #ffeb3b !important;
+	background: #000 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-paleta-grupo {
+	color: #000 !important;
+	opacity: 1 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: inherit !important;
+	opacity: 0.8 !important;
+}
+
+/* Abas das preferências (jQuery UI tabs) */
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	background: transparent !important;
+	border: 0 !important;
+	border-bottom: 2px solid #000 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	background: #fff !important;
+	border: 2px solid #000 !important;
+	border-radius: 0 0 0 0 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	color: #000 !important;
+	font-family: 'Courier New', monospace;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active {
+	background: #000 !important;
+	border-color: #000 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: #ffeb3b !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: #000 !important;
+	background: transparent !important;
+}
+
+/* Botões dentro do formulário (setas da barra, Escolher filtros…) */
+html.ronda-tema-brutalismo .ronda-dialog .ronda-form .ui-button {
+	font-family: 'Courier New', monospace;
+	color: #000 !important;
+	background: #fff !important;
+	border: 2px solid #000 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-form .ui-button .ui-button-text {
+	color: inherit !important;
+}
+
+/* Tabela de filtros de abusos e listas (histórico, preferências da barra) */
+html.ronda-tema-brutalismo .ronda-dialog .ronda-af-table th {
+	color: #000 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-af-table th,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-af-table td,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-pref-barra-lista li {
+	border-bottom-color: rgba( 127, 127, 127, 0.25 );
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-pref-nota,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-af-access,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-hist .ronda-feed-muted {
+	color: #000 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-brutalismo #ronda-toolbar .ronda-brand { text-transform: uppercase; font-weight: bold; font-size: 1.15em; }
 html.ronda-tema-brutalismo #ronda-toolbar .ronda-btn .ui-button-text { text-transform: uppercase; font-weight: bold; }
