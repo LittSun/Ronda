@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.13.0 — 30/11/2026
+- Tema **Codex (wiki moderna)**: a barra e as janelas com o desenho dos componentes da interface atual da Wikipédia (Vector 2022 e Minerva). Na barra, botões discretos em negrito e o painel aberto marcado como botão ligado, sem a aba escura; nas janelas, título grande, sombra, campos cuja borda acende em azul no foco, grupos sem moldura, rodapé branco com o botão principal em azul e o perigoso em vermelho, abas das preferências sublinhadas, paleta de comandos, menus de sugestão, dicas e barra de progresso no mesmo desenho. As cores vêm das variáveis do Codex que a própria wiki define, então o tema acompanha os modos claro e escuro. É só aparência: tudo continua sendo jQuery UI.
+
 ## 0.12.3 — 30/11/2026
 Correções da auditoria de coerência da 0.12.2 (fases 1 e 2).
 - **Formulário de edição**: os avisos ao criador e os registros de Manutenção e ER marcadas no formulário só são enviados depois de a edição ser publicada com sucesso (antes iam ao clicar em Publicar, mesmo que um filtro ou conflito barrasse o salvamento). Ficam guardados na sessão e rodam na página que abre depois do salvamento. Com Manutenção e ER na mesma edição, o formulário é enviado uma vez só.
