@@ -25,7 +25,7 @@ Quem usava o FastButtons ou o DiffTools encontra as mesmas tarefas; veja [[#Para
 
 Os botões variam conforme a página e as permissões do usuário. O Ronda facilita as tarefas, mas não substitui as políticas da Wikipédia: confira os critérios aplicáveis antes de executar uma ação.
 Se você gostar do Ronda, pode também usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Usuário:Little Sunshine/Ronda/Userbox}}</syntaxhighlight>.
-{{Usuário:Little Sunshine/Ronda/Userbox}}
+{{Usuário:Little Sunshine/Ronda/Userbox|posição=right}}
 == Instalação e primeiros passos ==
 Adicione a linha abaixo à sua [[Especial:Minha página/common.js|common.js]] ou ao JavaScript do tema utilizado:
 
