@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.13.0',
+		version: '0.12.4',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2946,7 +2946,14 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * Novidades da versão atual, em frases curtas (aparecem no meta-painel e, uma vez
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
-ronda.news = [
+	ronda.news = [
+	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
+	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
+	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações',
+	'Preferências em abas, com uma busca que procura em todas elas',
+	'Filas › Pedidos de desbloqueio: também as subcategorias, com a origem e filtro por origem',
+	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel',
+	'Avisos ao criador no formulário de edição só depois de a edição ser publicada; erros da API sempre com a mensagem do MediaWiki',
 	'Novo tema Codex (wiki moderna): a barra e as janelas com a cara dos botões, campos, abas e menus da interface atual da Wikipédia, nos modos claro e escuro'
 ];
 
