@@ -3,6 +3,16 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.12.3 — 30/11/2026
+Correções da auditoria de coerência da 0.12.2 (fases 1 e 2).
+- **Formulário de edição**: os avisos ao criador e os registros de Manutenção e ER marcadas no formulário só são enviados depois de a edição ser publicada com sucesso (antes iam ao clicar em Publicar, mesmo que um filtro ou conflito barrasse o salvamento). Ficam guardados na sessão e rodam na página que abre depois do salvamento. Com Manutenção e ER na mesma edição, o formulário é enviado uma vez só.
+- **Erros da API**: em qualquer processo em etapas (Avisar, Reverter, ER, ESR, Consenso, Mover, Lote, Desligar), um erro sem texto próprio do Ronda aparece com a mensagem localizada do MediaWiki, e não mais com o código (`protectedpage`, `badtoken`…).
+- **Confirmações**: a do Lote (e a do Eliminar quando a página mudou) passam a ser diálogos como os demais, em vez da caixa do navegador.
+- **Aviso ao criador**: um critério só para todos os módulos (a Manutenção usava outro): não avisa quem usa o Ronda, IP só nas primeiras 24 h, e redirecionamento deixado por moção não tem criador a avisar.
+- **Reverter todas no topo**: o resumo é preenchido como nas demais reversões; um modelo pessoal com `$1` ou `$3` não fica mais com o `$1` literal.
+- **Pré-carregamento**: o painel Informações passa a ser carregado ao passar o mouse no botão, e não mais em toda página; *Preferências › Geral* permite carregar sempre ou nunca.
+- Interno: o Eliminar ganhou o id `eliminar` (a chave da barra não muda) e um id repetido passa a avisar no console; o Ronda carregado duas vezes (script de usuário e gadget) não monta outra barra; execução em etapas, gravação de opções, confirmação, resumo de reversão e utilitários de texto num caminho só (`ronda.ui.runner`, `saveOption`, `ronda.ui.confirm`, `ronda.revertSummary`, `ronda.util`).
+
 ## 0.12.2 — 29/11/2026
 - **Detectar VDA**: quando nenhuma fonte foi de fato comparada (por exemplo, a ferramenta não conseguiu ler os links externos da página), o resultado diz isso e oferece **buscar na web**, em vez de "0% — sem indício de cópia".
 

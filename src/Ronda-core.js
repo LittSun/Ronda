@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.12.2',
+		version: '0.12.3',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2951,7 +2951,8 @@ ronda.news = [
 	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações',
 	'Preferências em abas, com uma busca que procura em todas elas',
 	'Filas › Pedidos de desbloqueio: também as subcategorias, com a origem e filtro por origem',
-	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel'
+	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel',
+	'Avisos ao criador no formulário de edição só depois de a edição ser publicada; erros da API sempre com a mensagem do MediaWiki'
 ];
 
 /**
