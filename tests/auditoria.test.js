@@ -105,3 +105,31 @@ test( 'ronda.ui.confirm: diálogo do jQuery UI; confirmar resolve, cancelar ou f
 	await a.ate( () => r2 );
 	assert.strictEqual( r2, 'cancelado' );
 } );
+
+test( 'Lote: confirmação em diálogo; só grava depois de confirmar', async () => {
+	const a = criar( { rights: [ 'edit', 'delete', 'protect', 'undelete' ], ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
+		responder: ( p ) => { if ( p.prop && /info/.test( p.prop ) ) { return { query: { pages: [ { title: 'A', ns: 0, pageid: 1 }, { title: 'B', ns: 0, pageid: 2 } ] } }; } } } );
+	a.ronda.getModule( 'lote' ).open( a.ronda.ctx, {} );
+	await a.ate( () => a.$( '.ronda-dialog .ronda-form select option[value=delete]' ).length > 0 );
+	const $d = a.$( '.ronda-dialog' ).last();
+	const $src = $d.find( 'select' ).filter( ( i, el ) => a.$( el ).find( 'option[value=manual]' ).length );
+	$src.val( 'manual' ).trigger( 'change' );
+	$d.find( 'textarea' ).first().val( 'A\nB' );
+	$d.find( 'button' ).filter( ( i, el ) => /Carregar/.test( a.$( el ).text() ) ).trigger( 'click' );
+	await a.ate( () => $d.find( '.ronda-list input[type=checkbox], input.ronda-item' ).length > 0 || $d.text().includes( 'A' ) );
+	await a.esperar( 50 );
+	const $acao = $d.find( 'select' ).filter( ( i, el ) => a.$( el ).find( 'option[value=delete]' ).length );
+	$acao.val( 'delete' ).trigger( 'change' );
+	const $motivo = $d.find( 'select' ).filter( ( i, el ) => a.$( el ).find( 'option' ).length > 3 && !a.$( el ).find( 'option[value=delete]' ).length && !a.$( el ).find( 'option[value=manual]' ).length ).first();
+	$motivo.find( 'option' ).eq( 2 ).prop( 'selected', true );
+	$motivo.trigger( 'change' );
+	$d.find( 'input[type=text]' ).last().val( 'teste' ).trigger( 'input' );
+	$d.parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar( 30 );
+	assert.match( a.$( '.ronda-dialog' ).last().text(), /Eliminar 2 páginas\?/ );
+	assert.strictEqual( a.escritas( 'delete' ).length, 0, 'nada antes de confirmar' );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar( 100 );
+	assert.strictEqual( a.escritas( 'delete' ).length, 2 );
+	assert.match( a.$( '.ronda-log' ).text(), /Eliminando A: feito/ );
+} );
