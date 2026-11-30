@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.12.2 — 29/11/2026
+- **Detectar VDA**: quando nenhuma fonte foi de fato comparada (por exemplo, a ferramenta não conseguiu ler os links externos da página), o resultado diz isso e oferece **buscar na web**, em vez de "0% — sem indício de cópia".
+
 ## 0.12.1 — 29/11/2026
 - **Pedidos de desbloqueio com as subcategorias**: a fila passa a trazer também as páginas das subcategorias de pedidos de desbloqueio (como a dos usuários renomeados aguardando nova análise), cada uma com a origem, e um filtro por origem no topo, com a contagem de cada uma.
 - **Preferências em abas**: Geral, Patrulha, Vigilância, Filas, Eliminação e outros e Barra, cada uma com uma frase de ajuda, e uma busca que procura em todas as abas de uma vez. Nenhuma opção saiu.

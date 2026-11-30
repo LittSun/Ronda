@@ -96,7 +96,7 @@ test( 'Verificar cópia: só com clique; primeiro só os links (sem a cota), a b
 			if ( /copyvios/.test( o.url ) ) {
 				pedidos.push( o.data );
 				return { status: 'ok', meta: { cached: !!o.data.use_engine, time: 3 },
-					best: o.data.use_engine ? { url: 'https://exemplo.com/texto', confidence: 0.82, violation: 'suspected' } : { url: null, confidence: 0.1, violation: 'none' },
+					best: o.data.use_engine ? { url: 'https://exemplo.com/texto', confidence: 0.82, violation: 'suspected' } : { url: 'https://outro.org/a', confidence: 0.1, violation: 'none' },
 					sources: [ { url: 'https://exemplo.com/texto', confidence: 0.82 }, { url: 'x', skipped: true } ] };
 			}
 		}
@@ -135,4 +135,15 @@ test( 'Verificar cópia: erro da ferramenta aparece no lugar do resultado', asyn
 	$w.find( 'a[role=button]' ).first().trigger( 'click' );
 	await a.ate( () => /não foi possível/.test( $w.text() ) );
 	assert.match( $w.text(), /não foi possível verificar: página não encontrada/ );
+} );
+
+test( 'Verificar cópia: sem nenhuma fonte comparada, não diz "0% — sem indício"; oferece a busca na web', async () => {
+	const a = criar( { ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
+		ajax: ( o ) => ( /copyvios/.test( o.url ) ? { status: 'ok', meta: {}, best: { url: null, confidence: 0, violation: 'none' }, sources: [] } : undefined ) } );
+	const $w = a.ronda.copyvio.widget( a.ronda.ctx );
+
+	$w.find( 'a[role=button]' ).first().trigger( 'click' );
+	await a.ate( () => /nenhuma fonte/.test( $w.text() ) );
+	assert.doesNotMatch( $w.text(), /0% — sem indício/ );
+	assert.match( $w.text(), /nenhuma fonte comparada: a ferramenta não conseguiu ler nenhum link externo da página — buscar na web/ );
 } );
