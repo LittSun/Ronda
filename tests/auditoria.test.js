@@ -77,3 +77,28 @@ test( 'Resumo de reversão único: $1 a $4, sem "$1" literal quando o autor rest
 	assert.strictEqual( ronda.revertSummary( 'De $2 para a versão de $1: $4', { target: 'Fulano' } ), 'De Fulano para a versão de ?', 'motivo vazio tira o ":" do fim' );
 	assert.strictEqual( ronda.revertSummary( 'Desfeita de $2', { target: 'Fu$1lano', comment: 'teste' } ), 'Desfeita de Fu$1lano (teste)', 'o nome entra como está' );
 } );
+
+test( 'ronda.ui.confirm: diálogo do jQuery UI; confirmar resolve, cancelar ou fechar rejeita', async () => {
+	const { ronda, $ } = criar();
+	let r1, r2;
+
+	ronda.ui.confirm( 'Eliminar 3 páginas?', 'Executar' ).then( () => {
+		r1 = 'ok';
+	}, () => {
+		r1 = 'cancelado';
+	} );
+	let $b = $( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' );
+	assert.strictEqual( $b.first().text(), 'Executar' );
+	assert.ok( $b.first().hasClass( 'ui-button-red' ) );
+	$b.first().trigger( 'click' );
+	assert.strictEqual( r1, 'ok' );
+
+	ronda.ui.confirm( 'De novo?', 'Sim' ).then( () => {
+		r2 = 'ok';
+	}, () => {
+		r2 = 'cancelado';
+	} );
+	$b = $( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' );
+	$b.last().trigger( 'click' );
+	assert.strictEqual( r2, 'cancelado' );
+} );

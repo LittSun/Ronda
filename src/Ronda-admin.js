@@ -267,16 +267,19 @@ function showForm( ctx, page, groups ) {
 		ronda.api.get( { action: 'query', titles: ctx.page, prop: 'info' } ).then( function ( d ) {
 			var now = ( d.query.pages || [] )[ 0 ] || {};
 
-			if ( page.lastrevid && now.lastrevid && now.lastrevid !== page.lastrevid &&
-				!window.confirm( ronda.msg( 'admin-pagina-mudou-confirmar' ) ) ) {
-				return $.Deferred().reject( 'ronda-cancelled' ).promise();
+			var go = function () {
+				return ronda.post( {
+					action: 'delete',
+					title: ctx.page,
+					reason: reason,
+					deletetalk: !!( cbTalk && cbTalk.isChecked() )
+				} );
+			};
+
+			if ( page.lastrevid && now.lastrevid && now.lastrevid !== page.lastrevid ) {
+				return ronda.ui.confirm( ronda.msg( 'admin-pagina-mudou-confirmar' ), ronda.msg( 'admin-eliminar-botao' ) ).then( go );
 			}
-			return ronda.post( {
-				action: 'delete',
-				title: ctx.page,
-				reason: reason,
-				deletetalk: !!( cbTalk && cbTalk.isChecked() )
-			} );
+			return go();
 		} ).then( function () {
 			mw.notify( ronda.msg( 'admin-pagina-eliminada' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 
@@ -2150,12 +2153,15 @@ function openBatch( ctx, options ) {
 				mw.notify( ronda.msg( 'admin-escolha-ao-menos-uma-pagina' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
 				return;
 			}
-			// Confirmação com a contagem, antes de qualquer escrita
-			if ( !window.confirm( ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
-				: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', chosen.length ) ) ) {
-				return;
-			}
+			// Confirmação com a contagem, antes de qualquer escrita (diálogo, como as demais)
+			ronda.ui.confirm( ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
+				: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', chosen.length ),
+			ronda.msg( 'admin-executar' ) ).then( function () {
+				runBatch( a, chosen, reason, expiry );
+			}, function () {} );
+		}
 
+		function runBatch( a, chosen, reason, expiry ) {
 			ronda.ui.runner( $dlg, $progress, $log, apiError )( chosen.map( function ( p ) {
 				return { label: ( a === 'delete' ? ronda.msg( 'admin-eliminando' ) : a === 'undelete' ? ronda.msg( 'admin-restaurando' ) : ronda.msg( 'admin-protegendo' ) ) + p.title, fn: function () {
 					var protections;

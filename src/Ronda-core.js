@@ -1399,6 +1399,37 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
 	};
 };
 
+/**
+ * Confirmação antes de agir, num diálogo do jQuery UI (nunca window.confirm).
+ * @param {string|jQuery} content texto (ou elementos) da pergunta
+ * @param {string} okLabel rótulo do botão que confirma
+ * @param {Object} [opts] { danger: botão vermelho (padrão) ou azul se false, title, width }
+ * @return {jQuery.Promise} resolvida ao confirmar; rejeitada ao cancelar ou fechar
+ */
+ronda.ui.confirm = function ( content, okLabel, opts ) {
+	var d = $.Deferred(),
+		$dlg;
+
+	opts = opts || {};
+	$dlg = ronda.ui.dialog( {
+		title: opts.title || ronda.msg( 'patrulha-confirmar' ),
+		width: opts.width || 440,
+		content: typeof content === 'string' ? $( '<p></p>' ).text( content ) : content,
+		buttons: [ { text: okLabel, 'class': 'ui-priority-primary ' + ( opts.danger === false ? 'ui-button-blue' : 'ui-button-red' ), click: function () {
+			d.resolve();
+			ronda.ui.close( $dlg );
+		} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
+			ronda.ui.close( $dlg );
+		} } ]
+	} );
+	$dlg.on( 'dialogclose', function () {
+		if ( d.state() === 'pending' ) {
+			d.reject( 'ronda-cancelled' );
+		}
+	} );
+	return d.promise();
+};
+
 /** Botões de fechamento depois de um processo: Fechar (recarrega se ok) e extras */
 ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
 	$dlg.dialog( 'option', 'buttons', ( extra || [] ).concat( [ {

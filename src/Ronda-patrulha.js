@@ -944,8 +944,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 	 * aviso repetido em 24 h e discussão editada há menos de 1 min (warnings.confirm)
 	 */
 	function confirmThen( chosen, go ) {
-		var issues = chosen.length && cfg().confirm !== false ? confirmations( chosen, talk, Date.now() ) : [],
-			$c;
+		var issues = chosen.length && cfg().confirm !== false ? confirmations( chosen, talk, Date.now() ) : [];
 
 		if ( blockedConfirm( chosen, standing.block ) ) {
 			issues.unshift( blockText( standing.block, user ) );
@@ -955,19 +954,10 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			go();
 			return;
 		}
-		$c = ronda.ui.dialog( {
-			title: ronda.msg( 'patrulha-confirmar' ),
-			width: 480,
-			content: ronda.ui.message( 'error', $( '<span></span>' ).append( issues.map( function ( t ) {
-				return $( '<div></div>' ).text( t );
-			} ), $( '<div></div>' ).text( ronda.msg( 'patrulha-enviar-mesmo-assim' ) ) ) ),
-			buttons: [ { text: ronda.msg( 'patrulha-enviar-mesmo-assim-botao' ), 'class': 'ui-priority-primary ui-button-red', click: function () {
-				ronda.ui.close( $c );
-				go();
-			} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
-				ronda.ui.close( $c );
-			} } ]
-		} );
+		ronda.ui.confirm( ronda.ui.message( 'error', $( '<span></span>' ).append( issues.map( function ( t ) {
+			return $( '<div></div>' ).text( t );
+		} ), $( '<div></div>' ).text( ronda.msg( 'patrulha-enviar-mesmo-assim' ) ) ) ),
+		ronda.msg( 'patrulha-enviar-mesmo-assim-botao' ), { width: 480 } ).then( go, function () {} );
 	}
 
 	function run() {
@@ -3824,23 +3814,11 @@ function ask( title, label, placeholder, required, done ) {
 }
 
 function confirmFirst( text, go ) {
-	var $dlg;
-
 	if ( !cfg().confirm ) {
 		go();
 		return;
 	}
-	$dlg = ronda.ui.dialog( {
-		title: ronda.msg( 'patrulha-confirmar' ),
-		width: 420,
-		content: $( '<p></p>' ).text( text ),
-		buttons: [ { text: ronda.msg( 'patrulha-reverter-botao' ), 'class': 'ui-priority-primary ui-button-red', click: function () {
-			ronda.ui.close( $dlg );
-			go();
-		} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
-			ronda.ui.close( $dlg );
-		} } ]
-	} );
+	ronda.ui.confirm( text, ronda.msg( 'patrulha-reverter-botao' ) ).then( go, function () {} );
 }
 
 function status( $box, type, text ) {
