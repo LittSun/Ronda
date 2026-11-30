@@ -1,4 +1,4 @@
-/** Ações na fila Alertas, guerra de edições, filas de administração, contas parecidas e histórico de ações */
+/** Ações na fila Alertas, guerra de edições, filas de administração e histórico de ações */
 'use strict';
 
 const test = require( 'node:test' );
@@ -106,23 +106,6 @@ test( 'Fila Pedidos de desbloqueio: só para quem bloqueia; "!" com pedido novo,
 	c.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
 	c.ronda.getModule( 'listar' ).open( c.ronda.ctx );
 	assert.strictEqual( c.$( '[data-fila="DESB"]' ).length, 0 );
-} );
-
-test( 'Contas parecidas: mesmo nome sem números, contido ou semelhante, criadas perto da mesma data', async () => {
-	const a = criar( { responder: ( p ) => ( p.letype === 'newusers' ? { query: { logevents: [
-		{ title: 'Usuário(a):Fulano123', timestamp: '2026-11-29T10:00:00Z' },
-		{ title: 'Usuário(a):Fulano', timestamp: '2026-11-29T09:00:00Z' },
-		{ title: 'Usuário(a):Fulanos da Silva', timestamp: '2026-11-29T09:30:00Z' },
-		{ title: 'Usuário(a):Pedro', timestamp: '2026-11-29T08:00:00Z' }
-	] } } : undefined ) } );
-	let lista;
-
-	a.ronda.similarAccounts.find( 'Fulano', '2026-11-29T09:00:00Z' ).then( ( l ) => {
-		lista = l;
-	} );
-	await a.ate( () => lista );
-	assert.deepStrictEqual( lista.map( ( x ) => x.name ).join(), 'Fulano123,Fulanos da Silva' );
-	assert.ok( a.ronda.similarAccounts.similarity( 'Vandalo_01', 'Vandalo-02' ) === 1 );
 } );
 
 test( 'Histórico de ações: guarda as ações bem-sucedidas, com ligações; nada na simulação', async () => {

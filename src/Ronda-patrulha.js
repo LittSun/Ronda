@@ -2114,7 +2114,6 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	$warn = L.row( ronda.msg( 'patrulha-up-avisos', days ) );
 	L.$abuse = L.row( ronda.msg( 'patrulha-up-filtro', 30 ) );
 	L.$range = L.row( ronda.msg( 'patrulha-up-faixa' ) );
-	L.$similar = L.row( ronda.msg( 'patrulha-up-parecidas' ) );
 	L.$actions = $actions = L.group( ronda.msg( 'patrulha-up-acoes' ) );
 	L.$view = $view = L.group( ronda.msg( 'patrulha-up-ver' ) );
 	L.$cu = L.group( ronda.msg( 'patrulha-up-checkuser' ) );
@@ -2193,88 +2192,8 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 
 	renderExtra( ctx, user, isIP, extra || {}, L );
 
-	// Contas parecidas: registro público de criação de contas, perto da data de registro
-	if ( !isIP && info.registration ) {
-		L.$similar.append( $( '<span class="ronda-feed-muted"></span>' ).text( ronda.msg( 'patrulha-carregando' ) ) );
-		similarAccounts( user, info.registration ).then( function ( list ) {
-			L.$similar.empty();
-			if ( !list.length ) {
-				L.$similar.text( ronda.msg( 'patrulha-parecidas-nenhuma' ) );
-				return;
-			}
-			list.forEach( function ( x ) {
-				addTo( L.$similar, [ link( 'Special:Contributions/' + x.name, x.name ),
-					$( '<span class="ronda-feed-muted"></span>' ).text( ' (' + new Date( x.timestamp ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ) + ')' ) ] );
-			} );
-			addTo( L.$similar, $( '<span class="ronda-feed-muted"></span>' ).text( ronda.msg( 'patrulha-parecidas-nota' ) ) );
-		} );
-	}
-
 	$panel.append( L.build() );
 }
-
-/** Nome comparável: minúsculas, sem acentos, sem números nem separadores */
-function nameKey( name ) {
-	return String( name ).toLowerCase().normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ).replace( /[^a-z]/g, '' );
-}
-
-/** Semelhança de Dice entre pares de letras (0 a 1) */
-function nameSimilarity( a, b ) {
-	var pa = {}, n = 0, total = 0, i;
-
-	a = nameKey( a );
-	b = nameKey( b );
-	if ( !a || !b ) {
-		return 0;
-	}
-	if ( a === b ) {
-		return 1;
-	}
-	for ( i = 0; i < a.length - 1; i++ ) {
-		pa[ a.substr( i, 2 ) ] = ( pa[ a.substr( i, 2 ) ] || 0 ) + 1;
-		total++;
-	}
-	for ( i = 0; i < b.length - 1; i++ ) {
-		if ( pa[ b.substr( i, 2 ) ] ) {
-			pa[ b.substr( i, 2 ) ]--;
-			n++;
-		}
-		total++;
-	}
-	return total ? 2 * n / total : 0;
-}
-
-/**
- * Contas criadas até um dia antes ou depois do registro, com nome parecido
- * (mesmo nome sem números e separadores, um contido no outro ou semelhança ≥ 0,7).
- * @return {jQuery.Promise} [ { name, timestamp } ], até 8
- */
-function similarAccounts( user, registration ) {
-	var t = Date.parse( registration );
-
-	return ronda.api.get( { action: 'query', list: 'logevents', letype: 'newusers', lelimit: 500, leprop: 'title|timestamp',
-		lestart: new Date( t + 864e5 ).toISOString(), leend: new Date( t - 864e5 ).toISOString() } ).then( function ( d ) {
-		var me = nameKey( user ),
-			seen = {};
-
-		return ( ( d.query || {} ).logevents || [] ).map( function ( e ) {
-			return { name: String( e.title || '' ).replace( /^[^:]*:/, '' ), timestamp: e.timestamp };
-		} ).filter( function ( x ) {
-			var k = nameKey( x.name );
-
-			if ( !x.name || x.name === user || seen[ x.name ] ) {
-				return false;
-			}
-			seen[ x.name ] = true;
-			return k.length >= 3 && ( k === me || ( me.length >= 4 && k.length >= 4 && ( k.indexOf( me ) !== -1 || me.indexOf( k ) !== -1 ) ) ||
-				nameSimilarity( x.name, user ) >= 0.7 );
-		} ).slice( 0, 8 );
-	}, function () {
-		return [];
-	} );
-}
-
-ronda.similarAccounts = { find: similarAccounts, similarity: nameSimilarity };
 
 function nsName( ns ) {
 	return ns === 0 ? 'principal' : ( mw.config.get( 'wgFormattedNamespaces' )[ ns ] || String( ns ) );
