@@ -438,31 +438,15 @@ function listText( values ) {
 }
 
 function warnCreator( ctx, items ) {
-	return ronda.api.get( {
-		action: 'query',
-		titles: ctx.page,
-		prop: 'revisions',
-		rvprop: 'user|timestamp|comment',
-		rvlimit: 50,
-		rvdir: 'newer'
-	} ).then( function ( data ) {
+	// O mesmo critério de quem pode ser avisado dos outros módulos (ronda.creatorInfo)
+	return ronda.creatorInfo( ctx.page ).then( function ( info ) {
 		var seen = {},
-			me = mw.config.get( 'wgUserName' ),
-			revs = data.query.pages[ 0 ].revisions || [],
-			creator = revs[ 0 ] && revs[ 0 ].user,
-			onlyCreator;
+			creator = info.creator,
+			onlyCreator = info.onlyCreator;
 
-		if ( !creator || creator === me ) {
+		if ( !creator ) {
 			return;
 		}
-		// Mesmo critério do FastButtons: IP que criou há mais de 24 h não é avisado
-		if ( mw.util.isIPAddress( creator ) && Date.parse( revs[ 0 ].timestamp ) + 864e5 < Date.now() ) {
-			return;
-		}
-
-		onlyCreator = revs.every( function ( r ) {
-			return r.user === creator || r.user === me || /moveu \[\[.+?\]\] para \[\[.+?\]\]/.test( r.comment || '' );
-		} );
 
 		items = items.filter( function ( item ) {
 			if ( seen[ item.warn ] || ( item.sameEditor && !onlyCreator ) ) {

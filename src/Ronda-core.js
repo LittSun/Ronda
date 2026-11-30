@@ -832,27 +832,48 @@ ronda.useNoinclude = function ( page ) {
  * você, a página não veio de uma moção e não é um IP que criou há mais de 24 h.
  * @return {jQuery.Promise} resolve com o nome ou null
  */
-ronda.eligibleCreator = function ( title ) {
+/**
+ * Criador da página e se ele pode ser avisado — o critério único para todos os módulos:
+ * não é quem está usando o Ronda; IP só nas primeiras 24 h; página que só tem a edição
+ * de moção (redirecionamento deixado por moção) não tem criador a avisar.
+ * onlyCreator: só o criador (e quem usa o Ronda) editou, sem contar moções.
+ * @return {jQuery.Promise} { creator: string|null, onlyCreator: boolean }
+ */
+ronda.creatorInfo = function ( title ) {
+	var MOVE = /moveu \[\[.+?\]\] para \[\[.+?\]\]/;
+
 	return api.get( {
 		action: 'query',
 		titles: title,
 		prop: 'revisions',
 		rvprop: 'user|timestamp|comment',
-		rvlimit: 2,
+		rvlimit: 50,
 		rvdir: 'newer'
 	} ).then( function ( data ) {
 		var revs = data.query.pages[ 0 ].revisions || [],
 			first = revs[ 0 ],
+			me = mw.config.get( 'wgUserName' ),
 			creator = first && first.user;
 
-		if ( !creator
-			|| creator === mw.config.get( 'wgUserName' )
-			|| ( revs.length === 1 && /moveu \[\[.+?\]\] para \[\[.+?\]\]/.test( first.comment || '' ) )
+		if ( !creator || creator === me
+			|| ( revs.length === 1 && MOVE.test( first.comment || '' ) )
 			|| ( mw.util.isIPAddress( creator ) && Date.parse( first.timestamp ) + 864e5 < Date.now() )
 		) {
-			return null;
+			return { creator: null, onlyCreator: false };
 		}
-		return creator;
+		return {
+			creator: creator,
+			onlyCreator: revs.every( function ( r ) {
+				return r.user === creator || r.user === me || MOVE.test( r.comment || '' );
+			} )
+		};
+	} );
+};
+
+/** Criador que pode ser avisado, ou null (ronda.creatorInfo) */
+ronda.eligibleCreator = function ( title ) {
+	return ronda.creatorInfo( title ).then( function ( info ) {
+		return info.creator;
 	} );
 };
 
