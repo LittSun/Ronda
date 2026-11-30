@@ -4000,9 +4000,12 @@ function loadInfo( ctx ) {
 			ctx.ns === 0 && ctx.exists && !ctx.isMainPage ? soft( ronda.api.get( { action: 'query', list: 'search',
 				srsearch: ctx.title, srnamespace: 0, srlimit: 10, srinfo: '', srprop: '' } ) ) : null,
 			// Página eliminada: a criação mais recente, pelo registro
-			!ctx.exists ? soft( ronda.api.get( { action: 'query', list: 'logevents', letype: 'create', letitle: ctx.page, lelimit: 1 } ) ) : null
-		).then( function ( m, first, revs, deleted, patrol, views, lw, search, created ) {
+			!ctx.exists ? soft( ronda.api.get( { action: 'query', list: 'logevents', letype: 'create', letitle: ctx.page, lelimit: 1 } ) ) : null,
+			// Reversões das últimas 24 h (guerra de edições)
+			ctx.exists && ronda.editWar ? ronda.editWar.load( ctx.page ) : null
+		).then( function ( m, first, revs, deleted, patrol, views, lw, search, created, recent ) {
 			return { main: m, first: first, revisions: revs, deleted: deleted, patrol: patrol, views: views, autoQuality: lw, pe: pe, talk: talk,
+				reverts: ronda.editWar ? ronda.editWar.counts( recent || [] ) : [],
 				created: ( ( created && created.query ) || {} ).logevents || [],
 				similar: similarTitles( ctx.title, ( ( search && search.query ) || {} ).search || [] ) };
 		} );
@@ -4016,7 +4019,7 @@ function renderInfo( $panel, ctx, data ) {
 		addTo = ronda.ui.addTo,
 		page, peExists, talkPage, quality, firstRev, contributors, anon, total, unpatrolled, newRc,
 		maintenance, wikidata, langs, refs, $catLinks = $( '#mw-normal-catlinks a' ).not( ':first' ),
-		$status, $recreated, $similar, $protect, $creation, $edits, $content, $maint, $links, $patrol, $audience, $actions, $view, rec;
+		$status, $recreated, $similar, $protect, $creation, $edits, $reverts, $content, $maint, $links, $patrol, $audience, $actions, $view, rec;
 
 	function flag( ok, what, href ) {
 		var $c = ok && href ? $( '<a></a>' ).attr( 'href', href ) : $( '<span></span>' );
@@ -4115,6 +4118,7 @@ function renderInfo( $panel, ctx, data ) {
 	$protect = L.row( ronda.msg( 'paginas-info-protecao' ) );
 	$creation = L.row( ronda.msg( 'paginas-info-criacao' ) );
 	$edits = L.row( ronda.msg( 'paginas-info-edicoes' ) );
+	$reverts = L.row( ronda.msg( 'paginas-info-reversoes' ) );
 	$content = L.row( ronda.msg( 'paginas-info-conteudo' ) );
 	$maint = L.row( ronda.msg( 'paginas-info-manutencao' ) );
 	$links = L.row( ronda.msg( 'paginas-info-ligacoes' ) );
@@ -4209,6 +4213,15 @@ function renderInfo( $panel, ctx, data ) {
 			addTo( $edits, [ document.createTextNode( ronda.msg( 'paginas-edicoes-eliminadas' ) + ': ' ),
 				a( mw.util.getUrl( 'Special:Undelete/' + ctx.page ), String( ( ( ( data.deleted.query.pages || [] )[ 0 ] || {} ).deletedrevisions || [] ).length || 'nenhuma' ) ) ] );
 		}
+
+		// Reversões nas últimas 24 h, por usuário; a partir de 3, destaque de guerra de edições
+		( data.reverts || [] ).forEach( function ( x ) {
+			var war = x.n >= ronda.editWar.LIMIT;
+
+			addTo( $reverts, $( '<span></span>' ).toggleClass( 'ronda-bad', war ).append(
+				a( mw.util.getUrl( 'Special:Contributions/' + x.user ), x.user ),
+				document.createTextNode( ': ' + x.n + ( war ? ' — ' + ronda.msg( 'paginas-info-reversoes-guerra' ) : '' ) ) ) );
+		} );
 
 		// Conteúdo e qualidade
 		addTo( $content, [ document.createTextNode( ronda.msg( 'paginas-tamanho' ) + ': ' ),

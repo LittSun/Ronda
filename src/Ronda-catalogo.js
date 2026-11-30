@@ -354,6 +354,10 @@ ronda.catalog.warnings = [
  * Categorias de quem já foi notificado (na discussão do usuário). Os avisos dos grupos
  * listados ficam esmaecidos, com a nota "já notificado", mas continuam selecionáveis.
  */
+/* Categorias das filas de administração (Filas › Eliminação rápida e Pedidos de desbloqueio) */
+ronda.catalog.speedyCategory = 'Categoria:!Páginas para eliminação rápida';
+ronda.catalog.unblockCategory = 'Categoria:!Pedidos de desbloqueio';
+
 ronda.catalog.notifiedCategories = [
 	{ category: 'Categoria:!Usuários com nomes impróprios notificados', groups: [ 'Nome impróprio' ] },
 	{ category: 'Categoria:!Usuários com nomes impróprios passíveis de bloqueio', groups: [ 'Nome impróprio' ] }

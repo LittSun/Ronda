@@ -1245,3 +1245,19 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 	cursor: default;
 	font-style: italic;
 }
+
+/* Avisar: aviso sugerido pela situação (ex.: guerra de edições) */
+.ronda-dialog .ronda-warn-sugerido > label {
+	font-weight: bold;
+}
+
+/* Histórico de ações */
+.ronda-hist {
+	max-height: 55vh;
+	overflow: auto;
+	margin: 0.5em 0 0 1.2em;
+}
+
+.ronda-hist li {
+	margin: 0 0 0.3em;
+}

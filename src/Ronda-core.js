@@ -64,6 +64,11 @@ var uid = 0,
 			},
 			// Buscar em segundo plano os dados dos painéis Usuário e Informações
 			prefetch: true,
+			// Filas de administração (desligáveis): eliminação rápida e pedidos de desbloqueio
+			adminQueues: {
+				er: true,
+				unblock: true
+			},
 			// Atalho da paleta de comandos ('' = desligado); Ctrl vale também como Cmd no Mac
 			paletteKey: 'Ctrl+K',
 			// Barra personalizada (Preferências › Barra), com as chaves de ronda.moduleKey
@@ -1731,6 +1736,8 @@ ronda.PREFS = [
 	[ 'revert.links.watchlist', ronda.msg( 'core-links-rapidos-nas-paginas-vigiadas' ), 'check' ],
 	{ section: 'Filas' },
 	[ 'removals.bytes', ronda.msg( 'core-fila-remocoes-bytes' ), 'number' ],
+	[ 'adminQueues.er', ronda.msg( 'core-fila-er' ), 'check' ],
+	[ 'adminQueues.unblock', ronda.msg( 'core-fila-desbloqueio' ), 'check' ],
 	[ 'abuseLog.filters', ronda.msg( 'core-fila-abusos-filtros' ), 'list' ],
 	[ 'abuseLog.alert', ronda.msg( 'core-fila-abusos-alerta' ), 'list' ],
 	[ 'abuseLog', ronda.msg( 'core-fila-abusos-escolher' ), 'afpicker' ],
@@ -2416,6 +2423,114 @@ ronda.undo = {
 	};
 }() );
 
+/* ------------------------------------------------------------------ *
+ * Histórico de ações: as últimas 50 ações gravadas pelo Ronda neste navegador
+ * (edições, reversões, eliminações, bloqueios, proteções, moções, patrulhas),
+ * com ligações. Fica no meta-painel e na paleta de comandos. Nada no modo de simulação.
+ * ------------------------------------------------------------------ */
+
+ronda.history = ( function () {
+	var KEY = 'ronda-historico',
+		MAX_ITEMS = 50,
+		ACTIONS = [ 'edit', 'rollback', 'delete', 'undelete', 'protect', 'block', 'unblock', 'move', 'patrol' ];
+
+	function list() {
+		try {
+			return JSON.parse( mw.storage.get( KEY ) || '[]' ) || [];
+		} catch ( e ) {
+			return [];
+		}
+	}
+
+	function add( entry ) {
+		mw.storage.set( KEY, JSON.stringify( [ entry ].concat( list() ).slice( 0, MAX_ITEMS ) ) );
+	}
+
+	/** Entrada do histórico a partir do pedido e da resposta da API, ou null */
+	function fromResponse( params, res ) {
+		var a = params.action,
+			r = res && res[ a ],
+			title = ( r && ( r.title || r.from ) ) || params.title || params.from || '';
+
+		if ( !r || r.result === 'Failure' || ( a === 'edit' && ( r.result !== 'Success' || r.nochange !== undefined ) ) ) {
+			return null;
+		}
+		return {
+			t: new Date().toISOString(),
+			a: a,
+			title: a === 'block' || a === 'unblock' ? '' : title,
+			user: a === 'block' || a === 'unblock' ? ( r.user || params.user || '' ) : ( a === 'rollback' ? params.user || '' : '' ),
+			to: a === 'move' ? ( r.to || params.to || '' ) : '',
+			rev: r.newrevid || r.revid || 0,
+			summary: String( params.summary || params.reason || '' ).slice( 0, 160 )
+		};
+	}
+
+	function label( a ) {
+		return {
+			edit: ronda.msg( 'core-hist-edicao' ), rollback: ronda.msg( 'core-hist-reversao' ), 'delete': ronda.msg( 'core-hist-eliminacao' ),
+			undelete: ronda.msg( 'core-hist-restauro' ), protect: ronda.msg( 'core-hist-protecao' ), block: ronda.msg( 'core-hist-bloqueio' ),
+			unblock: ronda.msg( 'core-hist-desbloqueio' ), move: ronda.msg( 'core-hist-mocao' ), patrol: ronda.msg( 'core-hist-patrulha' )
+		}[ a ] || a;
+	}
+
+	function open() {
+		var items = list(),
+			$ul = $( '<ul class="ronda-hist"></ul>' ),
+			$dlg;
+
+		if ( !items.length ) {
+			$ul.append( $( '<li class="ronda-feed-muted"></li>' ).text( ronda.msg( 'core-hist-vazio' ) ) );
+		}
+		items.forEach( function ( e ) {
+			var target = e.user ? $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contributions/' + e.user ) ).text( e.user )
+				: $( '<a></a>' ).attr( 'href', mw.util.getUrl( e.title ) ).text( e.title );
+
+			$ul.append( $( '<li></li>' ).append(
+				$( '<span class="ronda-feed-muted"></span>' ).text( new Date( e.t ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ) + ' · ' ),
+				$( '<b></b>' ).text( label( e.a ) ), ' ', target,
+				e.to ? [ ' → ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( e.to ) ).text( e.to ) ] : null,
+				e.rev ? [ ' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + e.rev ) ).text( 'diff' ) ] : null,
+				e.summary ? $( '<span class="ronda-feed-comment"></span>' ).text( ' — ' + e.summary.replace( /\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1' ) ) : null
+			) );
+		} );
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'core-hist-titulo' ),
+			width: 640,
+			content: [ $( '<p class="ronda-feed-muted"></p>' ).text( ronda.msg( 'core-hist-ajuda' ) ), $ul ],
+			buttons: [ { text: ronda.msg( 'core-hist-limpar' ), click: function () {
+				mw.storage.remove( KEY );
+				ronda.ui.close( $dlg );
+			} }, { text: ronda.msg( 'core-fechar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+		} );
+	}
+
+	// Registra as ações bem-sucedidas (fora da simulação)
+	( function () {
+		var post = api.postWithToken;
+
+		api.postWithToken = function ( type, params ) {
+			var req = post.apply( this, arguments );
+
+			if ( params && ACTIONS.indexOf( params.action ) !== -1 && !ronda.config.dryRun ) {
+				req.then( function ( res ) {
+					var e = fromResponse( params, res );
+
+					if ( e ) {
+						add( e );
+					}
+				} );
+			}
+			return req;
+		};
+	}() );
+
+	return { list: list, open: open, fromResponse: fromResponse };
+}() );
+
 /** Modo móvel (Minerva / MobileFrontend) */
 ronda.isMobile = function () {
 	return mw.config.get( 'skin' ) === 'minerva' || document.body.classList.contains( 'mw-mf' );
@@ -2541,7 +2656,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  */
 ronda.news = [
 	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
-	'Detectar VDA: verificar cópia sem sair da página, com a porcentagem de semelhança e a fonte, no Informações e no Propor eliminação'
+	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
+	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; contas parecidas; histórico de ações'
 ];
 
 /** Grava uma opção de usuário (também na simulação, como as preferências) */
@@ -2779,6 +2895,7 @@ ronda.openMeta = function () {
 
 		item( ronda.msg( 'core-meta-preferencias' ), ronda.openPreferences, true );
 		item( ronda.msg( 'core-paleta-meta', ronda.palette.keyLabel() ), ronda.palette.open );
+		item( ronda.msg( 'core-hist-titulo' ), ronda.history.open );
 		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
 		page( mw.util.getUrl( ronda.CHANGELOG_PAGE ), ronda.msg( 'core-meta-historico' ) );
 		item( ronda.msg( 'core-meta-informar-erro' ), ronda.openReport, true );
@@ -3108,6 +3225,7 @@ ronda.palette = ( function () {
 		list.push(
 			{ id: 'prefs', label: ronda.msg( 'core-meta-preferencias' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openPreferences },
 			{ id: 'meta', label: ronda.msg( 'core-paleta-meta-painel' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openMeta },
+			{ id: 'historico-acoes', label: ronda.msg( 'core-hist-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.history.open },
 			{ id: 'simulacao', label: ronda.msg( ronda.config.dryRun ? 'core-paleta-simulacao-desligar' : 'core-paleta-simulacao-ligar' ),
 				group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
 					savePrefs( { dryRun: !ronda.config.dryRun } );
