@@ -2112,13 +2112,8 @@ function showForm( ctx, masterPage, oldPE ) {
 		$log
 	);
 
-	function log( type, text ) {
-		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
-	}
-
 	function run() {
 		var tasks = [],
-			done = 0,
 			archived = {},
 			justification = $justification.val().trim(),
 			master = masterPage.title,
@@ -2174,36 +2169,7 @@ function showForm( ctx, masterPage, oldPE ) {
 			} );
 		}
 
-		ronda.ui.setBusy( $dlg, true );
-		$justification.prop( 'disabled', true );
-		$add.prop( 'disabled', true );
-		$progress.show().progressbar( { value: 0 } );
-
-		( function next( i ) {
-			var task = tasks[ i ];
-
-			if ( !task ) {
-				finish( true );
-				return;
-			}
-
-			$.when( task.fn() ).then( function ( info ) {
-				log( '', task.label + ( typeof info === 'string' ? ': ' + info : ronda.msg( 'core-feito' ) ) );
-				return true;
-			}, function ( code ) {
-				log( 'error', task.label + ': ' + errorText( code ) );
-				return !task.critical;
-			} ).then( function ( goOn ) {
-				done++;
-				$progress.progressbar( 'value', Math.round( done / tasks.length * 100 ) );
-				if ( goOn ) {
-					next( i + 1 );
-				} else {
-					log( 'error', ronda.msg( 'paginas-processo-interrompido-a-discussao-mestra-nao' ) );
-					finish( false );
-				}
-			} );
-		}( 0 ) );
+		ronda.ui.runner( $dlg, $progress, $log, errorText, { abortText: ronda.msg( 'paginas-processo-interrompido-a-discussao-mestra-nao' ) } )( tasks, finish );
 	}
 
 	function finish( ok ) {
@@ -2972,35 +2938,7 @@ function showForm( ctx, page, groups ) {
 	}
 
 	function run( tasks, newTitle ) {
-		var done = 0;
-
-		$dlg.find( ':input' ).prop( 'disabled', true );
-		$progress.show().progressbar( { value: 0 } );
-
-		( function next( i ) {
-			var task = tasks[ i ];
-
-			if ( !task ) {
-				finish( true );
-				return;
-			}
-
-			$.when( task.fn() ).then( function () {
-				log( '', ronda.msg( 'paginas-feito', task.label ) );
-				return true;
-			}, function ( code ) {
-				log( 'error', task.label + ': ' + errorText( code ) );
-				return !task.critical;
-			} ).then( function ( goOn ) {
-				done++;
-				$progress.progressbar( 'value', Math.round( done / tasks.length * 100 ) );
-				if ( goOn ) {
-					next( i + 1 );
-				} else {
-					finish( false );
-				}
-			} );
-		}( 0 ) );
+		ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, finish );
 
 		function finish( ok ) {
 			mw.notify( ok ? ronda.msg( 'paginas-pagina-movida' ) : ronda.msg( 'paginas-a-mocao-nao-foi-concluida-veja' ), {

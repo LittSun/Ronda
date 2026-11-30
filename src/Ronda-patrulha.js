@@ -1053,11 +1053,10 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				return;
 			}
 			$.when( task.fn() ).then( function ( info ) {
-				log( '', task.label + ': ' + ( typeof info === 'string' ? info : 'feito' ) );
+				log( '', task.label + ( typeof info === 'string' ? ': ' + info : ronda.msg( 'core-feito' ) ) );
 				next( i + 1 );
 			}, function ( code, data ) {
-				log( 'error', task.label + ': ' + ( ( data && typeof data === 'object' && ronda.api.getErrorMessage )
-					? ronda.api.getErrorMessage( data ).text() : code ) );
+				log( 'error', task.label + ': ' + ronda.errorText( code, data ) );
 				if ( task.critical ) {
 					$revertBox.find( 'input' ).prop( 'disabled', false );
 					$revertNow.button( 'enable' );
@@ -1070,7 +1069,6 @@ function showForm( ctx, mode, talk, plan, standing ) {
 
 	function execute( chosen ) {
 		var tasks = [],
-			done = 0,
 			doRevert = canRevert && !revertedEarly && ( !cbForce || cbForce.isChecked() ),
 			welcome = chosen && chosen.length && cbWelcome.isChecked();
 
@@ -1129,39 +1127,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			} } );
 		}
 
-		ronda.ui.setBusy( $dlg, true );
-		$dlg.find( 'input, select' ).prop( 'disabled', true );
-		$progress.show().progressbar( { value: 0 } );
-
-		( function next( i ) {
-			var task = tasks[ i ];
-
-			if ( !task ) {
-				finish( true );
-				return;
-			}
-
-			$.when( task.fn() ).then( function ( info ) {
-				log( '', task.label + ': ' + ( typeof info === 'string' ? info : 'feito' ) );
-				return true;
-			}, function ( code, data ) {
-				var msg = ( data && typeof data === 'object' && ronda.api.getErrorMessage )
-					? ronda.api.getErrorMessage( data ).text()
-					: code;
-
-				log( 'error', task.label + ': ' + msg );
-				return !task.critical;
-			} ).then( function ( goOn ) {
-				done++;
-				$progress.progressbar( 'value', Math.round( done / tasks.length * 100 ) );
-				if ( goOn ) {
-					next( i + 1 );
-				} else {
-					log( 'error', ronda.msg( 'patrulha-processo-interrompido-a-reversao-falhou-entao' ) );
-					finish( false );
-				}
-			} );
-		}( 0 ) );
+		ronda.ui.runner( $dlg, $progress, $log, null, { abortText: ronda.msg( 'patrulha-processo-interrompido-a-reversao-falhou-entao' ) } )( tasks, finish );
 	}
 
 	function finish( ok ) {

@@ -647,7 +647,7 @@ function showDialog( ctx, titles, truncated, options ) {
 			} else if ( result.code === 'ronda-nochange' ) {
 				log( 'highlight', [ $link, ronda.msg( 'admin-ligacao-nao-encontrada-no-texto-provavelmente' ) ] );
 			} else {
-				log( 'error', [ $link, ronda.msg( 'admin-erro', result.code ) ] );
+				log( 'error', [ $link, ronda.msg( 'admin-erro', ronda.errorText( result.code, result.data ) ) ] );
 			}
 		} ).then( function ( results ) {
 			var ok = results.filter( function ( r ) {

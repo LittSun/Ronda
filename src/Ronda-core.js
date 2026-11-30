@@ -688,8 +688,8 @@ ronda.sequence = function ( items, fn, onStep ) {
 		item = items[ i++ ];
 		$.when( fn( item ) ).then( function () {
 			results.push( { item: item, ok: true } );
-		}, function ( code ) {
-			results.push( { item: item, ok: false, code: code } );
+		}, function ( code, data ) {
+			results.push( { item: item, ok: false, code: code, data: data } );
 		} ).always( function () {
 			if ( onStep ) {
 				onStep( i, items.length, results[ results.length - 1 ] );
@@ -1254,6 +1254,7 @@ ronda.ui.message = function ( type, content ) {
  * @param {jQuery} $progress <div class="ronda-progress">
  * @param {jQuery} $log <ul class="ronda-log">
  * @param {Function|Object} [errorText] textos próprios do módulo: ( code, data ) → texto, ou { código: texto }
+ * @param {Object} [opts] { abortText: registrado quando uma tarefa crítica falha e o processo para }
  * @return {Function} run( tasks, onFinish( ok ) )
  */
 /**
@@ -1280,7 +1281,9 @@ ronda.errorText = function ( code, data, extras ) {
 	return String( code || '?' );
 };
 
-ronda.ui.runner = function ( $dlg, $progress, $log, errorText ) {
+ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
+	opts = opts || {};
+
 	function log( type, text ) {
 		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
 	}
@@ -1312,6 +1315,10 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText ) {
 				if ( goOn ) {
 					next( i + 1 );
 				} else {
+					// Tarefa crítica falhou: o porquê de parar, se o módulo tiver um texto próprio
+					if ( opts.abortText ) {
+						log( 'error', opts.abortText );
+					}
 					onFinish( false, log );
 				}
 			} );
