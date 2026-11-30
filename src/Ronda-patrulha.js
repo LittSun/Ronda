@@ -37,6 +37,11 @@
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var DAY = 864e5,
 	LEVEL_WORDS = { 2: 'Segundo ', 3: 'Terceiro ' },
 	LEVEL_ORDINAL = { 1: 'primeiro', 2: 'segundo', 3: 'terceiro' };
@@ -1377,6 +1382,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var DAY = 864e5,
 	// [ masculino, feminino, desconhecido ] e, opcionalmente, página de pedidos
 	GROUPS = {
@@ -2497,6 +2507,11 @@ ronda.userPanel = {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var MAX = 10,
 	LISTS = [
 		{ id: 'PV', label: ronda.msg( 'patrulha-paginas-vigiadas' ), title: ronda.msg( 'patrulha-paginas-vigiadas-alteradas-recentemente' ), params: function () {
@@ -3329,6 +3344,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var CACHE_KEY = 'ronda-filtros',
 	CACHE_TTL = 3600e3,
 	unread = 0,
@@ -3730,6 +3750,11 @@ mw.hook( 'ronda.ready' ).add( start );
  * ================================================================== */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 /* ---------------- Funções puras ---------------- */
 

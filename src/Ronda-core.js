@@ -27,6 +27,23 @@
 ( function () {
 'use strict';
 
+/*
+ * Carga dupla (script de usuário e gadget, por exemplo): a segunda cópia não monta
+ * outra barra. Os demais arquivos dela veem ronda.duplicate e não fazem nada; depois,
+ * window.ronda volta a ser o Ronda que já estava rodando.
+ */
+if ( window.ronda && window.ronda.version ) {
+	( function ( running ) {
+		window.ronda = { duplicate: true };
+		// eslint-disable-next-line no-console
+		console.warn( '[Ronda] carregado duas vezes; a segunda cópia foi ignorada (versão em uso: ' + running.version + ')' );
+		$( function () {
+			window.ronda = running;
+		} );
+	}( window.ronda ) );
+	return;
+}
+
 var uid = 0,
 	// assert: 'user' — se a sessão expirar (saída em outra aba, cookie vencido), a API
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
@@ -301,6 +318,11 @@ ronda.can = function ( right ) {
  * @param {Function} mod.open function ( ctx, [options] )
  */
 ronda.registerModule = function ( mod ) {
+	// Um id por módulo: getModule devolveria só o primeiro
+	if ( ronda.getModule( mod.id ) ) {
+		// eslint-disable-next-line no-console
+		console.warn( '[Ronda] módulo com id repetido: "' + mod.id + '"' );
+	}
 	ronda.modules.push( mod );
 };
 
@@ -954,7 +976,7 @@ ronda.ui = ronda.ui || {};
 
 /* Menus de sugestão (autocomplete) abertos a partir do Ronda recebem uma classe
  * própria, para o estilo do modo escuro não afetar os de outros scripts */
-$( document ).on( 'autocompleteopen', function ( e ) {
+$( document ).off( 'autocompleteopen.ronda' ).on( 'autocompleteopen.ronda', function ( e ) {
 	var $input = $( e.target );
 
 	if ( $input.closest( '.ronda-form, #ronda-toolbar' ).length ) {
@@ -3393,12 +3415,6 @@ ronda.palette = ( function () {
 		};
 	}
 
-	function adminModule( id ) {
-		return ronda.modules.filter( function ( m ) {
-			return m.id === id && m.admin;
-		} )[ 0 ];
-	}
-
 	/** Comandos para um usuário digitado ("Usuário:Fulano" ou um IP) */
 	function userCommands( name ) {
 		var ns2 = mw.config.get( 'wgFormattedNamespaces' )[ 2 ],
@@ -3437,8 +3453,8 @@ ronda.palette = ( function () {
 			pctx = { type: 'view', ns: ns || 0, page: title, title: bare, exists: true },
 			g = ronda.msg( 'core-paleta-grupo-pagina' ),
 			info = ronda.getModule( 'info' ),
-			del = adminModule( 'eliminacao' ),
-			prot = adminModule( 'protecao' ),
+			del = ronda.getModule( 'eliminar' ),
+			prot = ronda.getModule( 'protecao' ),
 			list = [ { id: 'p-ir', label: ronda.msg( 'core-paleta-ir', title ), group: g, run: go( title ) } ];
 
 		if ( info ) {

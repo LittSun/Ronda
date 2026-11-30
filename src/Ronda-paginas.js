@@ -32,6 +32,11 @@
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var ALIASES_TTL = 7 * 24 * 60 * 60 * 1000,
 	HATNOTE = /^(dablink|distinguir|hatnote|(mini|ver )?desambig(?!-)|não confundir|nota:|outrosusos|redirect|rellink)/i;
 
@@ -988,6 +993,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var SIG = '~~' + '~~',
 	HATNOTE = /^(dablink|distinguir|hatnote|(mini|ver )?desambig(?!-)|não confundir|nota:|outrosusos|redirect|rellink)/i,
 	FORBIDDEN_NS = [ 8, 828 ];
@@ -1651,6 +1661,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var FORBIDDEN_NS = [ -1, 8, 828 ];
 
 function cfg() {
@@ -2264,6 +2279,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 var TYPES = [ 'rapida', 'semirrapida', 'consenso' ],
 	NAMES = {
 		rapida: [ ronda.msg( 'paginas-elim-rapida' ), ronda.msg( 'paginas-elim-rapida-desc' ) ],
@@ -2519,6 +2539,11 @@ ronda.registerModule( {
 /* global mw, $ */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 /* ================================================================== *
  * Funções puras
@@ -3044,6 +3069,11 @@ ronda.registerModule( {
  * ================================================================== */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var SIG = '~~' + '~~';
 

@@ -168,6 +168,8 @@ function criar( opts ) {
 		calls: calls,
 		notificacoes: notificacoes,
 		confirmacoes: confirmacoes,
+		/** Carrega os arquivos do Ronda de novo (carga dupla) */
+		carregarDeNovo: () => ARQUIVOS.forEach( ( f ) => w.eval( fs.readFileSync( path.join( SRC, f ), 'utf8' ) ) ),
 		externos: externos,
 		opcoes: opcoes,
 		consultas: consultas,

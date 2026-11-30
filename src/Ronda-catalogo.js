@@ -22,6 +22,11 @@
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 ronda.catalog = ronda.catalog || {};
 
 ronda.catalog.multipleIssues = 'Múltiplos problemas';

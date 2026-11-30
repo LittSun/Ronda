@@ -32,6 +32,11 @@
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 function countLabel( list ) {
 	return list.length >= 500 ? '500+' : String( list.length );
 }
@@ -378,9 +383,7 @@ function open( ctx ) {
 }
 
 ronda.registerModule( {
-	id: 'eliminacao',
-	// O Propor eliminação também tem o id 'eliminacao'; a chave separa os dois na barra
-	key: 'eliminar',
+	id: 'eliminar',
 	admin: true,
 	rights: [ 'delete' ],
 	label: ronda.msg( 'admin-eliminar-botao' ),
@@ -414,6 +417,11 @@ ronda.registerModule( {
 /* global mw, $ */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 /* ---------------- texto (funções puras) ---------------- */
 
@@ -747,6 +755,11 @@ ronda.registerModule( {
 ( function ( ronda ) {
 'use strict';
 
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
 function msgOr( key, fallback ) {
 	return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
 }
@@ -1038,6 +1051,11 @@ ronda.registerModule( {
 /* global mw, $ */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 var TEMPLATES = [
 	{ id: '', label: ronda.msg( 'admin-nao-notificar' ) },
@@ -1582,6 +1600,11 @@ ronda.registerModule( {
  * ================================================================== */
 ( function ( ronda ) {
 'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
 
 function msgOr( key, fallback ) {
 	return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
