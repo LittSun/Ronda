@@ -158,12 +158,19 @@ test( 'Alerta: a primeira consulta só marca o ponto de partida; as seguintes av
 	assert.ok( !a.$( '.ronda-btn-listar' ).hasClass( 'ronda-btn-alert' ) );
 } );
 
-test( 'Fila Alertas: só com filtros de alerta; mostra também as impedidas, com "!" quando há novidade, e abrir tira o selo', async () => {
+test( 'Fila Alertas: só com filtros de alerta; mostra também as impedidas, com "!" quando há novidade, e abrir tira o selo na conta', async () => {
 	const a = criar( { rights: [ 'edit', 'abusefilter-log' ], rondaConfig: { abuseLog: { alert: [ 3 ] } },
+		options: { 'userjs-ronda-vistos': JSON.stringify( { 'af:avisado': 12, 'af:lido': 10 } ) },
 		responder: ( p ) => p.list === 'abuselog' ? { query: { abuselog: [ oc( 12, 3, 0, 'Gama' ), oc( 11, 3, 501, 'Beta' ) ] } } : undefined } );
+	let feito;
 
-	a.window.mw.storage.set( 'ronda-filtro-novos', '2' );
-	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.$( 'body' ).append( '<div id="ronda-toolbar"><button class="ronda-btn-listar"></button></div>' );
+	a.ronda.abuse.poll().then( () => {
+		feito = true;
+	} );
+	await a.ate( () => feito );
+	assert.strictEqual( a.ronda.abuse.badgeCount(), 2, 'avisadas, mas ainda não lidas' );
+	assert.strictEqual( a.notificacoes.length, 0, 'já avisadas antes (em outro dispositivo): sem notificação de novo' );
 	a.ronda.getModule( 'listar' ).open( a.ronda.ctx );
 	const $link = a.$( '[data-fila="FAL"]' );
 
@@ -176,13 +183,40 @@ test( 'Fila Alertas: só com filtros de alerta; mostra também as impedidas, com
 	assert.strictEqual( linhas.length, 2, 'a impedida também aparece' );
 	assert.match( linhas[ 0 ], /^Gama · Fulano · 3: Filtro 3 · impedida · / );
 	assert.strictEqual( a.$( '[data-fila="FAL"] .ronda-alert-badge' ).length, 0 );
-	assert.strictEqual( a.window.mw.storage.get( 'ronda-filtro-novos' ), null );
+	assert.strictEqual( JSON.parse( a.opcoes[ 'userjs-ronda-vistos' ] )[ 'af:lido' ], 12, 'lido na conta: não volta com "!" em outro dispositivo' );
 
 	const b = criar( { rights: [ 'edit', 'abusefilter-log' ] } );
 
 	b.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
 	b.ronda.getModule( 'listar' ).open( b.ronda.ctx );
 	assert.strictEqual( b.$( '[data-fila="FAL"]' ).length, 0, 'sem filtros de alerta, sem a fila' );
+} );
+
+test( 'Alerta: o que outro dispositivo já leu (na conta, relida a cada consulta) não volta com "!"', async () => {
+	const registro = [ oc( 12, 3, 502, 'Gama' ), oc( 11, 3, 501, 'Beta' ) ];
+	let lido = 10;
+	const a = criar( { rights: [ 'edit', 'abusefilter-log' ], rondaConfig: { abuseLog: { alert: [ 3 ] } },
+		options: { 'userjs-ronda-vistos': JSON.stringify( { 'af:avisado': 12, 'af:lido': 10 } ) },
+		responder: ( p ) => p.list === 'abuselog' ? { query: { abuselog: registro,
+			userinfo: { options: { 'userjs-ronda-vistos': JSON.stringify( { 'af:avisado': 12, 'af:lido': lido } ) } } } } : undefined } );
+	let feito;
+
+	a.$( 'body' ).append( '<div id="ronda-toolbar"><button class="ronda-btn-listar"></button></div>' );
+	a.ronda.abuse.poll().then( () => {
+		feito = true;
+	} );
+	await a.ate( () => feito );
+	assert.ok( a.$( '.ronda-btn-listar' ).hasClass( 'ronda-btn-alert' ) );
+
+	// Em outro dispositivo, a fila Alertas foi aberta
+	lido = 12;
+	feito = false;
+	a.ronda.abuse.poll().then( () => {
+		feito = true;
+	} );
+	await a.ate( () => feito );
+	assert.strictEqual( a.ronda.abuse.badgeCount(), 0 );
+	assert.ok( !a.$( '.ronda-btn-listar' ).hasClass( 'ronda-btn-alert' ) );
 } );
 
 test( 'Monitorar este filtro: só em Especial:Filtro de abusos/N; liga e desliga o alerta sem recarregar', async () => {

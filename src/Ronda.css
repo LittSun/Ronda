@@ -1261,3 +1261,44 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 .ronda-hist li {
 	margin: 0 0 0.3em;
 }
+
+/* Filas com origens: filtro por origem */
+.ronda-feed-facets {
+	margin: 0 0 0.3em;
+	font-size: 0.9em;
+}
+
+/* Preferências: abas e busca */
+.ronda-prefs-busca {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0 0 0.6em;
+}
+
+.ronda-prefs-abas.ui-tabs {
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+.ronda-prefs-abas .ui-tabs-panel {
+	padding: 0.6em 0.2em 0;
+}
+
+.ronda-prefs-ajuda {
+	margin: 0 0 0.6em;
+}
+
+.ronda-prefs-oculto {
+	display: none !important;
+}
+
+/* Buscando: todas as abas de uma vez, sem a navegação nem as frases de ajuda */
+.ronda-prefs-buscando > .ui-tabs-nav,
+.ronda-prefs-buscando .ronda-prefs-ajuda {
+	display: none;
+}
+
+.ronda-prefs-buscando > .ui-tabs-panel {
+	display: block !important;
+}

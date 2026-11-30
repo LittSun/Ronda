@@ -113,9 +113,9 @@ Esses links desfazem as edições consecutivas do mesmo autor até a última ver
 
 '''Eliminação rápida''' (em {{Usuário:Little Sunshine/Ronda/Botão|Filas}}): páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra da marcação e há quanto tempo estão na categoria.
 
-'''Pedidos de desbloqueio''' (em {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, para quem pode bloquear): pedidos abertos, os mais antigos primeiro, com há quanto tempo foram feitos.
+'''Pedidos de desbloqueio''' (em {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, para quem pode bloquear): pedidos abertos e as páginas das subcategorias (como a dos usuários renomeados aguardando nova análise), os mais antigos primeiro, cada um com a origem e há quanto tempo está lá. No topo, um filtro por origem, com a contagem de cada uma.
 
-Essas duas filas ganham um '''!''' quando há página ou pedido novo desde a última vez que foram abertas, e podem ser desligadas em '''Preferências… › Filas'''.
+Essas duas filas ganham um '''!''' quando há página ou pedido novo desde a última vez que foram abertas, e podem ser desligadas em '''Preferências… › Filas'''. O que já foi visto (nessas filas e na fila '''Alertas''') fica guardado na conta: aberto num dispositivo, não volta com '''!''' em outro.
 
 === Avisos e informações de usuários ===
 {{Usuário:Little Sunshine/Ronda/Botão|Avisar}} permite enviar vários avisos numa única edição da discussão. Alguns avisos abrem campos adicionais, e o botão {{Usuário:Little Sunshine/Ronda/Botão|Prévia}} mostra o resultado antes de publicar. Também há boas-vindas opcionais, pré-selecionadas quando a discussão ainda não existe. Se o usuário fez três reversões ou mais na página nas últimas 24 horas, o diálogo avisa da possível guerra de edições e destaca o aviso '''Guerra de edições''' como sugerido. Se o usuário já foi notificado por nome impróprio (a discussão dele está na [[:Categoria:!Usuários com nomes impróprios notificados]]), esses avisos aparecem esmaecidos, com a nota "já notificado", mas continuam disponíveis.
@@ -201,9 +201,11 @@ Clicar no nome '''Ronda''', no início da barra, abre o '''meta-painel''', com:
 * a documentação, o histórico de versões e o código no GitHub;
 * '''Informar erro''', que abre um formulário e publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]], com informações técnicas opcionais (versão, página, tema, navegador e erros recentes).
 
-Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções. Depois de cada atualização, uma faixa com as novidades da versão se abre sozinha uma vez, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas, e o meta-painel continua no nome '''Ronda'''.
+Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções. Depois de cada atualização, uma faixa com as novidades da versão se abre sozinha uma vez, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas, e o meta-painel continua no nome '''Ronda'''. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências… › Geral'''.
 
 Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações. O painel {{Usuário:Little Sunshine/Ronda/Botão|Informações}} é carregado em segundo plano logo depois que a página abre, para aparecerem prontos; isso pode ser desligado nas preferências. É possível configurar tema, vigilância, ícone, simulação, reversão, links rápidos, avisos, Desligar e Manutenção. As preferências são salvas na conta e funcionam em diferentes navegadores.
+
+As preferências ficam em abas — '''Geral''', '''Patrulha''', '''Vigilância''', '''Filas''', '''Eliminação e outros''' e '''Barra''' —, cada uma com uma frase sobre o que ela ajusta. O campo de busca no topo procura em todas as abas de uma vez e mostra só as opções com o texto digitado (por exemplo, "vigiar", "filtro" ou "atalho").
 
 === Paleta de comandos ===
 Pressione '''Ctrl+K''' (no Mac, '''Cmd+K''') em qualquer página para abrir a paleta de comandos: digite o que quer fazer ("rev", "avisar", "alertas", "tema"…) e pressione Enter. A lista traz só o que vale na página atual: os botões do Ronda (inclusive os guardados no menu '''Mais''' ou escondidos da barra), cada fila das {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, '''Desfazer''' (quando houver), as preferências, o meta-painel, ligar ou desligar a simulação, a documentação, '''Informar erro''' e a troca de tema. Os comandos mais usados sobem na lista. ↑ e ↓ escolhem, Esc fecha.
