@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.13.2',
+		version: '0.14.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3040,17 +3040,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 	ronda.news = [
-	'Páginas blindadas: na página principal não aparecem eliminar, mover e afins, nem por outros caminhos',
-	'Reversão rápida: [reverter | +comentário | vandalismo]. O +comentário põe um comentário seu no resumo e substitui o antigo "reverter (BF)" (boa-fé vira uma opção, marcada por padrão)',
-	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
-	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
-	'Guerra de edições no Informações e no Avisar; filas de Eliminação rápida e Pedidos de desbloqueio; histórico de ações',
-	'Preferências em abas, com uma busca que procura em todas elas',
-	'Filas › Pedidos de desbloqueio: também as subcategorias, com a origem e filtro por origem',
-	'O "!" das filas e dos alertas some em todos os dispositivos depois de visto; quem desligou as novidades pode religá-las no meta-painel',
-	'Avisos ao criador no formulário de edição só depois de a edição ser publicada; erros da API sempre com a mensagem do MediaWiki',
-	'Novo tema Codex (wiki moderna): a barra e as janelas com a cara dos botões, campos, abas e menus da interface atual da Wikipédia, nos modos claro e escuro',
-	'PetScan: consultas por Wikidata, imagem e data de criação ou edição, com profundidade das subcategorias, domínios e redirecionamentos'
+	'Impugnar ER/ESR: em páginas marcadas, um botão tira a marcação com a justificativa no resumo e, se quiser, avisa quem propôs e publica na discussão do artigo; quem propôs vê "Retirar"'
 ];
 
 /**

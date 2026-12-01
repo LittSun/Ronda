@@ -4615,6 +4615,254 @@ function openUnsigned() {
 	} );
 }
 
+/* ---------------- Impugnar ER/ESR ---------------- */
+
+/*
+ * Impugnar (WP:ESR-IMP): tira a marcação de ER ou ESR com uma justificativa no resumo.
+ * Opcional: avisar quem propôs (marcado) e abrir um tópico na discussão do artigo
+ * (desmarcado). Quem propôs vê "Retirar". Detecção pelas categorias da página.
+ */
+var IMP = {
+	er: { label: 'ER', name: 'eliminação rápida', re: /^ER$/i, cat: /^!Páginas para eliminação rápida(\/|$)/ },
+	esr: { label: 'ESR', name: 'eliminação semirrápida', re: /^ESR(2|-.+)?$/i, cat: /^!Páginas para eliminação semirrápida(\/|$)/ }
+};
+
+/** 'er', 'esr' ou null, pelas categorias da página atual */
+function deletionKind( ctx ) {
+	var cats = mw.config.get( 'wgCategories' ) || [],
+		cur = String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' );
+
+	if ( !ctx || ctx.page !== cur ) {
+		return null;
+	}
+	return cats.some( function ( c ) {
+		return IMP.er.cat.test( c );
+	} ) ? 'er' : cats.some( function ( c ) {
+		return IMP.esr.cat.test( c );
+	} ) ? 'esr' : null;
+}
+
+/** Predefinições de ER/ESR no texto: [ { start, end, name, params } ], com chaves equilibradas */
+function deletionTemplates( text, kind ) {
+	var found = [],
+		re = /\{\{\s*(?:subst:\s*)?([^|{}]+?)\s*(?=[|}])/g,
+		m, depth, i, inner;
+
+	text = text || '';
+	while ( ( m = re.exec( text ) ) ) {
+		if ( !IMP[ kind ].re.test( m[ 1 ] ) ) {
+			continue;
+		}
+		depth = 0;
+		for ( i = m.index; i < text.length - 1; i++ ) {
+			if ( text.substr( i, 2 ) === '{{' ) {
+				depth++;
+				i++;
+			} else if ( text.substr( i, 2 ) === '}}' ) {
+				depth--;
+				i++;
+				if ( !depth ) {
+					break;
+				}
+			}
+		}
+		if ( depth ) {
+			continue;
+		}
+		inner = text.slice( m.index + 2, i - 1 );
+		found.push( { start: m.index, end: i + 1, name: m[ 1 ], params: splitParams( inner ).slice( 1 ) } );
+		re.lastIndex = i + 1;
+	}
+	return found;
+}
+
+/** Parâmetros de primeiro nível ("a|{{b|c}}|d" → [ 'a', '{{b|c}}', 'd' ]) */
+function splitParams( s ) {
+	var out = [ '' ],
+		depth = 0,
+		i, two;
+
+	for ( i = 0; i < s.length; i++ ) {
+		two = s.substr( i, 2 );
+		if ( two === '{{' || two === '[[' ) {
+			depth++;
+			out[ out.length - 1 ] += two;
+			i++;
+		} else if ( ( two === '}}' || two === ']]' ) && depth ) {
+			depth--;
+			out[ out.length - 1 ] += two;
+			i++;
+		} else if ( s[ i ] === '|' && !depth ) {
+			out.push( '' );
+		} else {
+			out[ out.length - 1 ] += s[ i ];
+		}
+	}
+	return out.map( function ( p ) {
+		return p.trim();
+	} );
+}
+
+/** Texto sem as marcações de ER/ESR (e sem <noinclude> que ficarem vazios) */
+function removeDeletionTags( text, kind ) {
+	deletionTemplates( text, kind ).reverse().forEach( function ( t ) {
+		var end = t.end;
+
+		if ( text[ end ] === '\n' ) {
+			end++;
+		}
+		text = text.slice( 0, t.start ) + text.slice( end );
+	} );
+	return text.replace( /<noinclude>\s*<\/noinclude>\n?/g, '' ).replace( /^\n+/, '' );
+}
+
+/** Quem marcou: a revisão mais antiga, entre as recentes, que já tem a marcação */
+function findProposer( title, kind ) {
+	return ronda.api.get( {
+		action: 'query',
+		titles: title,
+		prop: 'revisions',
+		rvprop: 'ids|user|timestamp|content',
+		rvslots: 'main',
+		rvlimit: 50
+	} ).then( function ( data ) {
+		var revs = ( data.query.pages[ 0 ] || {} ).revisions || [],
+			me = mw.config.get( 'wgUserName' ),
+			tagged = null,
+			mine = false,
+			i;
+
+		for ( i = 0; i < revs.length; i++ ) {
+			if ( !revs[ i ].slots || revs[ i ].slots.main.content === undefined || !deletionTemplates( revs[ i ].slots.main.content, kind ).length ) {
+				break;
+			}
+			tagged = revs[ i ];
+		}
+		// Só se achou a revisão sem marcação (i < revs.length); senão, a marcação é mais antiga
+		if ( tagged && i < revs.length ) {
+			mine = revs.slice( 0, revs.indexOf( tagged ) ).some( function ( r ) {
+				return r.user === me;
+			} );
+			return { user: tagged.user, revid: tagged.revid, timestamp: tagged.timestamp, improved: mine,
+				content: revs[ 0 ].slots.main.content };
+		}
+		return { content: revs[ 0 ] && revs[ 0 ].slots.main.content };
+	} );
+}
+
+function openImpugn( ctx ) {
+	var kind = deletionKind( ctx );
+
+	if ( !kind ) {
+		return;
+	}
+	findProposer( ctx.page, kind ).then( function ( info ) {
+		var k = IMP[ kind ],
+			me = mw.config.get( 'wgUserName' ),
+			own = info.user === me,
+			tags = deletionTemplates( info.content, kind ),
+			names = mw.config.get( 'wgFormattedNamespaces' ),
+			talk = ctx.ns % 2 === 0 && names[ ctx.ns + 1 ] ? names[ ctx.ns + 1 ] + ':' + String( ctx.title ).replace( /_/g, ' ' ) : null,
+			$why = ronda.ui.textarea( '', ronda.msg( own ? 'paginas-imp-motivo-retirar' : 'paginas-imp-motivo-dica' ) ).attr( 'rows', 3 ),
+			cbNotify = ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar', info.user || '' ), true ),
+			cbTalk = ronda.ui.checkbox( ronda.msg( 'paginas-imp-discussao' ), false ),
+			$head = $( '<div class="ronda-imp-marcacao"></div>' ),
+			$help = $( '<div class="ronda-imp-ajuda"></div>' ),
+			$dlg;
+
+		if ( !tags.length ) {
+			mw.notify( ronda.msg( 'paginas-imp-nao-esta-no-texto', k.label ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+			return;
+		}
+
+		// Marcação atual: regra ou justificativa, quem marcou e quando
+		$head.append( $( '<strong></strong>' ).text( k.label ), tags[ 0 ].params[ 0 ] ? ' — ' + tags[ 0 ].params[ 0 ].slice( 0, 300 ) : '' );
+		if ( info.user ) {
+			$head.append( $( '<div></div>' ).append(
+				ronda.msg( 'paginas-imp-marcada-por' ) + ' ',
+				$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contribs/' + info.user ) ).text( info.user ),
+				' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + info.revid ) ).text( ronda.util.formatDate( info.timestamp ) ) ) );
+		}
+
+		$help.append( ronda.msg( 'paginas-imp-politicas' ) + ' ',
+			[ [ 'Wikipédia:Política de eliminação', 'política de eliminação' ], [ 'WP:CDN', 'critérios de notoriedade' ],
+				[ 'Wikipédia:Argumentos pertinentes em discussões de eliminação', 'argumentos pertinentes' ],
+				[ 'Wikipédia:Argumentos a evitar em discussões de eliminação', 'argumentos a evitar' ] ].map( function ( l, i ) {
+				return $( '<span></span>' ).append( i ? ' · ' : '', $( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( l[ 0 ] ) ).text( l[ 1 ] ) );
+			} ) );
+		// Sem melhorias desde a marcação: a política recomenda levar a consenso
+		if ( !own && !info.improved ) {
+			$help.append( $( '<p class="ronda-imp-nota"></p>' ).append( ronda.msg( 'paginas-imp-sem-melhorias' ) + ' ',
+				$( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( 'WP:ESR-IMP' ) ).text( 'WP:ESR-IMP' ) ) );
+		}
+
+		function summary( why ) {
+			return ( own ? ronda.msg( 'paginas-imp-resumo-retirar', k.label ) : ronda.msg( 'paginas-imp-resumo', k.label ) ) + ( why ? ': ' + why : '' );
+		}
+
+		function submit() {
+			var why = $why.val().trim().replace( /\s*\n\s*/g, ' ' );
+
+			if ( !ronda.ui.require( $why, own || !!why ) ) {
+				return;
+			}
+			ronda.ui.setBusy( $dlg, true );
+			ronda.editPage( ctx.page, function ( rev ) {
+				if ( !deletionTemplates( rev.content, kind ).length ) {
+					return $.Deferred().reject( 'ronda-imp-sem-marcacao' ).promise();
+				}
+				return ronda.params( {
+					text: removeDeletionTags( rev.content, kind ),
+					summary: summary( why ),
+					nocreate: true,
+					watchlist: ronda.config.watchlist,
+					watchlistexpiry: ronda.watchExpiry( 'deletion' )
+				} );
+			} ).then( function () {
+				var after = [];
+
+				if ( !own && why && talk && cbTalk.isChecked() ) {
+					after.push( ronda.util.soft( ronda.api.newSection( talk, ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
+						why + ' ~~' + '~~', ronda.params( { sectiontitle: ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
+							summary: summary( '' ), watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) ) );
+				}
+				if ( !own && info.user && cbNotify.isChecked() ) {
+					after.push( ronda.util.soft( ronda.notifyUser( info.user, ronda.msg( 'paginas-imp-titulo-aviso', k.name, ctx.page ),
+						ronda.msg( 'paginas-imp-texto-aviso', info.user, k.name, ctx.page ) + ( why ? ': ' + why : '' ) + '. ~~' + '~~',
+						ronda.msg( 'paginas-imp-resumo-aviso', k.label, ctx.page ) ) ) );
+				}
+				return $.when.apply( $, after );
+			} ).then( function () {
+				done( $dlg, ronda.msg( own ? 'paginas-imp-retirada' : 'paginas-imp-feita', k.label ) );
+			}, function ( code, data ) {
+				ronda.ui.setBusy( $dlg, false );
+				if ( code === 'ronda-imp-sem-marcacao' ) {
+					mw.notify( ronda.msg( 'paginas-imp-nao-esta-no-texto', k.label ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				} else {
+					ronda.fail( code, data );
+				}
+			} );
+		}
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( own ? 'paginas-imp-titulo-retirar' : 'paginas-imp-titulo', k.label, ctx.page ),
+			width: 560,
+			content: $( '<div></div>' ).append( $head, ronda.ui.row( ronda.msg( own ? 'paginas-imp-motivo-opcional' : 'paginas-imp-motivo' ), $why ), $help,
+				own || !info.user ? $() : cbNotify.$element, own || !talk ? $() : cbTalk.$element ),
+			buttons: [ { text: ronda.msg( own ? 'paginas-imp-botao-retirar' : 'paginas-imp-botao' ), 'class': 'ui-priority-primary ui-button-blue', click: submit },
+				{ text: ronda.msg( 'core-previa-botao' ), click: function () {
+					ronda.ui.previewEdit( ctx.page, removeDeletionTags( info.content, kind ) );
+				} },
+				{ text: ronda.msg( 'core-cancelar' ), click: function () {
+					ronda.ui.close( $dlg );
+				} } ]
+		} );
+		$why.trigger( 'focus' );
+	}, ronda.fail );
+}
+
+ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags };
+
 /* ---------------- Registro ---------------- */
 
 function isPage( ctx ) {
@@ -4631,6 +4879,22 @@ ronda.registerModule( {
 			&& ronda.can( 'edit' );
 	},
 	open: openRedirect
+} );
+
+ronda.registerModule( {
+	id: 'impugnar',
+	// Rótulo conforme a marcação da página atual: "Impugnar ER" ou "Impugnar ESR"
+	get label() {
+		var kind = deletionKind( ronda.ctx );
+
+		return ronda.msg( 'paginas-imp-rotulo', kind ? IMP[ kind ].label : 'ER/ESR' );
+	},
+	title: ronda.msg( 'paginas-imp-dica' ),
+	order: 27,
+	isAvailable: function ( ctx ) {
+		return ( ctx.type === 'view' || ctx.type === 'diff' ) && ctx.exists && !!deletionKind( ctx ) && ronda.can( 'edit' );
+	},
+	open: openImpugn
 } );
 
 ronda.registerModule( {

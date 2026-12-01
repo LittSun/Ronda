@@ -63,6 +63,8 @@ Se você sair da conta em outra aba ou a sessão expirar, o Ronda não grava nad
 |-
 | {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} || Propõe a eliminação da página: [[WP:ER|rápida]], [[WP:ESR|semirrápida]] ou por consenso.
 |-
+| {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ER}} || Impugna uma proposta de eliminação rápida ou semirrápida, tirando a marcação com justificativa.
+|-
 | {{Usuário:Little Sunshine/Ronda/Botão|Busca}} || Procura fontes sobre o assunto da página.
 |-
 | {{Usuário:Little Sunshine/Ronda/Botão|PetScan}} || Localiza páginas de uma categoria que precisam de melhorias.
@@ -160,6 +162,8 @@ O resultado mostra a maior semelhança encontrada (por exemplo, "82% — cópia 
 * '''Por consenso''': se já houver uma discussão de eliminação ainda não encerrada, não abre outra; se a anterior estiver encerrada (com {{tl|Nomeação concluída}}), pede confirmação para arquivá-la. Depois, abre a proposta em [[Wikipédia:Páginas para eliminar]], marca a página e avisa o criador. Permite propostas conjuntas, marcando as demais páginas e redirecionando suas discussões para a principal. A nova discussão entra nas páginas vigiadas.
 
 Uma página já marcada para outro processo de eliminação não pode receber outra proposta pelo Ronda.
+
+'''Impugnar ER/ESR.''' Numa página marcada para eliminação rápida ou semirrápida, aparece {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ER}} ou {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ESR}}, conforme [[WP:ESR-IMP]]. O diálogo mostra a marcação (regra ou justificativa), quem marcou e quando, e pede a justificativa, que vai no resumo da edição que tira a predefinição. Também é possível '''avisar quem propôs''' (marcado por padrão) e '''publicar a justificativa na discussão do artigo''' (desmarcado). Se você não editou a página desde a marcação, o diálogo lembra que a política recomenda considerar fortemente a eliminação por consenso. Quem fez a proposta vê '''Retirar''', com motivo opcional. Se a marcação vier de uma predefinição incluída na página, e não do texto dela, o Ronda avisa e não altera nada.
 
 '''Prévia:''' Manutenção, Esboço, Redirecionar e as propostas rápida e semirrápida têm o botão '''Prévia''', que mostra o diff do que vai mudar na página antes de gravar, como a prévia dos avisos. Usá-la é opcional.
 

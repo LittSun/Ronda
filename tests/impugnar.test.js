@@ -1,0 +1,133 @@
+/** Impugnar ER/ESR (WP:ESR-IMP) */
+'use strict';
+
+const test = require( 'node:test' );
+const assert = require( 'node:assert' );
+const { criar } = require( './ambiente' );
+
+const ESR = '{{ESR2|Biografia sem fontes que comprovem a notoriedade|{{subst:CURRENTDAY}}}}\n';
+const ER = '<noinclude>{{ER|A4|sem importância}}</noinclude>\n';
+const artigo = { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true };
+
+function rev( id, user, content ) {
+	return { revid: id, user: user, timestamp: '2026-12-01T10:0' + ( id % 10 ) + ':00Z', slots: { main: { content: content } } };
+}
+
+/** Histórico: mais nova primeiro. Por padrão, Fulano marcou a ESR na revisão 11 */
+function montar( o ) {
+	o = o || {};
+	const texto = ( o.marca || ESR ) + 'Texto do artigo.';
+	const revs = o.revs || [ rev( 11, 'Fulano', texto ), rev( 10, 'Criador', 'Texto do artigo.' ) ];
+
+	return criar( { user: o.user, ctx: artigo,
+		config: { wgCategories: o.cats || [ 'Biografias', '!Páginas para eliminação semirrápida/1 de dezembro' ] },
+		responder: ( p ) => {
+			if ( p.prop === 'revisions' && p.titles === 'Teste' ) {
+				return { query: { pages: [ { title: 'Teste', revisions: p.rvlimit ? revs : [ { slots: { main: { content: revs[ 0 ].slots.main.content } } } ] } ] } };
+			}
+		} } );
+}
+
+function dialogo( a ) {
+	return a.$( '.ui-dialog' ).last();
+}
+
+test( 'Botão: "Impugnar ESR" ou "Impugnar ER" conforme a categoria; sem marcação, não aparece', () => {
+	let a = montar();
+	const m = a.ronda.getModule( 'impugnar' );
+
+	assert.ok( m.isAvailable( artigo ) );
+	assert.strictEqual( m.label, 'Impugnar ESR' );
+
+	a = montar( { marca: ER, cats: [ '!Páginas para eliminação rápida' ] } );
+	assert.strictEqual( a.ronda.getModule( 'impugnar' ).label, 'Impugnar ER' );
+
+	a = montar( { cats: [ 'Biografias' ] } );
+	assert.ok( !a.ronda.getModule( 'impugnar' ).isAvailable( artigo ) );
+	assert.ok( !a.ronda.getModule( 'impugnar' ).isAvailable( Object.assign( {}, artigo, { page: 'Outra' } ) ), 'só a página atual' );
+} );
+
+test( 'Remoção: só a marcação, com parâmetros aninhados e <noinclude> vazio', () => {
+	const a = montar();
+	const r = a.ronda.impugn.remove;
+
+	assert.strictEqual( r( ESR + 'Texto.', 'esr' ), 'Texto.' );
+	assert.strictEqual( r( '{{Info|x={{ESR-bio}}}}\n' + ESR + 'Texto.', 'esr' ), '{{Info|x=}}\nTexto.' );
+	assert.strictEqual( r( ER + '{{ERRO}} Texto.', 'er' ), '{{ERRO}} Texto.' );
+	assert.strictEqual( r( '{{ESR|a}}Texto.', 'er' ), '{{ESR|a}}Texto.', 'ESR não sai na impugnação de ER' );
+	assert.deepStrictEqual( Array.from( a.ronda.impugn.templates( ER, 'er' )[ 0 ].params ), [ 'A4', 'sem importância' ] );
+} );
+
+test( 'Impugnar: justificativa obrigatória no resumo; avisa quem propôs (marcado); discussão só se marcada', async () => {
+	const a = montar();
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.ate( () => dialogo( a ).length );
+	const $d = dialogo( a );
+
+	assert.match( $d.text(), /Marcada por Fulano/ );
+	assert.match( $d.text(), /Biografia sem fontes/ );
+	assert.match( $d.text(), /considerar fortemente a eliminação por consenso/, 'sem melhorias: lembra o consenso' );
+	const $cbs = $d.find( 'input[type=checkbox]' );
+	assert.strictEqual( $cbs.eq( 0 ).prop( 'checked' ), true, 'avisar: marcado' );
+	assert.strictEqual( $cbs.eq( 1 ).prop( 'checked' ), false, 'discussão: desmarcado' );
+
+	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar();
+	assert.strictEqual( a.escritas( 'edit' ).length, 0, 'sem justificativa, não impugna' );
+
+	$d.find( 'textarea' ).val( 'Notoriedade por WP:CDN-BIO, com fontes acrescentadas' );
+	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length >= 2 );
+	const [ ed, aviso ] = a.escritas( 'edit' );
+	assert.strictEqual( ed.title, 'Teste' );
+	assert.strictEqual( ed.text, 'Texto do artigo.' );
+	assert.match( ed.summary, /^Impugnação de ESR: Notoriedade por WP:CDN-BIO/ );
+	assert.strictEqual( aviso.title, 'Usuário(a) Discussão:Fulano' );
+	assert.match( aviso.text, /A proposta de eliminação semirrápida de \[\[Teste\]\] foi impugnada: Notoriedade/ );
+	assert.ok( !a.escritas( 'edit' ).some( ( e ) => e.title === 'Discussão:Teste' ) );
+} );
+
+test( 'Impugnar com discussão e sem aviso; quem editou desde a marcação não vê o lembrete', async () => {
+	const texto = ESR + 'Texto melhorado.';
+	const a = montar( { revs: [ rev( 12, 'Eu', texto ), rev( 11, 'Fulano', ESR + 'Texto do artigo.' ), rev( 10, 'Criador', 'Texto do artigo.' ) ] } );
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.ate( () => dialogo( a ).length );
+	const $d = dialogo( a );
+
+	assert.doesNotMatch( $d.text(), /considerar fortemente/ );
+	$d.find( 'input[type=checkbox]' ).eq( 0 ).prop( 'checked', false );
+	$d.find( 'input[type=checkbox]' ).eq( 1 ).prop( 'checked', true );
+	$d.find( 'textarea' ).val( 'Fontes acrescentadas' );
+	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length >= 2 );
+	const talk = a.escritas( 'edit' ).find( ( e ) => e.title === 'Discussão:Teste' );
+	assert.ok( talk, 'tópico na discussão' );
+	assert.match( talk.text, /^Fontes acrescentadas ~~~~/ );
+	assert.ok( !a.escritas( 'edit' ).some( ( e ) => /Usuário/.test( e.title ) ), 'sem aviso' );
+} );
+
+test( 'Quem propôs: "Retirar", motivo opcional, sem aviso nem discussão', async () => {
+	const a = montar( { user: 'Fulano' } );
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.ate( () => dialogo( a ).length );
+	const $d = dialogo( a );
+
+	assert.match( $d.find( '.ui-dialog-title' ).text(), /Retirar a sua proposta de ESR/ );
+	assert.strictEqual( $d.find( 'input[type=checkbox]' ).length, 0 );
+	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	assert.strictEqual( a.escritas( 'edit' ).length, 1 );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].summary.indexOf( 'Proposta de ESR retirada por quem a fez' ), 0 );
+} );
+
+test( 'Marcação vinda de predefinição incluída: avisa e não abre', async () => {
+	const a = montar( { marca: '{{Alguma}}\n' } );
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.esperar( 60 );
+	assert.strictEqual( dialogo( a ).length, 0 );
+	assert.ok( a.notificacoes.some( ( n ) => /não está no texto/.test( n ) ) );
+} );

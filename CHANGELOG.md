@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.14.0 — 01/12/2026
+- **Impugnar ER/ESR** ([WP:ESR-IMP](https://pt.wikipedia.org/wiki/WP:ESR-IMP)): em páginas marcadas para eliminação rápida ou semirrápida, o botão **Impugnar ER** ou **Impugnar ESR** mostra a marcação (regra ou justificativa, quem marcou e quando) e tira a predefinição, com a justificativa (obrigatória) no resumo. Opções: **avisar quem propôs** (marcada) e **publicar a justificativa na discussão do artigo** (desmarcada). Se você não editou a página desde a marcação, o diálogo lembra que a política recomenda considerar a eliminação por consenso. Quem fez a proposta vê **Retirar**, com motivo opcional. Tem **Prévia**, e a remoção mexe só na marcação, inclusive dentro de `<noinclude>` e com predefinições nos parâmetros.
+- As novidades do meta-painel recomeçam nesta versão.
 ## 0.13.2 — 01/12/2026
 - **Páginas blindadas**: na página principal da Wikipédia não aparecem Eliminar, Propor eliminação, ER, ESR, Consenso, Mover, #R e Desligar. A lista é da própria ferramenta (`ronda.LOCKED`) e não pode ser alterada nas preferências nem pelo common.js. Mesmo por outro caminho, o Ronda não elimina nem move uma página blindada: o Lote as tira da eliminação e avisa quais foram.
 
