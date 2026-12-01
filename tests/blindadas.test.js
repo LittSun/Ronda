@@ -37,17 +37,21 @@ test( 'Página principal: sem eliminar, propor eliminação, ER, mover, redireci
 	assert.ok( !a.ronda.isLocked( 'Página principal (desambiguação)' ) );
 } );
 
-test( 'Lista nas preferências, com prefixo*; abrir o módulo por outro caminho não abre', () => {
-	const a = criar( { rights: ADMIN, rondaConfig: { locked: { pages: [ 'Portal:Arte', 'Wikipédia:Página principal/*' ] } } } );
+test( 'A lista é da ferramenta: preferências e common.js não a mudam; abrir o módulo por outro caminho não abre', () => {
+	const a = criar( { rights: ADMIN,
+		options: { 'userjs-ronda': JSON.stringify( { locked: { pages: [ 'Portal:Arte' ], modules: [] } } ) },
+		rondaConfig: { locked: { pages: [ 'Portal:Arte' ], modules: [] } } } );
 
-	assert.ok( a.ronda.isLocked( 'Portal:Arte' ) );
-	assert.ok( a.ronda.isLocked( 'Wikipédia:Página principal/Destaque' ) );
-	assert.ok( !a.ronda.isLocked( 'Portal:Arte moderna' ) );
-	assert.ok( !disponiveis( a, pagina( 'Portal:Arte' ) ).includes( 'eliminar' ) );
+	assert.ok( !a.ronda.isLocked( 'Portal:Arte' ), 'não acrescenta' );
+	assert.ok( !disponiveis( a, pagina( 'Wikipédia:Página principal' ) ).includes( 'eliminar' ), 'não retira' );
+	assert.ok( Object.isFrozen( a.ronda.LOCKED ) && Object.isFrozen( a.ronda.LOCKED.pages ) && Object.isFrozen( a.ronda.LOCKED.modules ) );
+	a.ronda.openPreferences();
+	assert.strictEqual( a.$( '[data-pref^="locked"]' ).length, 0, 'nada nas preferências' );
+	a.$( '.ui-dialog' ).remove();
 
-	a.ronda.getModule( 'mover' ).open( pagina( 'Portal:Arte' ) );
+	a.ronda.getModule( 'mover' ).open( pagina( 'Wikipédia:Página principal' ) );
 	assert.strictEqual( a.$( '.ui-dialog' ).length, 0, 'nenhuma janela' );
-	assert.ok( a.notificacoes.some( ( n ) => /Portal:Arte" é uma página blindada/.test( n ) ), 'avisa' );
+	assert.ok( a.notificacoes.some( ( n ) => /Página principal" é uma página blindada/.test( n ) ), 'avisa' );
 } );
 
 test( 'API: eliminar ou mover (de ou para) uma página blindada não é enviado', async () => {
@@ -67,19 +71,4 @@ test( 'API: eliminar ou mover (de ou para) uma página blindada não é enviado'
 
 	await a.ronda.post( { action: 'delete', title: 'Teste', reason: 'x' } );
 	assert.strictEqual( a.escritas( 'delete' ).length, 1, 'página comum: segue normalmente' );
-} );
-
-test( 'Preferências: a lista de páginas blindadas, uma por linha', async () => {
-	const a = criar();
-
-	a.ronda.openPreferences();
-	const $d = a.$( '.ronda-dialog' ).last();
-	const $t = $d.find( 'textarea[data-pref="locked.pages"]' );
-
-	assert.strictEqual( $t.length, 1 );
-	$t.val( 'Portal:Arte\n\n  Wikipédia:Café_dos_novatos  \n' );
-	$d.parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.ate( () => a.escritas( 'options' ).some( ( c ) => c.optionname === 'userjs-ronda' ) );
-	const p = JSON.parse( a.escritas( 'options' ).find( ( c ) => c.optionname === 'userjs-ronda' ).optionvalue );
-	assert.deepStrictEqual( p.locked.pages, [ 'Portal:Arte', 'Wikipédia:Café dos novatos' ] );
 } );

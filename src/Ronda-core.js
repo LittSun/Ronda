@@ -96,12 +96,6 @@ var uid = 0,
 				more: [],     // botões guardados no menu "Mais", no fim da barra
 				hidden: []    // botões que não aparecem
 			},
-			// Páginas blindadas: eliminar, mover e afins não aparecem nelas (nem são enviados à API).
-			// A página principal está sempre incluída; "Prefixo*" vale para as que começam assim.
-			locked: {
-				pages: [],
-				modules: [ 'eliminar', 'eliminacao', 'rapida', 'semirrapida', 'consenso', 'mover', 'redirecionar', 'desligar' ]
-			},
 			unlink: {
 				right: 'delete',      // direito exigido para ver o módulo Desligar
 				namespaces: '0',      // domínios onde as ligações são removidas
@@ -361,6 +355,17 @@ ronda.registerModule = function ( mod ) {
 
 /* ---------------- Páginas blindadas ---------------- */
 
+/*
+ * Configuração da própria ferramenta, fora de ronda.config: nem as preferências nem o
+ * window.rondaConfig mudam estas listas. Para mudar, edite aqui (e publique uma versão).
+ * "Prefixo*" vale para todas as páginas que começam assim. A página principal do wiki
+ * (wgMainPageTitle) entra sempre, além das listadas.
+ */
+ronda.LOCKED = Object.freeze( {
+	pages: Object.freeze( [ 'Wikipédia:Página principal' ] ),
+	modules: Object.freeze( [ 'eliminar', 'eliminacao', 'rapida', 'semirrapida', 'consenso', 'mover', 'redirecionar', 'desligar' ] )
+} );
+
 /** Forma comparável de um título: espaços, e maiúscula no início do título e do nome após o domínio */
 function titleKey( t ) {
 	t = String( t || '' ).replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim();
@@ -369,12 +374,11 @@ function titleKey( t ) {
 	} );
 }
 
-/** Lista de páginas blindadas: a página principal (sempre) e as de locked.pages */
+/** Lista de páginas blindadas: as de ronda.LOCKED e a página principal do wiki */
 ronda.lockedPages = function () {
-	var cfg = ( ronda.config && ronda.config.locked ) || {},
-		main = mw.config.get( 'wgMainPageTitle' );
+	var main = mw.config.get( 'wgMainPageTitle' );
 
-	return [ 'Wikipédia:Página principal' ].concat( main ? [ main ] : [], cfg.pages || [] ).filter( function ( p ) {
+	return ronda.LOCKED.pages.concat( main ? [ main ] : [] ).filter( function ( p ) {
 		return p && String( p ).trim();
 	} );
 };
@@ -394,9 +398,7 @@ ronda.isLocked = function ( title ) {
 
 /** O módulo está bloqueado nesta página? */
 ronda.lockedFor = function ( mod, ctx ) {
-	var mods = ( ( ronda.config && ronda.config.locked ) || {} ).modules || [];
-
-	return !!ctx && mods.indexOf( mod.id ) !== -1 && ronda.isLocked( ctx.page || ctx.title );
+	return !!ctx && ronda.LOCKED.modules.indexOf( mod.id ) !== -1 && ronda.isLocked( ctx.page || ctx.title );
 };
 
 /** Chave do botão nas preferências da barra (toolbar.order, more e hidden) */
@@ -2069,8 +2071,6 @@ ronda.PREFS = [
 	[ 'unlink.namespaces', ronda.msg( 'core-dominios-onde-o-desligar-remove-ligacoes' ), 'text' ],
 	[ 'unlink.currentNamespace', ronda.msg( 'core-desligar-tambem-no-dominio-da-propria' ), 'check' ],
 	[ 'maintenance.namespaces', ronda.msg( 'core-dominios-do-botao-manutencao-ex-0' ), 'list' ],
-	{ note: ronda.msg( 'core-blindadas-nota' ) },
-	[ 'locked.pages', ronda.msg( 'core-blindadas' ), 'lines' ],
 	{ section: 'Barra' },
 	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
 	[ 'toolbar', ronda.msg( 'core-barra-intro' ), 'toolbar' ]
@@ -2307,7 +2307,6 @@ ronda.openPreferences = function () {
 		} else {
 			$input = type === 'number'
 				? $( '<input type="number" class="ui-widget ui-widget-content ui-corner-all ronda-input">' ).attr( 'min', numberMin( f ) ).val( cur )
-				: type === 'lines' ? ronda.ui.textarea( ( cur || [] ).join( '\n' ), ronda.msg( 'core-uma-por-linha' ) ).attr( 'rows', 4 )
 				: ronda.ui.text( type === 'list' ? ( cur || [] ).join( ', ' ) : ( cur === undefined ? '' : String( cur ) ), '' );
 		}
 		$input.attr( 'data-pref', path );
@@ -2379,10 +2378,6 @@ ronda.openPreferences = function () {
 				v = String( v ).split( /[,\s|]+/ ).filter( Boolean ).map( Number ).filter( function ( n ) {
 					return !isNaN( n );
 				} );
-			} else if ( f.type === 'lines' ) {
-				v = String( v ).split( '\n' ).map( function ( l ) {
-					return l.replace( /_/g, ' ' ).trim();
-				} ).filter( Boolean );
 			} else if ( f.type === 'icon' ) {
 				v = v ? 'UserScript Ronda Icon.svg' : null;
 			}
@@ -3045,7 +3040,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 	ronda.news = [
-	'Páginas blindadas: na página principal (e nas que você listar em Preferências › Eliminação e outros) não aparecem eliminar, mover e afins',
+	'Páginas blindadas: na página principal não aparecem eliminar, mover e afins, nem por outros caminhos',
 	'Reversão rápida: [reverter | +comentário | vandalismo]. O +comentário põe um comentário seu no resumo e substitui o antigo "reverter (BF)" (boa-fé vira uma opção, marcada por padrão)',
 	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
 	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',
