@@ -204,7 +204,9 @@ Clicar no nome '''Ronda''', no início da barra, abre o '''meta-painel''', com:
 
 Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções. Depois de cada atualização, uma faixa com as novidades da versão se abre sozinha uma vez, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas, e o meta-painel continua no nome '''Ronda'''. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências… › Geral'''.
 
-Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações. O painel {{Usuário:Little Sunshine/Ronda/Botão|Informações}} é carregado quando você passa o mouse no botão, para abrir pronto; nas preferências dá para carregá-lo sempre, logo depois que a página abre, ou só ao abrir o painel. É possível configurar tema, vigilância, ícone, simulação, reversão, links rápidos, avisos, Desligar e Manutenção. As preferências são salvas na conta e funcionam em diferentes navegadores.
+Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações. O painel {{Usuário:Little Sunshine/Ronda/Botão|Informações}} é carregado quando você passa o mouse no botão, para abrir pronto; nas preferências dá para carregá-lo sempre, logo depois que a página abre, ou só ao abrir o painel. É possível configurar tema, vigilância, ícone, simulação, reversão, links rápidos, avisos, Desligar e Manutenção.
+
+'''Páginas blindadas:''' na página principal da Wikipédia, e nas páginas listadas em '''Preferências… › Eliminação e outros''', não aparecem {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}}, ER, ESR, Consenso, {{Usuário:Little Sunshine/Ronda/Botão|Mover}}, #R e {{Usuário:Little Sunshine/Ronda/Botão|Desligar|tipo=admin}}. Mesmo por outro caminho, como o {{Usuário:Little Sunshine/Ronda/Botão|Lote|tipo=admin}}, o Ronda não elimina nem move essas páginas. A lista aceita uma página por linha; termine com <code>*</code> para incluir todas as que começam assim, como <code>Wikipédia:Página principal/*</code>. As preferências são salvas na conta e funcionam em diferentes navegadores.
 
 As preferências ficam em abas — '''Geral''', '''Patrulha''', '''Vigilância''', '''Filas''', '''Eliminação e outros''' e '''Barra''' —, cada uma com uma frase sobre o que ela ajusta. O campo de busca no topo procura em todas as abas de uma vez e mostra só as opções com o texto digitado (por exemplo, "vigiar", "filtro" ou "atalho").
 
@@ -309,6 +311,10 @@ importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [
 | <code>unlink.right</code> || <code>'delete'</code> || Direito exigido para exibir Desligar.
 |-
 | <code>maintenance.namespaces</code> || <code>[ 0 ]</code> || Domínios em que Manutenção aparece.
+|-
+| <code>locked.pages</code> || <code>[]</code> || Páginas blindadas, além da página principal (que está sempre incluída). Terminar com <code>*</code> inclui todas as que começam assim.
+|-
+| <code>locked.modules</code> || Eliminar, Propor eliminação, ER, ESR, Consenso, Mover, #R e Desligar || Módulos que não aparecem nas páginas blindadas.
 |-
 | <code>messages</code> || — || Substitui textos da interface pelas chaves de [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js|Ronda-mensagens.js]], por exemplo <code><nowiki>{ 'core-fechar': 'Fechar janela' }</nowiki></code>.
 |}

@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.13.2 — 01/12/2026
+- **Páginas blindadas**: na página principal da Wikipédia não aparecem Eliminar, Propor eliminação, ER, ESR, Consenso, Mover, #R e Desligar. Outras páginas podem ser acrescentadas em *Preferências › Eliminação e outros* (uma por linha; `*` no fim inclui todas as que começam assim). Mesmo por outro caminho, o Ronda não elimina nem move uma página blindada: o Lote as tira da eliminação e avisa quais foram.
+
 ## 0.13.1 — 30/11/2026
 - **Reversão rápida**: os links agora são **[reverter | +comentário | vandalismo]**, como o [Reverter] [+Comentário] do DiffTools. O **+comentário** pede um comentário (obrigatório), que vai no resumo, e absorve o antigo "reverter (BF)": **Edição de boa-fé** virou uma opção do diálogo, marcada por padrão e lembrada no navegador. Sem ela, vai o resumo padrão com o comentário entre parênteses. "reverter (vandalismo)" passou a se chamar só **vandalismo**.
 - **PetScan**: além das consultas de manutenção e tamanho, sem item no Wikidata, sem imagem, criadas nos últimos 7 ou 30 dias e sem edição há mais de 1 ou 5 anos, em grupos. No alto do painel, a profundidade das subcategorias (de só esta a 5 níveis), os domínios (artigos, artigos e anexos, categorias ou todos) e os redirecionamentos, valendo para todas as consultas. Os links passam a usar o endereço atual da ferramenta (`petscan.wmcloud.org`).
