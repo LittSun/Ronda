@@ -50,7 +50,8 @@ const THEMES = fs.existsSync( dir ) ? fs.readdirSync( dir ).filter( ( f ) => /^R
 const FILES = [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda-catalogo.js', 'Ronda-patrulha.js', 'Ronda-paginas.js',
 	'Ronda-admin.js', 'Ronda.css' ].concat( THEMES, [ 'Ronda-loader.js' ] ).map( ( f ) => ( { file: f, title: BASE + f } ) ).concat( [
 	{ file: 'Ronda-Changelog.wiki', title: DOC + '/Changelog', guard: true, optional: true },
-	{ file: 'Ronda-Documentacao.wiki', title: DOC, guard: true, optional: true }
+	{ file: 'Ronda-Documentacao.wiki', title: DOC, guard: true, optional: true },
+	{ file: 'Ronda-Documentacao-avancada.wiki', title: DOC + '/Avançado', guard: true, optional: true }
 ] );
 
 const cookies = {};

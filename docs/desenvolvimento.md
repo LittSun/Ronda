@@ -17,7 +17,7 @@ Como o repositório está organizado e como gerar, testar e publicar o Ronda. Pa
 | `ferramentas/` | Scripts em Node: verificar, gerar os arquivos da wiki, gerar o pacote de console, publicar na wiki e carregar no console a partir de um servidor local |
 | `wiki/` | **Gerado.** Conteúdo exato de cada página em `Usuário:Little Sunshine/Scripts/` (sem comentários, com o cabeçalho) e `Ronda-Versao.wiki` |
 | `dist/Ronda-console.js` | **Gerado.** Pacote único para colar no console |
-| `docs/` | Referência técnica, roteiro, a página de documentação da wiki (`documentacao.wiki`) e o questionário (`questionario.wiki`) |
+| `docs/` | Referência técnica, roteiro, as páginas de documentação da wiki (`documentacao.wiki`, o essencial, e `documentacao-avancada.wiki`, a subpágina /Avançado) e o questionário (`questionario.wiki`) |
 
 Edite só `src/`, `ferramentas/` e `docs/`. As pastas `wiki/` e `dist/` são geradas (`npm run construir`) e não ficam no `main`: a cada construção do `main`, o GitHub Actions as grava no branch [`gerados`](https://github.com/LittSun/Ronda/tree/gerados) e as publica na wiki.
 
@@ -78,7 +78,7 @@ O workflow [`.github/workflows/construir.yml`](../.github/workflows/construir.ym
 | Quando | O que faz |
 |---|---|
 | Pull request | Verifica e gera; os arquivos ficam para download na aba *Actions* |
-| Push no `main` que mexa em `src/`, `ferramentas/`, `package*.json`, `CHANGELOG.md` ou `docs/documentacao.wiki` | Verifica, gera, grava `wiki/` e `dist/` num único commit do robô (se mudaram) e publica na wiki |
+| Push no `main` que mexa em `src/`, `ferramentas/`, `package*.json`, `CHANGELOG.md`, `docs/documentacao.wiki` ou `docs/documentacao-avancada.wiki` | Verifica, gera, grava `wiki/` e `dist/` num único commit do robô (se mudaram) e publica na wiki |
 | *Run workflow* | O mesmo, sob demanda; com **Só simular**, mostra o que mudaria na wiki, sem editar |
 | Tag `v*` | Anexa os arquivos gerados à versão |
 
@@ -94,6 +94,7 @@ Além do código, o workflow publica:
 |---|---|---|
 | [CHANGELOG.md](../CHANGELOG.md) | `Usuário:Little Sunshine/Ronda/Changelog` | Convertido em wikitexto; cada versão tem âncora com o número (`#0.7.15`). Seções que não são versões (ex.: "Repositório") ficam de fora |
 | [docs/documentacao.wiki](documentacao.wiki) | `Usuário:Little Sunshine/Ronda` | Como está, com a versão da infobox atualizada |
+| [docs/documentacao-avancada.wiki](documentacao-avancada.wiki) | `Usuário:Little Sunshine/Ronda/Avançado` | Como está |
 
 **Documentação:** é para quem usa a ferramenta, não para quem a desenvolve. Registre nela só o que muda o uso (botões, opções, comportamentos que a pessoa nota), em linguagem simples; detalhes internos e correções pequenas ficam só no CHANGELOG.
 

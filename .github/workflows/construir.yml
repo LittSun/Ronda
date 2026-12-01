@@ -25,6 +25,7 @@ on:
       - 'package-lock.json'
       - 'CHANGELOG.md'
       - 'docs/documentacao.wiki'
+      - 'docs/documentacao-avancada.wiki'
       - '.github/workflows/construir.yml'
     tags: [ 'v*' ]
   pull_request:

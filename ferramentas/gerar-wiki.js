@@ -13,6 +13,7 @@
  * - Ronda-Changelog.wiki, o CHANGELOG.md convertido em wikitexto (cada versão
  *   com uma âncora de mesmo nome, ex.: [[/Changelog#0.7.13]]);
  * - Ronda-Documentacao.wiki, docs/documentacao.wiki com a versão da infobox
+ * - Ronda-Documentacao-avancada.wiki, docs/documentacao-avancada.wiki (subpágina /Avançado)
  *   atualizada e ligada ao histórico.
  *
  * Uso (na raiz do repositório):  npm install && npm run wiki
@@ -221,7 +222,8 @@ function changelogWiki( md, docPage ) {
 ( function () {
 	const docPage = process.env.RONDA_DOC_PAGE || 'Usuário:Little Sunshine/Ronda',
 		changelog = path.join( root, 'CHANGELOG.md' ),
-		doc = path.join( root, 'docs', 'documentacao.wiki' );
+		doc = path.join( root, 'docs', 'documentacao.wiki' ),
+		advanced = path.join( root, 'docs', 'documentacao-avancada.wiki' );
 	let text;
 
 	if ( fs.existsSync( changelog ) ) {
@@ -236,5 +238,10 @@ function changelogWiki( md, docPage ) {
 		text = text.replace( /^(\|\s*versão\s*=\s*).*$/m, '$1[[/Changelog#' + version + '|' + version + ']]' );
 		fs.writeFileSync( path.join( out, 'Ronda-Documentacao.wiki' ), text );
 		console.log( 'docs/documentacao.wiki → Ronda-Documentacao.wiki' );
+	}
+	// Subpágina /Avançado: tudo em detalhe (a página principal fica com o essencial)
+	if ( fs.existsSync( advanced ) ) {
+		fs.copyFileSync( advanced, path.join( out, 'Ronda-Documentacao-avancada.wiki' ) );
+		console.log( 'docs/documentacao-avancada.wiki → Ronda-Documentacao-avancada.wiki' );
 	}
 }() );
