@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.13.1',
+		version: '0.13.2',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -325,7 +325,80 @@ ronda.registerModule = function ( mod ) {
 		// eslint-disable-next-line no-console
 		console.warn( '[Ronda] módulo com id repetido: "' + mod.id + '"' );
 	}
+	// Páginas blindadas: o módulo some delas e, se aberto por outro caminho, não abre
+	if ( typeof mod.isAvailable === 'function' && !mod.isAvailable.rondaLocked ) {
+		mod.isAvailable = ( function ( avail ) {
+			var f = function ( ctx ) {
+				return !ronda.lockedFor( mod, ctx ) && avail.apply( this, arguments );
+			};
+
+			f.rondaLocked = true;
+			return f;
+		}( mod.isAvailable ) );
+	}
+	if ( typeof mod.open === 'function' && !mod.open.rondaLocked ) {
+		mod.open = ( function ( open ) {
+			var f = function ( ctx ) {
+				if ( ronda.lockedFor( mod, ctx ) ) {
+					mw.notify( ronda.msg( 'core-blindada', ctx.page || ctx.title ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+					return;
+				}
+				return open.apply( this, arguments );
+			};
+
+			f.rondaLocked = true;
+			return f;
+		}( mod.open ) );
+	}
 	ronda.modules.push( mod );
+};
+
+/* ---------------- Páginas blindadas ---------------- */
+
+/*
+ * Configuração da própria ferramenta, fora de ronda.config: nem as preferências nem o
+ * window.rondaConfig mudam estas listas. Para mudar, edite aqui (e publique uma versão).
+ * "Prefixo*" vale para todas as páginas que começam assim. A página principal do wiki
+ * (wgMainPageTitle) entra sempre, além das listadas.
+ */
+ronda.LOCKED = Object.freeze( {
+	pages: Object.freeze( [ 'Wikipédia:Página principal' ] ),
+	modules: Object.freeze( [ 'eliminar', 'eliminacao', 'rapida', 'semirrapida', 'consenso', 'mover', 'redirecionar', 'desligar' ] )
+} );
+
+/** Forma comparável de um título: espaços, e maiúscula no início do título e do nome após o domínio */
+function titleKey( t ) {
+	t = String( t || '' ).replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+	return t.replace( /^([^:]*:\s*)?(.)/, function ( m, ns, c ) {
+		return ( ns ? ns.charAt( 0 ).toUpperCase() + ns.slice( 1 ).toLowerCase().replace( /\s+$/, '' ) : '' ) + c.toUpperCase();
+	} );
+}
+
+/** Lista de páginas blindadas: as de ronda.LOCKED e a página principal do wiki */
+ronda.lockedPages = function () {
+	var main = mw.config.get( 'wgMainPageTitle' );
+
+	return ronda.LOCKED.pages.concat( main ? [ main ] : [] ).filter( function ( p ) {
+		return p && String( p ).trim();
+	} );
+};
+
+/** A página está blindada? */
+ronda.isLocked = function ( title ) {
+	var key = titleKey( title );
+
+	if ( !title ) {
+		return false;
+	}
+	return ronda.lockedPages().some( function ( p ) {
+		p = String( p ).trim();
+		return p.slice( -1 ) === '*' ? key.indexOf( titleKey( p.slice( 0, -1 ) ) ) === 0 && p.length > 1 : key === titleKey( p );
+	} );
+};
+
+/** O módulo está bloqueado nesta página? */
+ronda.lockedFor = function ( mod, ctx ) {
+	return !!ctx && ronda.LOCKED.modules.indexOf( mod.id ) !== -1 && ronda.isLocked( ctx.page || ctx.title );
 };
 
 /** Chave do botão nas preferências da barra (toolbar.order, more e hidden) */
@@ -2528,6 +2601,26 @@ if ( ronda.config.dryRun ) {
 	};
 }
 
+/*
+ * Última barreira das páginas blindadas: eliminar e mover (de ou para) uma delas não
+ * chega à API, venha de onde vier o pedido (inclusive da simulação e do Lote).
+ */
+( function () {
+	var post = ronda.api.postWithToken;
+
+	ronda.api.postWithToken = function ( type, params ) {
+		var p = params || {},
+			hit = ( p.action === 'delete' && ronda.isLocked( p.title ) && p.title ) ||
+				( p.action === 'move' && ( ronda.isLocked( p.from ) && p.from || ronda.isLocked( p.to ) && p.to ) );
+
+		if ( hit ) {
+			mw.notify( ronda.msg( 'core-blindada', hit ), { type: 'error', title: ronda.msg( 'core-nome' ) } );
+			return $.Deferred().reject( 'ronda-blindada', { error: { code: 'ronda-blindada', info: ronda.msg( 'core-blindada', hit ) } } ).promise();
+		}
+		return post.apply( this, arguments );
+	};
+}() );
+
 /* ------------------------------------------------------------------ *
  * Desfazer: toda edição gravada pelo Ronda entra num grupo (edições com
  * menos de 30 s entre si). Uma notificação oferece "Desfazer" para o grupo,
@@ -2947,6 +3040,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 	ronda.news = [
+	'Páginas blindadas: na página principal não aparecem eliminar, mover e afins, nem por outros caminhos',
 	'Reversão rápida: [reverter | +comentário | vandalismo]. O +comentário põe um comentário seu no resumo e substitui o antigo "reverter (BF)" (boa-fé vira uma opção, marcada por padrão)',
 	'Paleta de comandos: Ctrl+K abre uma busca com tudo o que o Ronda faz na página (atalho editável em Preferências › Barra)',
 	'Detectar VDA sem sair da página; Filas › Alertas com reverter, avisar e bloquear em cada ocorrência',

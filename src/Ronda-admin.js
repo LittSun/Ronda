@@ -2136,6 +2136,7 @@ function openBatch( ctx, options ) {
 					return p.cb && p.cb.isChecked() && !p.cb.$input.prop( 'disabled' );
 				} ),
 				expiry = ronda.ui.expiryValue( $expiry, $() ),
+				locked,
 				ok = !!reasonFields && ronda.ui.require( reasonFields.$extra, !!reason );
 
 			if ( a === 'protect' ) {
@@ -2148,6 +2149,20 @@ function openBatch( ctx, options ) {
 			}
 			if ( !ok ) {
 				return;
+			}
+			// Páginas blindadas ficam fora de eliminar (a API também as recusaria)
+			if ( a === 'delete' ) {
+				locked = chosen.filter( function ( p ) {
+					return ronda.isLocked( p.title );
+				} );
+				if ( locked.length ) {
+					chosen = chosen.filter( function ( p ) {
+						return locked.indexOf( p ) === -1;
+					} );
+					mw.notify( ronda.msg( 'admin-lote-blindadas', ronda.util.listText( locked.map( function ( p ) {
+						return p.title;
+					} ) ) ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				}
 			}
 			if ( !chosen.length ) {
 				mw.notify( ronda.msg( 'admin-escolha-ao-menos-uma-pagina' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
