@@ -136,6 +136,9 @@ Detalhes:
 
 Nos dois módulos, a página não pode ter outra marcação de eliminação, as etapas rodam com registro e a página é marcada como patrulhada se houver o link de patrulha.
 
+### Impugnar ER/ESR
+Módulo `impugnar` (em `Ronda-paginas.js`). Aparece na página atual (visualização ou diff) quando `wgCategories` tem `!Páginas para eliminação rápida` (ER) ou uma subcategoria de `!Páginas para eliminação semirrápida` (ESR, datadas); o rótulo é `Impugnar ER` ou `Impugnar ESR`. `ronda.impugn.templates( texto, 'er'|'esr' )` acha as predefinições (ER; ESR, ESR2, ESR-*) com chaves equilibradas e os parâmetros de primeiro nível; `ronda.impugn.remove` tira só elas (e `<noinclude>` que ficarem vazios). Quem marcou: a revisão mais antiga, entre as 50 últimas, que já tem a marcação. Escritas: a edição (resumo `Impugnação de ESR: <justificativa>`), depois, se marcados, o aviso a quem propôs (`ronda.notifyUser`) e o tópico na discussão; falhas nestes dois não desfazem a impugnação. Quem marcou vê "Retirar" (resumo `Proposta de ESR retirada por quem a fez`). Não aparece no formulário de edição.
+
 ### Eliminação
 - Motivos de `MediaWiki:Deletereason-dropdown`, expandidos para o domínio da página, porque o menu da pt.wiki varia por domínio. Em ficheiros, os de `MediaWiki:Filedelete-reason-dropdown` vêm primeiro. Ficam em cache por uma semana e há um botão para atualizar a lista.
 - O catálogo `ronda.catalog.deletionReasons` prevalece: uma regra de ER do catálogo substitui a do menu com o mesmo código, ou entra se faltar (como a D2 em discussões); opções sem código marcadas com `add: true` entram sempre (ex.: "Discussão de página de redirecionamento").

@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.14.0 — 01/12/2026
+- **Impugnar ER/ESR** ([WP:ESR-IMP](https://pt.wikipedia.org/wiki/WP:ESR-IMP)): em páginas marcadas para eliminação rápida ou semirrápida, o botão **Impugnar ER** ou **Impugnar ESR** mostra a marcação (regra ou justificativa, quem marcou e quando) e tira a predefinição, com a justificativa (obrigatória) no resumo. Opções: **avisar quem propôs** (marcada) e **publicar a justificativa na discussão do artigo** (desmarcada). Se você não editou a página desde a marcação, o diálogo lembra que a política recomenda considerar a eliminação por consenso. Quem fez a proposta vê **Retirar**, com motivo opcional. Tem **Prévia**, e a remoção mexe só na marcação, inclusive dentro de `<noinclude>` e com predefinições nos parâmetros.
+- As novidades do meta-painel recomeçam nesta versão.
+
 ## 0.13.1 — 30/11/2026
 - **Reversão rápida**: os links agora são **[reverter | +comentário | vandalismo]**, como o [Reverter] [+Comentário] do DiffTools. O **+comentário** pede um comentário (obrigatório), que vai no resumo, e absorve o antigo "reverter (BF)": **Edição de boa-fé** virou uma opção do diálogo, marcada por padrão e lembrada no navegador. Sem ela, vai o resumo padrão com o comentário entre parênteses. "reverter (vandalismo)" passou a se chamar só **vandalismo**.
 - **PetScan**: além das consultas de manutenção e tamanho, sem item no Wikidata, sem imagem, criadas nos últimos 7 ou 30 dias e sem edição há mais de 1 ou 5 anos, em grupos. No alto do painel, a profundidade das subcategorias (de só esta a 5 níveis), os domínios (artigos, artigos e anexos, categorias ou todos) e os redirecionamentos, valendo para todas as consultas. Os links passam a usar o endereço atual da ferramenta (`petscan.wmcloud.org`).

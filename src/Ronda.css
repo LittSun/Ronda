@@ -1302,3 +1302,16 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 .ronda-prefs-buscando > .ui-tabs-panel {
 	display: block !important;
 }
+
+/* Impugnar ER/ESR */
+.ronda-imp-marcacao {
+	margin-bottom: 0.6em;
+}
+.ronda-imp-ajuda {
+	margin: 0.4em 0;
+	font-size: 0.9em;
+}
+.ronda-imp-nota {
+	margin: 0.4em 0 0;
+	font-style: italic;
+}
