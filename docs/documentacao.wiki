@@ -198,6 +198,13 @@ No meta-painel e na paleta de comandos, '''Histórico de ações''' lista as úl
 === Uso no celular ===
 No tema Minerva, a barra fica no início do conteúdo, com botões maiores e diálogos adaptados à largura da tela. Toque em '''Ronda''' para recolher ou expandir a barra; as '''Preferências''' ficam nela. {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}} também funcionam nas diferenças do modo móvel.
 
+=== Atalaia ===
+O [[Usuário:Hyperxzy/Atalaia|Atalaia]] é a patrulha de mudanças recentes em tempo real, no estilo do Huggle e do RTRC, e funciona junto com o Ronda. Com os dois instalados:
+* a barra ganha o botão '''Atalaia''', que abre a fila de edições suspeitas logo abaixo da barra, em qualquer página;
+* na tela cheia do Atalaia ([[Especial:Página em branco/Atalaia]]), os botões do Ronda valem para a edição em análise, como se fosse um diff: aparecem como ícones na barra do Atalaia (escolha quais em "Personalizar a barra") ou, se preferir, a própria barra do Ronda fica no lugar dos ícones;
+* o Avisar do Ronda pode ser usado no lugar dos avisos do Atalaia, e cada ferramenta reconhece os avisos deixados pela outra ao sugerir o nível seguinte;
+* o que você reverte ou avisa pelos botões do Ronda na tela do Atalaia entra na sessão e nas estatísticas do Atalaia.
+
 == Meta-painel, preferências e simulação ==
 Clicar no nome '''Ronda''', no início da barra, abre o '''meta-painel''', com:
 * a versão instalada e as novidades dela, com ligação para o [[/Changelog|histórico de versões]];
