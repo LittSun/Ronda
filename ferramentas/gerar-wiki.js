@@ -13,7 +13,10 @@
  * - Ronda-Changelog.wiki, o CHANGELOG.md convertido em wikitexto (cada versão
  *   com uma âncora de mesmo nome, ex.: [[/Changelog#0.7.13]]);
  * - Ronda-Documentacao.wiki, docs/documentacao.wiki com a versão da infobox
- *   atualizada e ligada ao histórico.
+ *   atualizada e ligada ao histórico;
+ * - Ronda-Doc-<arquivo>.wiki, as subpáginas da documentação (docs/paginas/*.wiki,
+ *   listadas em docs/paginas/paginas.json), e Ronda-Doc-paginas.json, a lista delas
+ *   para a publicação.
  *
  * Uso (na raiz do repositório):  npm install && npm run wiki
  *   ou: node ferramentas/gerar-wiki.js [pasta de saída]   (padrão: wiki/ na raiz)
@@ -237,4 +240,33 @@ function changelogWiki( md, docPage ) {
 		fs.writeFileSync( path.join( out, 'Ronda-Documentacao.wiki' ), text );
 		console.log( 'docs/documentacao.wiki → Ronda-Documentacao.wiki' );
 	}
+}() );
+
+// Subpáginas da documentação: docs/paginas/<arquivo>.wiki → <documentação>/<subpágina>
+( function () {
+	const dir = path.join( root, 'docs', 'paginas' ),
+		listFile = path.join( dir, 'paginas.json' ),
+		published = [];
+	let list;
+
+	if ( !fs.existsSync( listFile ) ) {
+		return;
+	}
+	list = JSON.parse( fs.readFileSync( listFile, 'utf8' ) );
+	Object.keys( list ).filter( ( f ) => f.charAt( 0 ) !== '_' ).forEach( ( f ) => {
+		const src = path.join( dir, f ),
+			dest = 'Ronda-Doc-' + f.replace( /\.wiki$/, '' ) + '.wiki';
+
+		if ( !fs.existsSync( src ) ) {
+			throw new Error( 'docs/paginas/paginas.json: arquivo inexistente ' + f );
+		}
+		fs.copyFileSync( src, path.join( out, dest ) );
+		published.push( { file: dest, subpage: list[ f ] } );
+		console.log( 'docs/paginas/' + f + ' → ' + dest + ' (/' + list[ f ] + ')' );
+	} );
+	// Arquivos da pasta fora da lista: provavelmente esquecidos
+	fs.readdirSync( dir ).filter( ( f ) => /\.wiki$/.test( f ) && !list[ f ] ).forEach( ( f ) => {
+		throw new Error( 'docs/paginas/' + f + ' não está em paginas.json' );
+	} );
+	fs.writeFileSync( path.join( out, 'Ronda-Doc-paginas.json' ), JSON.stringify( published, null, '\t' ) + '\n' );
 }() );

@@ -1,0 +1,49 @@
+{{Usuário:Little Sunshine/Ronda/Navegação}}
+Esta página reúne o que fazer quando algo não funciona como esperado e as dúvidas mais comuns. Se o problema continuar, use '''Informar erro''' (veja [[#Como relatar um erro|abaixo]]).
+
+== A barra não aparece ==
+* Confira se a linha de [[Usuário:Little Sunshine/Ronda#Instalação|instalação]] está na sua common.js (ou no JavaScript do tema que você usa) e se a página foi salva.
+* Recarregue sem o cache do navegador: Ctrl+Shift+R (no Mac, Cmd+Shift+R).
+* A barra pode ter sido recolhida: procure o link '''Ronda''' no menu de ações. Veja [[Usuário:Little Sunshine/Ronda/Interface#A barra e os botões|A barra e os botões]].
+* Erros aparecem no console do navegador, com o prefixo <code>[Ronda]</code>.
+
+== O Ronda está numa versão antiga ==
+Uma versão nova pode demorar alguns minutos para chegar, porque os servidores de cache da Wikimedia guardam cópias dos scripts.
+* '''Forçar atualização do Ronda''' (no meta-painel e na paleta de comandos) baixa de novo todos os arquivos, sem o cache do navegador, e recarrega a página. Depois, avisa se a versão mudou ou se continua a mesma.
+* '''Diagnóstico''' (no meta-painel e na paleta) mostra a versão em uso e a versão publicada; quando a sua está atrás, oferece a atualização.
+* Se nem assim a versão nova chegar, espere alguns minutos e tente de novo.
+
+== Um botão não aparece ==
+Cada botão só aparece onde pode ser usado. Confira:
+* '''a página:''' alguns botões dependem do domínio ou do tipo de página. Manutenção, por exemplo, aparece por padrão só em artigos, e Impugnar só em páginas marcadas para eliminação rápida ou semirrápida;
+* '''as permissões:''' as ferramentas administrativas e algumas filas exigem direitos; veja [[Usuário:Little Sunshine/Ronda/Administração#Quem vê cada ferramenta|Quem vê cada ferramenta]];
+* '''a barra:''' o botão pode estar no menu '''Mais''' ou escondido, em '''Preferências › Barra'''. A paleta de comandos (Ctrl+K) encontra também os botões escondidos;
+* '''as páginas blindadas:''' na página principal, eliminar, mover e afins não aparecem de propósito; veja [[Usuário:Little Sunshine/Ronda/Administração#Páginas blindadas|Páginas blindadas]].
+
+== Os links rápidos de reversão não aparecem ==
+* Os links aparecem só nas edições que ainda são a versão atual da página.
+* Em quais páginas eles aparecem (diferenças, históricos, contribuições, mudanças recentes e páginas vigiadas) fica em '''Preferências › Patrulha'''; os links rápidos também podem ser ligados ou desligados no meta-painel.
+* Nas contribuições de IP e nas contribuições globais, os links aparecem nas linhas deste wiki; veja [[Usuário:Little Sunshine/Ronda/Patrulha#Links rápidos|Links rápidos]].
+
+== Uma ação falhou dizendo que a sessão expirou ==
+Se você sair da conta em outra aba ou a sessão expirar, o Ronda não grava nada como usuário não registrado: ele avisa para entrar de novo e repetir a ação.
+
+== Uma parte do Ronda não funciona ==
+O carregador tenta carregar todas as partes do Ronda; se uma falhar, as demais continuam funcionando. O '''Diagnóstico''' mostra os arquivos que foram executados e os que falharam, com o erro. Forçar a atualização costuma resolver falhas de download; se a falha continuar, informe o erro.
+
+== Os motivos de eliminação ou de bloqueio estão desatualizados ==
+Os motivos vêm dos formulários oficiais e ficam guardados por uma semana. O botão de atualização ao lado do menu de motivos busca os mais recentes; veja [[Usuário:Little Sunshine/Ronda/Administração#Motivos e cuidados|Motivos e cuidados]].
+
+== Perguntas frequentes ==
+'''Como experimento sem gravar nada?''' Ligue o '''Modo de simulação''' no meta-painel; veja [[Usuário:Little Sunshine/Ronda/Interface#Preferências|Preferências]].
+
+'''Como desfaço uma ação?''' Pelo link '''Desfazer''' da notificação, por 10 minutos, ou pela paleta de comandos. Ações administrativas não entram no Desfazer; veja [[Usuário:Little Sunshine/Ronda/Interface#Desfazer, histórico e rascunhos|Desfazer, histórico e rascunhos]].
+
+'''O que acontece se o Ronda for carregado duas vezes?''' Se ele for carregado por dois caminhos (por exemplo, pela common.js e por outro script), a segunda cópia não faz nada.
+
+'''As minhas preferências valem em outro computador?''' Sim: as preferências, os avisos favoritos e o que já foi visto nas filas ficam salvos na conta. O histórico de ações, os rascunhos, a barra recolhida e a opção de boa-fé do +comentário ficam só no navegador.
+
+'''Como mudo um texto da interface ou um resumo?''' Pela <code>window.rondaConfig</code> na common.js; veja [[Usuário:Little Sunshine/Ronda/Interface#Configuração pelo common.js|Configuração pelo common.js]]. A identificação <code>(via … #Ronda)</code> no fim dos resumos não pode ser alterada nas preferências.
+
+== Como relatar um erro ==
+No meta-painel (clique em '''Ronda''', no início da barra), '''Informar erro''' abre um formulário e publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]]. Diga em que página estava e o que aconteceu; as informações técnicas (versão, página, tema, navegador, erros recentes e o estado do carregamento) são opcionais e ajudam a encontrar a causa. Se o formulário fechar antes do envio, o texto volta na próxima vez que for aberto.

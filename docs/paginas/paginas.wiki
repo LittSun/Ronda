@@ -1,0 +1,67 @@
+{{Usuário:Little Sunshine/Ronda/Navegação}}
+Esta página descreve as ferramentas do Ronda para cuidar de páginas: o painel com os dados da página, as marcações de manutenção, mover, as propostas de eliminação e a impugnação, as buscas e os pedidos. As ferramentas que só administradores e eliminadores veem estão em [[Usuário:Little Sunshine/Ronda/Administração|Administração]].
+
+== Informações da página ==
+{{Usuário:Little Sunshine/Ronda/Botão|Informações}} abre, na própria barra, uma tabela com a situação da página:
+* '''Situação:''' propostas e eliminações anteriores e, numa página em eliminação semirrápida, o prazo ("vence em 08/12 (faltam 3 dias)" ou "vencida em 03/12 (há 2 dias)");
+* '''Recriação:''' se a página é a recriação de uma já eliminada, o motivo da eliminação. Se a recriação ainda não foi patrulhada, o botão ganha um selo '''!''', repetido nessa linha;
+* '''Títulos parecidos''' de outros artigos, com atalhos para propor fusão ou redirecionar;
+* '''Detectar VDA''', com atalho para propor a eliminação quando a cópia é suspeita ou possível (veja [[#Detectar VDA|Detectar VDA]]);
+* a proteção atual, quem criou a página e quando, o número de edições e de editores;
+* as reversões das últimas 24 horas por usuário; a partir de três, em destaque, como possível guerra de edições;
+* tamanho e qualidade, inclusive a '''qualidade estimada''' pelos critérios do quadro de parâmetros de qualidade, com o que falta para o nível seguinte, um link para ver todos os critérios e a contagem de referências;
+* as marcações de manutenção presentes;
+* as ligações: categorias, afluentes do domínio principal (nos artigos), outras línguas e item no Wikidata;
+* o que falta patrulhar, com a opção de marcar como patrulhada uma página nova, e as visualizações dos últimos 30 dias.
+
+Para páginas eliminadas, o painel mostra quem eliminou, quando e por quê, quantas eliminações e restauros a página já teve, quem criou a última versão, a discussão de eliminação (se houver) e se ainda há ligações para ela. Quem vê edições eliminadas também vê a última edição antes da eliminação, as edições e os editores; administradores têm o atalho para restaurar.
+
+O painel é carregado quando você passa o mouse no botão, para abrir pronto; isso pode ser mudado em '''Preferências › Geral'''. Em páginas de usuário, o mesmo botão mostra também o usuário: veja [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|Informações do usuário]].
+
+== Manutenção e edição ==
+{{Usuário:Little Sunshine/Ronda/Botão|Manutenção}} reúne as marcações por tema, permite filtrá-las e remover as já presentes. Reconhece redirecionamentos de predefinições e marcações dentro ou fora de {{tl|Múltiplos problemas}}, podendo agrupá-las ou separá-las. Quando aplicável, avisa o criador e registra a página em [[Wikipédia:Páginas precisando de manutenção]]. Por padrão, aparece só no domínio principal (outros domínios em '''Preferências › Eliminação e outros''').
+
+Nos artigos, o diálogo abre com dois painéis:
+* '''Sugeridas para esta página:''' marcações que o Ronda detecta pelo texto, cada uma com o motivo ao lado: nenhuma referência ({{tl|Sem-fontes}}, ou a versão para biografias de pessoas vivas), fontes no fim sem notas no texto ({{tl|Sem notas}}), seções sem referência ({{tl|Mais notas}}), uma única referência ({{tl|Uma-fonte}}), referências só com o endereço ({{tl|Formatar referências}}), nenhuma categoria visível ({{tl|Sem cat}}), poucas ligações internas ou texto longo sem seções ({{tl|Wikificação}}), artigo sem introdução ({{tl|Má introdução}}) e ligações para desambiguações ({{tl|Ligações ambíguas}}). Nada vem marcado: a decisão continua sendo de quem patrulha.
+* '''Usadas recentemente:''' as últimas marcações que você aplicou, salvas na conta.
+
+Outros botões de edição:
+* {{Usuário:Little Sunshine/Ronda/Botão|Esboço}}: insere {{tl|Esboço}} ou {{tl|Esboço-tema}}, com sugestões de predefinições existentes, antes das categorias.
+* {{Usuário:Little Sunshine/Ronda/Botão|Redirecionar}}: substitui o conteúdo por um redirecionamento. Em categorias, usa {{tl|Redirecionamento de categoria}}, com motivo. Também cria redirecionamentos em páginas inexistentes, que passam a ser vigiadas.
+* {{Usuário:Little Sunshine/Ronda/Botão|Fusão}}: insere {{tl|f-de}} na página que permanece e {{tl|f-com}} na outra.
+* {{Usuário:Little Sunshine/Ronda/Botão|Não assinou}}: insere {{tl|Não assinou}} na posição do cursor, ao editar discussões ou páginas do domínio Wikipédia.
+
+'''Prévia.''' Manutenção, Esboço, Redirecionar e as propostas rápida e semirrápida têm o botão '''Prévia''', que mostra o diff do que vai mudar antes de gravar.
+
+'''No formulário de edição''', Manutenção, Esboço, Redirecionar, as propostas rápida e semirrápida e o [[#Impugnar ER/ESR|Impugnar]] mudam só a caixa de texto e o resumo, sem publicar. Os avisos que dependem da edição, como o aviso ao criador, só são enviados depois que você publica.
+
+'''Avisos ao criador.''' Nas marcações e propostas que avisam o criador, o Ronda não avisa você mesmo, IPs que criaram a página há mais de 24 horas nem autores de páginas originadas por moção.
+
+== Mover ==
+{{Usuário:Little Sunshine/Ronda/Botão|Mover}} verifica a disponibilidade do novo título durante o preenchimento e antes de mover. Se o destino existir, quem pode eliminar pode eliminá-lo pela regra R2, inclusive a discussão, quando for o caso. Essa eliminação nunca vem marcada: é preciso marcar a opção e, se o destino não for um redirecionamento simples para a página, marcar também uma segunda confirmação. Com o destino ocupado, Enter não move nada. A opção de suprimir o redirecionamento da discussão aparece para quem tem esse direito. Ao mover a página raiz de um usuário, a discussão nunca é movida junto.
+
+== Eliminação ==
+=== Propor eliminação ===
+{{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} mostra os tipos de proposta que valem para a página, cada um com uma frase de explicação; ao continuar, abre o formulário do tipo escolhido. Uma página já marcada para outro processo de eliminação não pode receber outra proposta pelo Ronda.
+* '''Rápida''' ([[WP:ER]]): mostra só as regras aplicáveis ao tipo de página; para redirecionamentos, oferece R1 e R2 e avisa sobre afluentes. Insere {{tl|ER}} com a regra e uma observação opcional; em predefinições, userboxes e páginas transcluídas, usa <code><nowiki><noinclude></nowiki></code> para que a marcação não apareça nas páginas que as incluem. Pode avisar o criador com {{tl|Aviso-ER}} ou {{tl|Aviso-não remova}}, exceto nas regras técnicas C1, D1, D2, P1, R1, R2 e G1, e, na mesma edição da discussão, mandar um '''aviso a mais''' escolhido na lista de avisos (por exemplo, vandalismo ou spam), com nível escolhido ou sugerido. Num artigo antigo ou com interwikis, o formulário mostra quando ele foi criado e quantos interwikis tem, e lembra que, se o problema for vandalismo ou uma edição recente, o melhor costuma ser restaurar uma versão anterior. Os limites desse alerta (por padrão, um ano e três interwikis) ficam em '''Preferências › Eliminação e outros'''.
+* '''Semirrápida''' ([[WP:ESR]]): sugere uma justificativa editável conforme o assunto. Usa {{tl|ESR-banda}}, {{tl|ESR-bio}}, {{tl|ESR-matrad}} ou {{tl|ESR-arquivo}} nos casos correspondentes, com aviso opcional ao criador.
+* '''Por consenso''': se já houver uma discussão de eliminação não encerrada, não abre outra; se a anterior estiver encerrada (com {{tl|Nomeação concluída}}), pede confirmação para arquivá-la. Depois, abre a proposta em [[Wikipédia:Páginas para eliminar]], marca a página, avisa o criador e vigia a nova discussão. Permite propostas conjuntas, marcando as demais páginas e redirecionando as discussões delas para a principal.
+
+=== Detectar VDA ===
+Em artigos, o diálogo de propor eliminação e o painel Informações trazem a linha '''Detectar VDA''', que consulta o [https://copyvios.toolforge.org/ detector de cópia] sem sair da página:
+* '''verificar''' compara o texto com os links externos do próprio artigo. É rápido e não gasta a cota de buscas da ferramenta;
+* '''buscar na web''' também procura cópias por um buscador. Use quando precisar: a cota é de cerca de mil buscas por dia, dividida com todas as wikis;
+* '''relatório completo''' abre o detector numa aba nova, com as partes iguais destacadas.
+O resultado mostra a maior semelhança encontrada ("cópia suspeita" a partir de 75%, "cópia possível" a partir de 40%) e a fonte; clicar nele abre a mesma consulta no detector. Nada é consultado sem clique, e cada página é verificada uma vez por sessão. Os resultados vêm do [https://copyvios.toolforge.org/ Earwig's Copyvio Detector, de The Earwig], creditado junto de cada resultado.
+
+=== Impugnar ER/ESR ===
+Numa página marcada para eliminação rápida ou semirrápida, aparece {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ER}} ou {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ESR}}, conforme [[WP:ESR-IMP]]. O diálogo mostra a marcação (regra ou justificativa), quem marcou e quando e, na ESR, o prazo; pede a justificativa, que vai no resumo da edição que tira a predefinição.
+* Opções, todas desmarcadas por padrão: '''avisar quem propôs''', avisar também quem mudou o texto da marcação depois dela (por exemplo, para endossá-la) e '''publicar a justificativa na discussão da página'''.
+* Na ESR, se você não editou a página desde a marcação, o diálogo lembra que a política recomenda considerar fortemente a eliminação por consenso.
+* Quem fez a proposta vê '''Retirar''', com motivo opcional.
+* Se a marcação vier de uma predefinição incluída na página, e não do texto dela, o Ronda avisa e não altera nada.
+
+== Buscas e pedidos ==
+* {{Usuário:Little Sunshine/Ronda/Botão|Busca}}: pesquisa o título no Google, Google Notícias, Google Livros, Google Acadêmico, Google Brasil, Google Portugal e Bing.
+* {{Usuário:Little Sunshine/Ronda/Botão|PetScan}}: abre no [https://petscan.wmcloud.org/ PetScan] consultas prontas na categoria, em quatro grupos: '''Manutenção''' (sem fontes, revisão, wikificação), '''Tamanho''' (pequenas e muito pequenas), '''Wikidata e imagem''' (sem item no Wikidata, sem imagem) e '''Criação e edição''' (criadas nos últimos 7 ou 30 dias, sem edição há mais de 1 ou 5 anos). No alto do painel, escolha até quantos níveis de subcategorias entram, os domínios (artigos, artigos e anexos, categorias ou todos) e se os redirecionamentos entram; os links se refazem na hora.
+* {{Usuário:Little Sunshine/Ronda/Botão|Pedido}}: prepara pedidos de vandalismo, desproteção, edição, histórico, proteção, restauro, ocultação, nome impróprio, incidente e outros casos, com o alvo e o modelo da página de pedidos preenchidos. Está disponível em todas as páginas.

@@ -1,0 +1,3 @@
+<div role="navigation" class="noprint" style="margin-bottom:1em">''Documentação do Ronda:'' [[Usuário:Little Sunshine/Ronda|Início]] · [[Usuário:Little Sunshine/Ronda/Patrulha|Patrulha]] · [[Usuário:Little Sunshine/Ronda/Páginas|Páginas]] · [[Usuário:Little Sunshine/Ronda/Administração|Administração]] · [[Usuário:Little Sunshine/Ronda/Interface|Interface e preferências]] · [[Usuário:Little Sunshine/Ronda/Problemas|Problemas e dúvidas]] · [[Usuário:Little Sunshine/Ronda/Changelog|Histórico de versões]]</div><noinclude>
+Navegação entre as páginas da documentação do [[Usuário:Little Sunshine/Ronda|Ronda]]. A página atual aparece em negrito, sem link. Publicada pela integração do repositório (<code>docs/paginas/navegacao.wiki</code>); para mudar, edite lá.
+</noinclude>
