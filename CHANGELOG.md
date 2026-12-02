@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.14.1 — 02/12/2026
+- **Impugnar ER/ESR**: na ER, o diálogo não mostra mais a orientação da ESR (WP:ESR-IMP e a recomendação de levar a consenso) e liga para as regras de eliminação rápida. **Avisar quem propôs** passa a vir desmarcado. "Discussão do artigo" virou "discussão da página", porque o botão também aparece fora dos artigos.
+- **Reversão rápida nas contribuições**: os links [reverter | +comentário | vandalismo] em *Especial:Contribuições* (relatado com uma conta temporária) podiam falhar com "a página não tem revisões", enquanto pelo diff funcionava. Agora a página é identificada pelo número da revisão da linha (`data-mw-revid`), com o título do link só como plano B. Quando a página não é encontrada, a mensagem diz qual título foi procurado.
+
 ## 0.14.0 — 01/12/2026
 - **Impugnar ER/ESR** ([WP:ESR-IMP](https://pt.wikipedia.org/wiki/WP:ESR-IMP)): em páginas marcadas para eliminação rápida ou semirrápida, o botão **Impugnar ER** ou **Impugnar ESR** mostra a marcação (regra ou justificativa, quem marcou e quando) e tira a predefinição, com a justificativa (obrigatória) no resumo. Opções: **avisar quem propôs** (marcada) e **publicar a justificativa na discussão do artigo** (desmarcada). Se você não editou a página desde a marcação, o diálogo lembra que a política recomenda considerar a eliminação por consenso. Quem fez a proposta vê **Retirar**, com motivo opcional. Tem **Prévia**, e a remoção mexe só na marcação, inclusive dentro de `<noinclude>` e com predefinições nos parâmetros.
 - As novidades do meta-painel recomeçam nesta versão.

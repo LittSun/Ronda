@@ -4764,7 +4764,7 @@ function openImpugn( ctx ) {
 			names = mw.config.get( 'wgFormattedNamespaces' ),
 			talk = ctx.ns % 2 === 0 && names[ ctx.ns + 1 ] ? names[ ctx.ns + 1 ] + ':' + String( ctx.title ).replace( /_/g, ' ' ) : null,
 			$why = ronda.ui.textarea( '', ronda.msg( own ? 'paginas-imp-motivo-retirar' : 'paginas-imp-motivo-dica' ) ).attr( 'rows', 3 ),
-			cbNotify = ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar', info.user || '' ), true ),
+			cbNotify = ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar', info.user || '' ), false ),
 			cbTalk = ronda.ui.checkbox( ronda.msg( 'paginas-imp-discussao' ), false ),
 			$head = $( '<div class="ronda-imp-marcacao"></div>' ),
 			$help = $( '<div class="ronda-imp-ajuda"></div>' ),
@@ -4785,13 +4785,16 @@ function openImpugn( ctx ) {
 		}
 
 		$help.append( ronda.msg( 'paginas-imp-politicas' ) + ' ',
-			[ [ 'Wikipédia:Política de eliminação', 'política de eliminação' ], [ 'WP:CDN', 'critérios de notoriedade' ],
-				[ 'Wikipédia:Argumentos pertinentes em discussões de eliminação', 'argumentos pertinentes' ],
-				[ 'Wikipédia:Argumentos a evitar em discussões de eliminação', 'argumentos a evitar' ] ].map( function ( l, i ) {
+			// ER: as regras de eliminação rápida; ESR: o que WP:ESR-IMP manda consultar
+			( kind === 'er'
+				? [ [ 'WP:ER', 'regras de eliminação rápida' ], [ 'Wikipédia:Política de eliminação', 'política de eliminação' ] ]
+				: [ [ 'WP:ESR-IMP', 'como impugnar' ], [ 'Wikipédia:Política de eliminação', 'política de eliminação' ], [ 'WP:CDN', 'critérios de notoriedade' ],
+					[ 'Wikipédia:Argumentos pertinentes em discussões de eliminação', 'argumentos pertinentes' ],
+					[ 'Wikipédia:Argumentos a evitar em discussões de eliminação', 'argumentos a evitar' ] ] ).map( function ( l, i ) {
 				return $( '<span></span>' ).append( i ? ' · ' : '', $( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( l[ 0 ] ) ).text( l[ 1 ] ) );
 			} ) );
-		// Sem melhorias desde a marcação: a política recomenda levar a consenso
-		if ( !own && !info.improved ) {
+		// Só na ESR: sem melhorias desde a marcação, WP:ESR-IMP recomenda levar a consenso
+		if ( kind === 'esr' && !own && !info.improved ) {
 			$help.append( $( '<p class="ronda-imp-nota"></p>' ).append( ronda.msg( 'paginas-imp-sem-melhorias' ) + ' ',
 				$( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( 'WP:ESR-IMP' ) ).text( 'WP:ESR-IMP' ) ) );
 		}

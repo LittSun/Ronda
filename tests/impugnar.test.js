@@ -69,13 +69,14 @@ test( 'Impugnar: justificativa obrigatória no resumo; avisa quem propôs (marca
 	assert.match( $d.text(), /Biografia sem fontes/ );
 	assert.match( $d.text(), /considerar fortemente a eliminação por consenso/, 'sem melhorias: lembra o consenso' );
 	const $cbs = $d.find( 'input[type=checkbox]' );
-	assert.strictEqual( $cbs.eq( 0 ).prop( 'checked' ), true, 'avisar: marcado' );
+	assert.strictEqual( $cbs.eq( 0 ).prop( 'checked' ), false, 'avisar: desmarcado' );
 	assert.strictEqual( $cbs.eq( 1 ).prop( 'checked' ), false, 'discussão: desmarcado' );
 
 	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.esperar();
 	assert.strictEqual( a.escritas( 'edit' ).length, 0, 'sem justificativa, não impugna' );
 
+	$cbs.eq( 0 ).prop( 'checked', true );
 	$d.find( 'textarea' ).val( 'Notoriedade por WP:CDN-BIO, com fontes acrescentadas' );
 	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.ate( () => a.escritas( 'edit' ).length >= 2 );
@@ -130,4 +131,17 @@ test( 'Marcação vinda de predefinição incluída: avisa e não abre', async (
 	await a.esperar( 60 );
 	assert.strictEqual( dialogo( a ).length, 0 );
 	assert.ok( a.notificacoes.some( ( n ) => /não está no texto/.test( n ) ) );
+} );
+
+test( 'Impugnar ER: sem a orientação da ESR (WP:ESR-IMP, consenso); ligação para as regras de ER', async () => {
+	const a = montar( { marca: ER, cats: [ '!Páginas para eliminação rápida' ] } );
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.ate( () => dialogo( a ).length );
+	const $d = dialogo( a );
+
+	assert.doesNotMatch( $d.text(), /considerar fortemente|ESR-IMP|notoriedade/ );
+	assert.match( $d.text(), /regras de eliminação rápida/ );
+	assert.match( $d.text(), /ER — A4/ );
+	assert.strictEqual( $d.find( 'input[type=checkbox]' ).eq( 0 ).prop( 'checked' ), false );
 } );

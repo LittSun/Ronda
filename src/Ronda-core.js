@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.14.0',
+		version: '0.14.1',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3040,7 +3040,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
  */
 	ronda.news = [
-	'Impugnar ER/ESR: em páginas marcadas, um botão tira a marcação com a justificativa no resumo e, se quiser, avisa quem propôs e publica na discussão do artigo; quem propôs vê "Retirar"'
+	'Impugnar ER/ESR: em páginas marcadas, um botão tira a marcação com a justificativa no resumo e, se quiser, avisa quem propôs e publica na discussão do artigo; quem propôs vê "Retirar"',
+	'Reversão rápida nas contribuições (inclusive de contas temporárias): a página é identificada pela revisão da linha, não pelo texto do link'
 ];
 
 /**
