@@ -96,7 +96,7 @@ window.rondaMessages = {
 	'core-meta-documentacao': 'Documentação',
 	'core-meta-historico': 'Histórico de versões',
 	'core-meta-informar-erro': 'Informar erro',
-	'core-atualizar': 'Atualizar o Ronda',
+	'core-atualizar': 'Forçar atualização do Ronda',
 	'core-atualizar-baixando': 'Baixando a versão publicada, sem o cache do navegador…',
 	'core-atualizar-falhou': 'Não foi possível baixar os arquivos do Ronda. Tente de novo ou recarregue a página sem cache (Ctrl+Shift+R).',
 	'core-atualizar-feito': 'Ronda atualizado: $1 → $2.',
