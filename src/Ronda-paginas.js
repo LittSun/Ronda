@@ -1173,10 +1173,13 @@ ronda.pending.register( 'aviso-criador', function ( a ) {
 	return ronda.warnCreator( a.title, a.code, null, extraWarnFor( a.extra ) );
 } );
 
-function runTasks( $dlg, $progress, $log, tasks, doneText ) {
+function runTasks( $dlg, $progress, $log, tasks, doneText, draft ) {
 	ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, function ( ok ) {
 		var inForm = ronda.inEditForm();
 
+		if ( ok && draft ) {
+			draft.clear();
+		}
 		mw.notify( ok ? ( inForm ? ronda.msg( 'paginas-marca-inserida-no-texto-publique-a' ) : doneText )
 			: ronda.msg( 'paginas-a-marcacao-nao-foi-feita-veja' ), { type: ok ? 'success' : 'error', title: ronda.msg( 'core-nome' ) } );
 		ronda.ui.finishButtons( $dlg, ok );
@@ -1483,6 +1486,7 @@ function showSemi( ctx, page ) {
 		$langRow = ronda.ui.row( ronda.msg( 'paginas-lingua-de-origem' ), $lang ).hide(),
 		$textRow = ronda.ui.row( isFile ? ronda.msg( 'paginas-justificativa-esr-arquivo' ) : ronda.msg( 'paginas-justificativa' ), $text ),
 		cbWarn = ronda.ui.checkbox( ronda.msg( 'paginas-avisar-o-criador-aviso-esr' ), true ),
+		draft,
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
 		$content = $( '<div></div>' ),
@@ -1549,7 +1553,7 @@ function showSemi( ctx, page ) {
 			} ), 'Eliminação semirrápida: página proposta', true );
 		}, cbWarn.isChecked() ? 'Aviso-ESR|' + page.title : null );
 
-		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-semirrapida' ) );
+		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-semirrapida' ), draft );
 	}
 
 	/** Prévia da marcação na página (opcional, como a dos avisos) */
@@ -1565,6 +1569,7 @@ function showSemi( ctx, page ) {
 		} ), { noinclude: ronda.useNoinclude( page ), hatnotes: true } ) );
 	}
 
+	draft = ronda.ui.draft( 'esr:' + page.title, { justificativa: $text } );
 	$dlg = ronda.ui.dialog( {
 		title: ronda.msg( 'paginas-eliminacao-semirrapida', page.title ),
 		width: 640,
@@ -1970,6 +1975,7 @@ function showForm( ctx, masterPage, oldPE ) {
 	var extras = [],
 		cbArchive = oldPE ? ronda.ui.checkbox( ronda.msg( 'paginas-pe-anterior-arquivar', oldPE.title ), false ) : null,
 		$justification = ronda.ui.textarea( '', ronda.msg( 'paginas-justificativa-da-eliminacao-nao-precisa-assinar' ) ).attr( 'rows', 5 ),
+		draft,
 		$add = ronda.ui.text( '', ronda.msg( 'paginas-titulo-de-outra-pagina-para-incluir' ) ),
 		$addButton = $( '<button type="button"></button>' ).text( ronda.msg( 'paginas-incluir' ) ),
 		$extras = $( '<ul class="ronda-bundle"></ul>' ),
@@ -2157,6 +2163,9 @@ function showForm( ctx, masterPage, oldPE ) {
 	}
 
 	function finish( ok ) {
+		if ( ok ) {
+			draft.clear();
+		}
 		mw.notify( ok ? ronda.msg( 'paginas-proposta-de-eliminacao-criada' ) : ronda.msg( 'paginas-a-proposta-nao-foi-concluida-veja' ), {
 			type: ok ? 'success' : 'error',
 			title: ronda.msg( 'core-nome' )
@@ -2177,6 +2186,7 @@ function showForm( ctx, masterPage, oldPE ) {
 		} ] );
 	}
 
+	draft = ronda.ui.draft( 'consenso:' + masterPage.title, { justificativa: $justification } );
 	$dlg = ronda.ui.dialog( {
 		title: ronda.msg( 'paginas-eliminacao-por-consenso', masterPage.title ),
 		width: 620,
@@ -4059,7 +4069,7 @@ function renderInfo( $panel, ctx, data ) {
 		addTo = ronda.ui.addTo,
 		page, peExists, talkPage, quality, firstRev, contributors, anon, total, unpatrolled, newRc,
 		maintenance, wikidata, langs, refs, $catLinks = $( '#mw-normal-catlinks a' ).not( ':first' ),
-		$status, $recreated, $similar, $protect, $creation, $edits, $reverts, $content, $maint, $links, $patrol, $audience, $actions, $view, rec;
+		$status, $recreated, $similar, $protect, $creation, $edits, $reverts, $content, $maint, $links, $patrol, $audience, $actions, $view, rec, esrNow;
 
 	function flag( ok, what, href ) {
 		var $c = ok && href ? $( '<a></a>' ).attr( 'href', href ) : $( '<span></span>' );
@@ -4176,6 +4186,12 @@ function renderInfo( $panel, ctx, data ) {
 		addTo( $status, peExists
 			? a( mw.util.getUrl( data.pe ), ronda.msg( 'paginas-ja-proposta-para-eliminacao' ) )
 			: $( '<span></span>' ).text( ronda.msg( 'paginas-nunca-proposta-para-eliminacao' ) ) );
+		// Em ESR (só a página atual, pelas categorias dela): o prazo
+		esrNow = ctx.page === String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' ) && ronda.esr.current();
+		if ( esrNow ) {
+			addTo( $status, $( '<span></span>' ).addClass( esrNow.daysLeft < 0 ? 'ronda-bad' : '' )
+				.text( ronda.msg( 'paginas-info-esr', ronda.esr.label( esrNow ) ) ) );
+		}
 		if ( ( q.logevents || [] ).length ) {
 			addTo( $status, $( '<span></span>' ).append( ronda.msg( 'paginas-ja-eliminada-em' ),
 				a( mw.util.getUrl( 'Special:Log/delete', { page: ctx.page } ), formatDateTime( q.logevents[ 0 ].timestamp ) ) ) );
@@ -4478,6 +4494,7 @@ function openRequest( ctx, options ) {
 		$targetRow = ronda.ui.row( ronda.msg( 'patrulha-pagina' ), $target ),
 		$target2Row = ronda.ui.row( ronda.msg( 'paginas-segunda-pagina' ), $target2 ),
 		$textRow = ronda.ui.row( ronda.msg( 'paginas-argumentacao' ), $text ),
+		draft,
 		$dlg;
 
 	reqs.forEach( function ( r ) {
@@ -4552,6 +4569,7 @@ function openRequest( ctx, options ) {
 				watchlistexpiry: ronda.watchExpiry( 'request' )
 			} );
 		} ).then( function () {
+			draft.clear();
 			mw.notify( ronda.msg( 'paginas-pedido-enviado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 			location.href = mw.util.getUrl( r.page ) + ( hide ? '' : '#' + mw.util.escapeIdForLink(
 				target + ( r.history ? ' e ' + target2 : '' ) ) );
@@ -4561,6 +4579,7 @@ function openRequest( ctx, options ) {
 		} );
 	}
 
+	draft = ronda.ui.draft( 'pedido:' + ( ctx.targetUser || ctx.page || '' ), { argumentacao: $text } );
 	$dlg = ronda.ui.dialog( {
 		title: ronda.msg( 'paginas-pedido' ),
 		width: 560,
@@ -4634,6 +4653,11 @@ function deletionKind( ctx ) {
 
 	if ( !ctx || ctx.page !== cur ) {
 		return null;
+	}
+	// No formulário de edição, pelo texto que está na caixa
+	if ( ronda.inEditForm() ) {
+		return deletionTemplates( $( '#wpTextbox1' ).val(), 'er' ).length ? 'er'
+			: deletionTemplates( $( '#wpTextbox1' ).val(), 'esr' ).length ? 'esr' : null;
 	}
 	return cats.some( function ( c ) {
 		return IMP.er.cat.test( c );
@@ -4716,6 +4740,31 @@ function removeDeletionTags( text, kind ) {
 	return text.replace( /<noinclude>\s*<\/noinclude>\n?/g, '' ).replace( /^\n+/, '' );
 }
 
+/**
+ * Quem endossou: quem, depois da marcação, mudou o texto da própria predefinição
+ * (acrescentou um endosso, uma assinatura, um argumento). revs: da mais nova até a que marcou.
+ */
+function endorsers( revs, kind, proposer ) {
+	var out = [],
+		i, before, after;
+
+	function tagText( r ) {
+		var c = r.slots && r.slots.main.content,
+			t = c ? deletionTemplates( c, kind )[ 0 ] : null;
+
+		return t ? c.slice( t.start, t.end ) : null;
+	}
+
+	for ( i = revs.length - 2; i >= 0; i-- ) {
+		before = tagText( revs[ i + 1 ] );
+		after = tagText( revs[ i ] );
+		if ( before && after && before !== after && revs[ i ].user && revs[ i ].user !== proposer && out.indexOf( revs[ i ].user ) === -1 ) {
+			out.push( revs[ i ].user );
+		}
+	}
+	return out;
+}
+
 /** Quem marcou: a revisão mais antiga, entre as recentes, que já tem a marcação */
 function findProposer( title, kind ) {
 	return ronda.api.get( {
@@ -4744,6 +4793,7 @@ function findProposer( title, kind ) {
 				return r.user === me;
 			} );
 			return { user: tagged.user, revid: tagged.revid, timestamp: tagged.timestamp, improved: mine,
+				endorsers: endorsers( revs.slice( 0, revs.indexOf( tagged ) + 1 ), kind, tagged.user ),
 				content: revs[ 0 ].slots.main.content };
 		}
 		return { content: revs[ 0 ] && revs[ 0 ].slots.main.content };
@@ -4760,7 +4810,15 @@ function openImpugn( ctx ) {
 		var k = IMP[ kind ],
 			me = mw.config.get( 'wgUserName' ),
 			own = info.user === me,
-			tags = deletionTemplates( info.content, kind ),
+			inForm = ronda.inEditForm(),
+			// No formulário, vale o texto da caixa (pode já ter outras mudanças)
+			content = inForm ? $( '#wpTextbox1' ).val() : info.content,
+			tags = deletionTemplates( content, kind ),
+			cbEndorsers = ( info.endorsers || [] ).filter( function ( u ) {
+				return u !== me;
+			} ).map( function ( u ) {
+				return { user: u, cb: ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar-endosso', u ), false ) };
+			} ),
 			names = mw.config.get( 'wgFormattedNamespaces' ),
 			talk = ctx.ns % 2 === 0 && names[ ctx.ns + 1 ] ? names[ ctx.ns + 1 ] + ':' + String( ctx.title ).replace( /_/g, ' ' ) : null,
 			$why = ronda.ui.textarea( '', ronda.msg( own ? 'paginas-imp-motivo-retirar' : 'paginas-imp-motivo-dica' ) ).attr( 'rows', 3 ),
@@ -4768,6 +4826,7 @@ function openImpugn( ctx ) {
 			cbTalk = ronda.ui.checkbox( ronda.msg( 'paginas-imp-discussao' ), false ),
 			$head = $( '<div class="ronda-imp-marcacao"></div>' ),
 			$help = $( '<div class="ronda-imp-ajuda"></div>' ),
+			draft,
 			$dlg;
 
 		if ( !tags.length ) {
@@ -4777,6 +4836,9 @@ function openImpugn( ctx ) {
 
 		// Marcação atual: regra ou justificativa, quem marcou e quando
 		$head.append( $( '<strong></strong>' ).text( k.label ), tags[ 0 ].params[ 0 ] ? ' — ' + tags[ 0 ].params[ 0 ].slice( 0, 300 ) : '' );
+		if ( kind === 'esr' && ronda.esr.current() ) {
+			$head.append( $( '<div class="ronda-imp-prazo"></div>' ).text( ronda.msg( 'paginas-info-esr', ronda.esr.label( ronda.esr.current() ) ) ) );
+		}
 		if ( info.user ) {
 			$head.append( $( '<div></div>' ).append(
 				ronda.msg( 'paginas-imp-marcada-por' ) + ' ',
@@ -4821,22 +4883,30 @@ function openImpugn( ctx ) {
 					watchlist: ronda.config.watchlist,
 					watchlistexpiry: ronda.watchExpiry( 'deletion' )
 				} );
-			} ).then( function () {
-				var after = [];
+			} ).then( function ( res ) {
+				var follow = {
+					page: ctx.page,
+					kind: kind,
+					why: why,
+					talk: !own && why && talk && cbTalk.isChecked() ? talk : null,
+					notify: own ? [] : ( info.user && cbNotify.isChecked() ? [ info.user ] : [] ).concat( cbEndorsers.filter( function ( e ) {
+						return e.cb.isChecked();
+					} ).map( function ( e ) {
+						return e.user;
+					} ) )
+				};
 
-				if ( !own && why && talk && cbTalk.isChecked() ) {
-					after.push( ronda.util.soft( ronda.api.newSection( talk, ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
-						why + ' ~~' + '~~', ronda.params( { sectiontitle: ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
-							summary: summary( '' ), watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) ) );
+				// No formulário: o aviso e o tópico só depois de a edição ser publicada
+				if ( res && res.form ) {
+					if ( follow.talk || follow.notify.length ) {
+						ronda.ui.onSave( 'impugnar', follow );
+					}
+					return;
 				}
-				if ( !own && info.user && cbNotify.isChecked() ) {
-					after.push( ronda.util.soft( ronda.notifyUser( info.user, ronda.msg( 'paginas-imp-titulo-aviso', k.name, ctx.page ),
-						ronda.msg( 'paginas-imp-texto-aviso', info.user, k.name, ctx.page ) + ( why ? ': ' + why : '' ) + '. ~~' + '~~',
-						ronda.msg( 'paginas-imp-resumo-aviso', k.label, ctx.page ) ) ) );
-				}
-				return $.when.apply( $, after );
+				return impugnFollowUps( follow );
 			} ).then( function () {
-				done( $dlg, ronda.msg( own ? 'paginas-imp-retirada' : 'paginas-imp-feita', k.label ) );
+				draft.clear();
+				done( $dlg, inForm ? ronda.msg( 'paginas-imp-no-texto', k.label ) : ronda.msg( own ? 'paginas-imp-retirada' : 'paginas-imp-feita', k.label ) );
 			}, function ( code, data ) {
 				ronda.ui.setBusy( $dlg, false );
 				if ( code === 'ronda-imp-sem-marcacao' ) {
@@ -4847,14 +4917,17 @@ function openImpugn( ctx ) {
 			} );
 		}
 
+		draft = ronda.ui.draft( 'impugnar:' + ctx.page, { justificativa: $why } );
 		$dlg = ronda.ui.dialog( {
 			title: ronda.msg( own ? 'paginas-imp-titulo-retirar' : 'paginas-imp-titulo', k.label, ctx.page ),
 			width: 560,
 			content: $( '<div></div>' ).append( $head, ronda.ui.row( ronda.msg( own ? 'paginas-imp-motivo-opcional' : 'paginas-imp-motivo' ), $why ), $help,
-				own || !info.user ? $() : cbNotify.$element, own || !talk ? $() : cbTalk.$element ),
+				own || !info.user ? $() : cbNotify.$element, own ? $() : cbEndorsers.map( function ( e ) {
+					return e.cb.$element;
+				} ), own || !talk ? $() : cbTalk.$element ),
 			buttons: [ { text: ronda.msg( own ? 'paginas-imp-botao-retirar' : 'paginas-imp-botao' ), 'class': 'ui-priority-primary ui-button-blue', click: submit },
 				{ text: ronda.msg( 'core-previa-botao' ), click: function () {
-					ronda.ui.previewEdit( ctx.page, removeDeletionTags( info.content, kind ) );
+					ronda.ui.previewEdit( ctx.page, removeDeletionTags( inForm ? $( '#wpTextbox1' ).val() : info.content, kind ) );
 				} },
 				{ text: ronda.msg( 'core-cancelar' ), click: function () {
 					ronda.ui.close( $dlg );
@@ -4864,7 +4937,34 @@ function openImpugn( ctx ) {
 	}, ronda.fail );
 }
 
-ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags };
+/**
+ * Depois da impugnação: o tópico na discussão da página e os avisos (a quem propôs e a
+ * quem endossou). Só dados em `a` (vem também do sessionStorage, depois de publicar).
+ * Falhas aqui não desfazem a impugnação.
+ */
+function impugnFollowUps( a ) {
+	var k = IMP[ a.kind ],
+		base = ronda.msg( 'paginas-imp-resumo', k.label ),
+		after = [];
+
+	if ( a.talk ) {
+		after.push( ronda.util.soft( ronda.api.newSection( a.talk, ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
+			a.why + ' ~~' + '~~', ronda.params( { sectiontitle: ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
+				summary: base, watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) ) );
+	}
+	( a.notify || [] ).forEach( function ( u ) {
+		after.push( ronda.util.soft( ronda.notifyUser( u, ronda.msg( 'paginas-imp-titulo-aviso', k.name, a.page ),
+			ronda.msg( 'paginas-imp-texto-aviso', u, k.name, a.page ) + ( a.why ? ': ' + a.why : '' ) + '. ~~' + '~~',
+			ronda.msg( 'paginas-imp-resumo-aviso', k.label, a.page ) ) ) );
+	} );
+	return $.when.apply( $, after );
+}
+
+ronda.pending.register( 'impugnar', function ( a ) {
+	return impugnFollowUps( a );
+} );
+
+ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags, endorsers: endorsers };
 
 /* ---------------- Registro ---------------- */
 
@@ -4895,7 +4995,8 @@ ronda.registerModule( {
 	title: ronda.msg( 'paginas-imp-dica' ),
 	order: 27,
 	isAvailable: function ( ctx ) {
-		return ( ctx.type === 'view' || ctx.type === 'diff' ) && ctx.exists && !!deletionKind( ctx ) && ronda.can( 'edit' );
+		return ( ctx.type === 'view' || ctx.type === 'diff' || ( ctx.type === 'edit' && ronda.inEditForm() ) ) &&
+			ctx.exists && !!deletionKind( ctx ) && ronda.can( 'edit' );
 	},
 	open: openImpugn
 } );

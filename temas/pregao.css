@@ -308,6 +308,27 @@ html.ronda-tema-pregao .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #7d8b9c !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-pregao #ronda-toolbar .ronda-news-version a {
+	color: #d6dde6 !important;
+}
+
+html.ronda-tema-pregao #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-pregao #ronda-toolbar .ronda-news-badge {
+	color: #fff !important;
+	background: #e03b3d !important;
+}
+
+html.ronda-tema-pregao .ronda-dialog .ronda-diag li,
+html.ronda-tema-pregao .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-pregao .ronda-dialog .ronda-many-toggle {
+	color: #d6dde6 !important;
+}
+
+html.ronda-tema-pregao .ronda-dialog .ronda-many-list {
+	border: 1px solid #263040 !important;
+}
+
 /* Detalhes do tema */
 @keyframes ronda-pregao-fita { from { transform: translateX( 0 ); } to { transform: translateX( -50% ); } }
 @keyframes ronda-pregao-pisca { 50% { opacity: 0.25; } }

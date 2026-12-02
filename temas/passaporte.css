@@ -308,6 +308,27 @@ html.ronda-tema-passaporte .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #5b7a6c !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-passaporte #ronda-toolbar .ronda-news-version a {
+	color: #1d2b25 !important;
+}
+
+html.ronda-tema-passaporte #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-passaporte #ronda-toolbar .ronda-news-badge {
+	color: #fff !important;
+	background: #9b2f33 !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-diag li,
+html.ronda-tema-passaporte .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-passaporte .ronda-dialog .ronda-many-toggle {
+	color: #1d2b25 !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-many-list {
+	border: 1px solid #8fb3a4 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-passaporte #ronda-toolbar .ronda-brand { letter-spacing: 0.35em; text-transform: uppercase; font-weight: normal; }
 html.ronda-tema-passaporte #ronda-toolbar .ronda-brand::before { content: '✶\00a0\00a0'; letter-spacing: 0; }

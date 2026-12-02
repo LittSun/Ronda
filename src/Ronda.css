@@ -1315,3 +1315,54 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 	margin: 0.4em 0 0;
 	font-style: italic;
 }
+
+/* Novidades por versão (meta-painel e faixa) */
+#ronda-toolbar .ronda-news-version {
+	margin-top: 0.3em;
+	font-weight: bold;
+}
+#ronda-toolbar .ronda-news-version:first-child {
+	margin-top: 0;
+}
+#ronda-toolbar .ronda-news-tag {
+	margin-left: 0.4em;
+	padding: 0 0.45em;
+	border-radius: 0.8em;
+	background: var( --background-color-progressive, #36c );
+	color: var( --color-inverted-fixed, #fff );
+	font-size: 0.75em;
+	vertical-align: middle;
+}
+
+/* Diagnóstico */
+.ronda-diag {
+	margin: 0 0 0 1.2em;
+}
+.ronda-diag li {
+	margin: 0.15em 0;
+	word-break: break-word;
+}
+.ronda-diag .ronda-diag-ok::marker {
+	color: var( --color-success, #14866d );
+}
+.ronda-diag .ronda-diag-erro {
+	color: var( --color-error, #d73333 );
+}
+
+/* Impugnar: prazo da ESR */
+.ronda-imp-prazo {
+	font-weight: bold;
+}
+
+/* Reverter várias */
+.ronda-many-list {
+	max-height: 16em;
+	overflow-y: auto;
+	margin: 0.4em 0;
+	padding: 0.3em 0.5em;
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+}
+.ronda-many-toggle {
+	font-size: 0.9em;
+}

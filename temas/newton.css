@@ -308,6 +308,27 @@ html.ronda-tema-newton .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #6e6e73 !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-newton #ronda-toolbar .ronda-news-version a {
+	color: #1d1d1f !important;
+}
+
+html.ronda-tema-newton #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-newton #ronda-toolbar .ronda-news-badge {
+	color: #fff !important;
+	background: #ff3b30 !important;
+}
+
+html.ronda-tema-newton .ronda-dialog .ronda-diag li,
+html.ronda-tema-newton .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-newton .ronda-dialog .ronda-many-toggle {
+	color: #1d1d1f !important;
+}
+
+html.ronda-tema-newton .ronda-dialog .ronda-many-list {
+	border: 1px solid rgba( 0, 0, 0, 0.12 ) !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-newton #ronda-toolbar { padding: 0.35em 0.5em !important; gap: 0.5em !important; align-items: center !important; backdrop-filter: blur( 12px ); }
 html.ronda-tema-newton #ronda-toolbar .ronda-brand::before { content: ''; display: inline-block; width: 3.4em; height: 0.85em; margin-right: 0.8em;

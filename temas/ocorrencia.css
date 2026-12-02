@@ -308,6 +308,27 @@ html.ronda-tema-ocorrencia .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #555 !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-ocorrencia #ronda-toolbar .ronda-news-version a {
+	color: #1a1a1a !important;
+}
+
+html.ronda-tema-ocorrencia #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-ocorrencia #ronda-toolbar .ronda-news-badge {
+	color: #fff !important;
+	background: #a4161a !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-diag li,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-many-toggle {
+	color: #1a1a1a !important;
+}
+
+html.ronda-tema-ocorrencia .ronda-dialog .ronda-many-list {
+	border: 1px solid #1a1a1a !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-ocorrencia #ronda-toolbar .ronda-brand { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85em; }
 html.ronda-tema-ocorrencia #ronda-toolbar .ronda-brand::after { content: '\00a0· B.O. nº 0722/2026'; font-weight: normal; }

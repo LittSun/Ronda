@@ -308,6 +308,27 @@ html.ronda-tema-onibus .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #c78a00 !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-onibus #ronda-toolbar .ronda-news-version a {
+	color: #ffb000 !important;
+}
+
+html.ronda-tema-onibus #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-onibus #ronda-toolbar .ronda-news-badge {
+	color: #fff !important;
+	background: #c62828 !important;
+}
+
+html.ronda-tema-onibus .ronda-dialog .ronda-diag li,
+html.ronda-tema-onibus .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-onibus .ronda-dialog .ronda-many-toggle {
+	color: #1a1a1a !important;
+}
+
+html.ronda-tema-onibus .ronda-dialog .ronda-many-list {
+	border: 3px solid #2b2b2b !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-onibus #ronda-toolbar .ronda-btn .ui-button-text,
 html.ronda-tema-onibus #ronda-toolbar .ronda-brand,
