@@ -43,7 +43,7 @@ test( 'Novidades: faixa só com as novidades, uma vez por versão, e selo "novo"
 
 	$bar.find( '.ronda-brand' ).append( '<span class="ronda-brand-caret"> ▾</span>' );
 	a.ronda.meta.showNews( $bar );
-	assert.match( $bar.text(), /Novidades da versão/ );
+	assert.match( $bar.text(), /Novidades do Ronda/ );
 	assert.doesNotMatch( $bar.text(), /Modo de simulação/, 'sem as configurações' );
 	assert.strictEqual( $bar.find( '.ronda-news-badge' ).length, 1 );
 	assert.strictEqual( a.opcoes[ 'userjs-ronda-novidades' ], a.ronda.version );
@@ -100,4 +100,54 @@ test( 'Informar erro: seção nova com o relato e as informações técnicas', a
 	assert.strictEqual( e.sectiontitle, 'Mover falha' );
 	assert.match( e.text, /^Cliquei e nada\.\n\n\* Versão: <nowiki>/ );
 	assert.match( e.text, /\n\n~~~~$/, 'assinatura no fim, depois dos dados' );
+} );
+
+test( 'Novidades por versão: a faixa mostra só as versões ainda não vistas; o meta-painel destaca as não lidas', () => {
+	const a = comBarra( { options: { 'userjs-ronda-novidades': '0.14.0', 'userjs-ronda-novidades-lidas': '0.14.0' } } );
+	const $bar = a.$( '#ronda-toolbar' );
+
+	a.ronda.news = [ [ a.ronda.version, 'Coisa nova' ], [ '0.14.1', 'Coisa do meio' ], [ '0.14.0', 'Coisa já vista' ] ];
+	$bar.find( '.ronda-brand' ).append( '<span class="ronda-brand-caret"> ▾</span>' );
+	a.ronda.meta.showNews( $bar );
+	const t = $bar.find( '.ronda-news' ).text();
+	assert.match( t, /Coisa nova/ );
+	assert.match( t, /Coisa do meio/ );
+	assert.doesNotMatch( t, /Coisa já vista/ );
+	assert.match( t, /da versão 0\.14\.1 à/ );
+	$bar.find( '.ronda-news' ).remove();
+
+	const serie = a.ronda.version.split( '.' ).slice( 0, 2 ).join( '.' );
+	a.ronda.news = [ [ a.ronda.version, 'Coisa nova' ], [ serie + '.0', 'Coisa da série' ], [ '0.14.0', 'Coisa já vista' ] ];
+	a.ronda.openMeta();
+	const $v = a.$( '.ronda-meta .ronda-news-version' );
+	assert.strictEqual( $v.length, 2, 'só a série atual no meta-painel' );
+	assert.doesNotMatch( a.$( '.ronda-meta' ).text(), /Coisa já vista/ );
+	assert.match( a.$( '.ronda-meta .ronda-news-older' ).text(), /Versões anteriores/ );
+	assert.strictEqual( $v.filter( '.ronda-news-new' ).length, 2, 'as não lidas destacadas' );
+	assert.ok( a.ronda.compareVersions( '0.14.10', '0.14.2' ) > 0 );
+} );
+
+test( 'Diagnóstico: arquivos e falhas do carregador, módulos e versão publicada (desatualizado → botão Atualizar)', async () => {
+	const a = comBarra( { responder: ( p ) => p.prop === 'revisions' && /Ronda-core\.js$/.test( p.titles )
+		? { query: { pages: [ { revisions: [ { timestamp: '2026-12-02T03:00:00Z', comment: 'Atualização do Ronda 99.0.0' } ] } ] } } : undefined } );
+
+	a.window.rondaLoader = { base: 'Usuário:Little Sunshine/Scripts/', files: [ 'Ronda-core.js', 'Ronda-admin.js', 'Ronda.css' ],
+		loaded: [ 'Ronda-core.js' ], failed: { 'Ronda-admin.js': 'x is not defined' } };
+	a.ronda.openDiagnostics();
+	await a.ate( () => /99\.0\.0/.test( a.$( '.ronda-diag' ).text() ) );
+	const t = a.$( '.ronda-diag' ).text();
+
+	assert.match( t, /pelo carregador/ );
+	assert.match( t, /Arquivos executados: 1\/2/ );
+	assert.match( t, /Ronda-admin\.js: x is not defined/ );
+	assert.match( t, /registrados/ );
+	assert.match( t, /há uma versão mais nova/ );
+	assert.ok( a.$( '.ronda-diag-atualizar' ).is( function () {
+		return this.style.display !== 'none';
+	} ), 'botão de atualizar visível' );
+
+	// O relato leva o estado do carregamento e a versão publicada
+	a.ronda.openReport();
+	await a.ate( () => /Versão publicada/.test( a.$( '.ronda-report-env' ).text() ) );
+	assert.match( a.$( '.ronda-report-env' ).text(), /Arquivos com falha: Ronda-admin\.js/ );
 } );

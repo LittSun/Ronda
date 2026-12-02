@@ -42,7 +42,8 @@ if ( window.ronda || window.rondaLoaderStarted ) {
 }
 window.rondaLoaderStarted = true;
 // Lista de arquivos para o "Atualizar o Ronda" do meta-painel (que pede os mesmos endereços)
-window.rondaLoader = { base: BASE, files: [ MESSAGES, CORE ].concat( HELPERS, STYLES ) };
+// e para o diagnóstico (o que carregou, o que falhou e por quê)
+window.rondaLoader = { base: BASE, files: [ MESSAGES, CORE ].concat( HELPERS, STYLES ), loaded: [], failed: {} };
 
 function log( level ) {
 	// eslint-disable-next-line no-console
@@ -73,13 +74,16 @@ function request( file ) {
 function run( item ) {
 	if ( item.error ) {
 		log( 'error', 'não foi possível baixar ' + item.file + ' (' + item.error + ')' );
+		window.rondaLoader.failed[ item.file ] = 'download: ' + item.error;
 		return false;
 	}
 	try {
 		$.globalEval( item.code + '\n//# sourceURL=' + item.file );
+		window.rondaLoader.loaded.push( item.file );
 		return true;
 	} catch ( e ) {
 		log( 'error', 'erro ao executar ' + item.file, e );
+		window.rondaLoader.failed[ item.file ] = String( e && e.message || e );
 		return false;
 	}
 }

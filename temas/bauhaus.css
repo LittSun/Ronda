@@ -308,6 +308,27 @@ html.ronda-tema-bauhaus .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #1e4fa3 !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-news-version a {
+	color: #111 !important;
+}
+
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-news-badge {
+	color: #fff !important;
+	background: #e53935 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-diag li,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-many-toggle {
+	color: #111 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-many-list {
+	border: 3px solid #111 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-bauhaus #ronda-toolbar .ronda-brand { text-transform: lowercase; letter-spacing: 0.05em; font-weight: bold; position: relative; padding-right: 2.2em; }
 html.ronda-tema-bauhaus #ronda-toolbar .ronda-brand::after { content: ''; position: absolute; right: 0.6em; top: 50%; width: 0.9em; height: 0.9em; margin-top: -0.45em; background: #f9c80e; border-radius: 50%; }

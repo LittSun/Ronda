@@ -308,6 +308,27 @@ html.ronda-tema-brutalismo .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #000 !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-brutalismo #ronda-toolbar .ronda-news-version a {
+	color: #000 !important;
+}
+
+html.ronda-tema-brutalismo #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-brutalismo #ronda-toolbar .ronda-news-badge {
+	color: #fff !important;
+	background: #d50000 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-diag li,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-brutalismo .ronda-dialog .ronda-many-toggle {
+	color: #000 !important;
+}
+
+html.ronda-tema-brutalismo .ronda-dialog .ronda-many-list {
+	border: 3px solid #000 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-brutalismo #ronda-toolbar .ronda-brand { text-transform: uppercase; font-weight: bold; font-size: 1.15em; }
 html.ronda-tema-brutalismo #ronda-toolbar .ronda-btn .ui-button-text { text-transform: uppercase; font-weight: bold; }

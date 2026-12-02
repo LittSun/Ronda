@@ -145,3 +145,72 @@ test( 'Impugnar ER: sem a orientação da ESR (WP:ESR-IMP, consenso); ligação 
 	assert.match( $d.text(), /ER — A4/ );
 	assert.strictEqual( $d.find( 'input[type=checkbox]' ).eq( 0 ).prop( 'checked' ), false );
 } );
+
+test( 'Endossantes: quem mudou o texto da marcação depois dela; opção de avisá-los (desmarcada)', async () => {
+	const a = montar( { revs: [
+		rev( 13, 'Outro', '{{ESR2|Sem fontes. Concordo. ~~~~|1}}\nTexto do artigo. Mais texto.' ),
+		rev( 12, 'Apoiador', '{{ESR2|Sem fontes. Concordo. ~~~~|1}}\nTexto do artigo.' ),
+		rev( 11, 'Fulano', '{{ESR2|Sem fontes.|1}}\nTexto do artigo.' ),
+		rev( 10, 'Criador', 'Texto do artigo.' ) ] } );
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.ate( () => dialogo( a ).length );
+	const $d = dialogo( a );
+	const $cbs = $d.find( 'input[type=checkbox]' );
+
+	assert.match( $d.text(), /Avisar também Apoiador/ );
+	assert.doesNotMatch( $d.text(), /Avisar também Outro/, 'não mexeu na marcação' );
+	assert.strictEqual( $cbs.eq( 1 ).prop( 'checked' ), false );
+	$cbs.eq( 1 ).prop( 'checked', true );
+	$d.find( 'textarea' ).val( 'Há fontes agora' );
+	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length >= 2 );
+	assert.ok( a.escritas( 'edit' ).some( ( e ) => e.title === 'Usuário(a) Discussão:Apoiador' ) );
+	assert.ok( !a.escritas( 'edit' ).some( ( e ) => e.title === 'Usuário(a) Discussão:Fulano' ), 'quem propôs não foi marcado' );
+} );
+
+test( 'No formulário de edição: tira do texto da caixa, junta o resumo e deixa os avisos para depois de publicar', async () => {
+	const a = criar( { ctx: Object.assign( {}, artigo, { type: 'edit' } ), config: { wgAction: 'edit' },
+		responder: ( p ) => p.prop === 'revisions' && p.rvlimit ? { query: { pages: [ { revisions: [
+			rev( 11, 'Fulano', ESR + 'Texto do artigo.' ), rev( 10, 'Criador', 'Texto do artigo.' ) ] } ] } } : undefined } );
+
+	a.$( 'body' ).append( '<form id="editform"><textarea id="wpTextbox1"></textarea><input id="wpSummary"><button type="button" id="wpSave">Publicar</button></form>' );
+	a.$( '#wpTextbox1' ).val( ESR + 'Texto do artigo, já melhorado na caixa.' );
+	assert.ok( a.ronda.getModule( 'impugnar' ).isAvailable( a.ronda.ctx ), 'detecta pelo texto da caixa' );
+
+	a.ronda.getModule( 'impugnar' ).open( a.ronda.ctx );
+	await a.ate( () => dialogo( a ).length );
+	const $d = dialogo( a );
+	$d.find( 'input[type=checkbox]' ).eq( 0 ).prop( 'checked', true );
+	$d.find( 'textarea' ).val( 'Fontes acrescentadas' );
+	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.$( '#wpTextbox1' ).val().indexOf( 'ESR2' ) === -1 );
+
+	assert.strictEqual( a.$( '#wpTextbox1' ).val(), 'Texto do artigo, já melhorado na caixa.' );
+	assert.match( a.$( '#wpSummary' ).val(), /Impugnação de ESR: Fontes acrescentadas/ );
+	assert.strictEqual( a.escritas( 'edit' ).length, 0, 'nada gravado antes de publicar' );
+
+	// Publicou: o aviso a quem propôs roda na página seguinte
+	a.$( '#wpSave' ).trigger( 'click' );
+	let r;
+	a.ronda.pending.run( 'Teste' ).then( ( x ) => {
+		r = x;
+	} );
+	await a.ate( () => r && a.escritas( 'edit' ).length );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].title, 'Usuário(a) Discussão:Fulano' );
+} );
+
+test( 'Impugnar ESR: a data do prazo (1=3 de dezembro) não aparece como justificativa', async () => {
+	const a = montar( { marca: '{{ESR2|1=3 de dezembro|2=Sem notoriedade demonstrada}}\n' } );
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.ate( () => dialogo( a ).length );
+	const topo = dialogo( a ).find( '.ronda-imp-marcacao' ).text();
+	assert.match( topo, /ESR — Sem notoriedade demonstrada/ );
+	assert.doesNotMatch( topo, /dezembro/ );
+
+	const b = montar( { marca: '{{ESR2|1=3 de dezembro}}\n' } );
+	b.ronda.getModule( 'impugnar' ).open( artigo );
+	await b.ate( () => dialogo( b ).length );
+	assert.strictEqual( dialogo( b ).find( '.ronda-imp-marcacao strong' ).parent().contents().first().text(), 'ESR' );
+} );

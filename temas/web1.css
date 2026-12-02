@@ -308,6 +308,27 @@ html.ronda-tema-web1 .ronda-dialog .ronda-hist .ronda-feed-muted {
 	color: #800080 !important;
 }
 
+/* ---- Interface da 0.15: novidades por versão, diagnóstico, prazo da ESR, Reverter várias ---- */
+html.ronda-tema-web1 #ronda-toolbar .ronda-news-version a {
+	color: #000 !important;
+}
+
+html.ronda-tema-web1 #ronda-toolbar .ronda-news-tag,
+html.ronda-tema-web1 #ronda-toolbar .ronda-news-badge {
+	color: #ff0000 !important;
+	background: #c0c0c0 !important;
+}
+
+html.ronda-tema-web1 .ronda-dialog .ronda-diag li,
+html.ronda-tema-web1 .ronda-dialog .ronda-imp-prazo,
+html.ronda-tema-web1 .ronda-dialog .ronda-many-toggle {
+	color: #000 !important;
+}
+
+html.ronda-tema-web1 .ronda-dialog .ronda-many-list {
+	border: 3px outset #e0e0e0 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-web1 #ronda-toolbar .ronda-btn .ui-button-text { text-decoration: underline; font-size: 1.05em; }
 html.ronda-tema-web1 #ronda-toolbar .ronda-toolbar-group .ronda-btn + .ronda-btn .ui-button-text::before { content: '| '; color: #000; text-decoration: none; display: inline-block; margin-right: 0.3em; }
