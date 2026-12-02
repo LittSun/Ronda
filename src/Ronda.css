@@ -1366,3 +1366,8 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 .ronda-many-toggle {
 	font-size: 0.9em;
 }
+
+#ronda-toolbar .ronda-news-older {
+	margin-top: 0.3em;
+	font-size: 0.9em;
+}

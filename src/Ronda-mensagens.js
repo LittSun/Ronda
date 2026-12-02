@@ -97,6 +97,7 @@ window.rondaMessages = {
 	'core-meta-historico': 'Histórico de versões',
 	'core-meta-informar-erro': 'Informar erro',
 	'core-novidades-desde': 'Novidades do Ronda, da versão $1 à $2',
+	'core-novidades-anteriores': 'Versões anteriores, no histórico de versões',
 	'core-atualizar': 'Forçar atualização do Ronda',
 	'core-reverter-experiente': 'Links rápidos: confirmar antes de reverter contas com pelo menos N edições ou com o direito de reverter (0 = nunca)',
 	'core-rascunho-recuperado': 'Rascunho recuperado: o texto que você tinha digitado voltou.',
