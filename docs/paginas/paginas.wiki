@@ -11,7 +11,7 @@ Esta página descreve as ferramentas do Ronda para cuidar de páginas: o painel 
 * as reversões das últimas 24 horas por usuário; a partir de três, em destaque, como possível guerra de edições;
 * tamanho e qualidade, inclusive a '''qualidade estimada''' pelos critérios do quadro de parâmetros de qualidade, com o que falta para o nível seguinte, um link para ver todos os critérios e a contagem de referências;
 * as marcações de manutenção presentes;
-* as ligações: categorias, afluentes do domínio principal (nos artigos), outras línguas e item no Wikidata;
+* as ligações: categorias, afluentes do domínio principal (nos artigos), outras línguas e item no Wikidata. Se a página ainda não registrou o item, o Ronda confere no próprio Wikidata e oferece purgar; sem item ligado, oferece procurar um no Wikidata;
 * o que falta patrulhar, com a opção de marcar como patrulhada uma página nova, e as visualizações dos últimos 30 dias.
 
 Para páginas eliminadas, o painel mostra quem eliminou, quando e por quê, quantas eliminações e restauros a página já teve, quem criou a última versão, a discussão de eliminação (se houver) e se ainda há ligações para ela. Quem vê edições eliminadas também vê a última edição antes da eliminação, as edições e os editores; administradores têm o atalho para restaurar.

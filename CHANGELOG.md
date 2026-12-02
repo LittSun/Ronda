@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.15.3 — 02/12/2026
+- **Informações › Ligações**: o painel dizia "sem item no Wikidata" para páginas que têm item. Ele lia só as propriedades da página na wiki, que só registram o item quando a página é reprocessada. Agora, sem o item ali, o Ronda confere no próprio Wikidata qual item está ligado à página. Se houver, mostra o item com "a página ainda não registrou o item; purgar". Se não houver, mostra "sem item ligado no Wikidata (procurar)", com uma busca no Wikidata para achar um item que exista sem a ligação.
+
 ## 0.15.2 — 02/12/2026
 - **Novidades no meta-painel**: só as da série atual (hoje, 0.15.x), com um link para o histórico de versões quando há séries anteriores. Ao sair a 0.16.0, as da 0.15 saem do meta-painel sozinhas. A faixa automática continua mostrando todas as versões ainda não vistas.
 
