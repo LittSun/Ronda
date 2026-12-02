@@ -59,21 +59,7 @@ Três recursos para guardar:
 * Depois de cada ação que edita uma página, a notificação traz o link '''Desfazer''', válido por 10 minutos.
 
 == Documentação ==
-{| class="wikitable"
-! Página !! O que tem
-|-
-| [[/Patrulha]] || Reversão, avisos, filas de patrulha e o painel do usuário.
-|-
-| [[/Páginas]] || Manutenção, mover, propostas de eliminação e impugnação, o painel da página, buscas e pedidos.
-|-
-| [[/Administração]] || Eliminar, restaurar, desligar, bloquear, proteger e Lote; quem vê cada ferramenta; páginas blindadas.
-|-
-| [[/Interface]] || A barra e os botões, meta-painel, paleta de comandos, Desfazer e histórico, preferências, vigilância, simulação, temas e configuração pelo common.js.
-|-
-| [[/Problemas]] || O que fazer quando algo não funciona, e perguntas frequentes.
-|-
-| [[/Changelog]] || Histórico de versões.
-|}
+{{Usuário:Little Sunshine/Ronda/Navegação}}
 
 == Para quem vem do FastButtons ou do DiffTools ==
 O Ronda faz as tarefas das duas ferramentas, com algumas diferenças de nome e de lugar:

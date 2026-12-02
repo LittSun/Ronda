@@ -108,9 +108,9 @@ Cada assunto tem uma página certa, e as outras só apontam para ela:
 | `paginas/administracao.wiki` (/Administração) | Quem vê cada ferramenta, Eliminar, Restaurar, Desligar, Bloquear, Proteger, Lote, páginas blindadas, motivos e cuidados |
 | `paginas/interface.wiki` (/Interface) | Barra e índice dos botões, meta-painel, novidades, paleta, Desfazer, histórico, rascunhos, preferências (por aba), vigilância, simulação, temas e `window.rondaConfig` |
 | `paginas/problemas.wiki` (/Problemas) | Sintoma → solução, perguntas frequentes e como relatar erros |
-| `paginas/navegacao.wiki` (/Navegação) | Barra de navegação incluída no topo de cada subpágina |
+| `paginas/navegacao.wiki` (/Navegação) | Caixa de navegação (estilos do AutoWikiBrowser) no topo de cada subpágina e na seção Documentação da principal; `%RONDA_VERSAO%` vira a versão na publicação |
 
-Para uma função nova: descreva-a na subpágina do assunto (e, se for um botão, acrescente-o ao índice de /Interface); a página principal só muda se a função alterar o que o Ronda é, quem pode usá-lo ou como começar. Uma opção nova entra na tabela de abas de /Interface e, se puder ser definida pelo common.js, na tabela de `window.rondaConfig`. Uma subpágina nova precisa entrar em `paginas.json`, na navegação e no índice da página principal.
+Para uma função nova: descreva-a na subpágina do assunto (e, se for um botão, acrescente-o ao índice de /Interface); a página principal só muda se a função alterar o que o Ronda é, quem pode usá-lo ou como começar. Uma opção nova entra na tabela de abas de /Interface e, se puder ser definida pelo common.js, na tabela de `window.rondaConfig`. Uma subpágina nova precisa entrar em `paginas.json` e na navegação (que também é o índice da página principal).
 
 **Edições feitas na wiki:** a documentação (principal e subpáginas) e o histórico só são substituídos se a última edição foi da própria publicação (resumo "Atualização do Ronda…"). Se alguém editou na wiki, a página é pulada com um aviso no Actions: leve a mudança para o arquivo do repositório e rode o workflow com **Substituir a documentação mesmo se editada na wiki**.
 

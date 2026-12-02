@@ -1,3 +1,29 @@
-<div role="navigation" class="noprint" style="margin-bottom:1em">''Documentação do Ronda:'' [[Usuário:Little Sunshine/Ronda|Início]] · [[Usuário:Little Sunshine/Ronda/Patrulha|Patrulha]] · [[Usuário:Little Sunshine/Ronda/Páginas|Páginas]] · [[Usuário:Little Sunshine/Ronda/Administração|Administração]] · [[Usuário:Little Sunshine/Ronda/Interface|Interface e preferências]] · [[Usuário:Little Sunshine/Ronda/Problemas|Problemas e dúvidas]] · [[Usuário:Little Sunshine/Ronda/Changelog|Histórico de versões]]</div><noinclude>
-Navegação entre as páginas da documentação do [[Usuário:Little Sunshine/Ronda|Ronda]]. A página atual aparece em negrito, sem link. Publicada pela integração do repositório (<code>docs/paginas/navegacao.wiki</code>); para mudar, edite lá.
+<templatestyles src="AutoWikiBrowser/styles.css"/><div class="awb">
+{{navbar-header|1=<span class="awb-title">Ronda %RONDA_VERSAO%</span>|2=Usuário:Little Sunshine/Ronda/Navegação}}
+<ul class="awb-main">
+<li>'''[[Usuário:Little Sunshine/Ronda|Início]]'''<br />O que é, quem pode usar, instalação e primeiros passos</li>
+<li>'''[[Usuário:Little Sunshine/Ronda/Patrulha|Patrulha]]'''<br />Reversão, avisos, filas e o painel do usuário</li>
+<li>'''[[Usuário:Little Sunshine/Ronda/Páginas|Páginas]]'''<br />Manutenção, mover, eliminação e o painel da página</li>
+<li>'''[[Usuário:Little Sunshine/Ronda/Administração|Administração]]'''<br />Ferramentas para eliminadores e administradores</li>
+<li>'''[[Usuário:Little Sunshine/Ronda/Interface|Interface e preferências]]'''<br />Barra, paleta, Desfazer, preferências e temas</li>
+</ul>
+<div class="awb-second">
+{{flatlist|1=
+
+*[[Usuário:Little Sunshine/Ronda/Problemas|Problemas e dúvidas]]
+*[[Usuário:Little Sunshine/Ronda/Changelog|Histórico de versões]]
+*[[Usuário Discussão:Little Sunshine/Ronda|Discussão e relatos de erros]]
+*[[U:LS/RQ|Questionário]]
+*[[Usuário:Little Sunshine/Ronda/Userbox|Userbox]]
+*[[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Ronda-loader.js]]
+*[https://github.com/LittSun/Ronda Código no GitHub]
+}}
+{{Caixa de pesquisa
+ |prefixo = Usuário:Little Sunshine/Ronda
+ |largura = 30
+ |local do botão = direita
+}}
+</div>
+</div><noinclude>
+Caixa de navegação da documentação do [[Usuário:Little Sunshine/Ronda|Ronda]], no topo de cada subpágina. Usa os estilos da [[Predefinição:AutoWikiBrowser|navegação do AutoWikiBrowser]]. A versão é preenchida pela publicação automática; o texto-fonte está em <code>docs/paginas/navegacao.wiki</code>, no [https://github.com/LittSun/Ronda repositório].
 </noinclude>
