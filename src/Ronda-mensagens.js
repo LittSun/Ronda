@@ -488,6 +488,7 @@ window.rondaMessages = {
 	'patrulha-listar-botao': 'Filas',
 	'patrulha-paginas-vigiadas-mudancas-recentes-paginas-novas': 'Páginas vigiadas, mudanças recentes, páginas novas, edições a revisar e eliminação rápida',
 	'patrulha-a-pagina-nao-tem-revisoes': 'a página não tem revisões',
+	'patrulha-pagina-nao-encontrada': 'a página "$1" não foi encontrada',
 	'patrulha-a-ultima-edicao-e-de-nao': 'a última edição é de $1, não de $2',
 	'patrulha-ha-mais-de-50-edicoes-seguidas': 'há mais de 50 edições seguidas de $1',
 	'patrulha-todas-as-edicoes-da-pagina-sao': 'todas as edições da página são de $1 (não há versão anterior de outra pessoa)',

@@ -3737,16 +3737,37 @@ function cfg() {
 	return ronda.config.revert;
 }
 
-function revertNow( title, user, mode, reason ) {
-	return ronda.api.get( {
-		action: 'query',
-		titles: title,
-		prop: 'revisions',
-		rvprop: 'ids|user|timestamp',
-		rvlimit: 50
+/**
+ * Título da página de uma revisão. Nas contribuições, o link do título pode não trazer
+ * o título exato; o número da revisão (data-mw-revid da linha) sempre traz.
+ */
+function titleOfRevision( revid, fallback ) {
+	if ( !revid ) {
+		return $.Deferred().resolve( fallback ).promise();
+	}
+	return ronda.api.get( { action: 'query', revids: revid, prop: 'info' } ).then( function ( data ) {
+		var p = ( data.query && data.query.pages || [] )[ 0 ];
+
+		return p && p.title && !p.missing ? p.title : fallback;
+	}, function () {
+		return fallback;
+	} );
+}
+
+function revertNow( title, user, mode, reason, revid ) {
+	return titleOfRevision( revid, title ).then( function ( t ) {
+		title = t;
+		return ronda.api.get( {
+			action: 'query',
+			titles: title,
+			prop: 'revisions',
+			rvprop: 'ids|user|timestamp',
+			rvlimit: 50
+		} );
 	} ).then( function ( data ) {
-		var revs = ( data.query.pages[ 0 ] || {} ).revisions || [],
-			plan = quickPlan( revs, user ),
+		var page = data.query.pages[ 0 ] || {},
+			revs = page.revisions || [],
+			plan = page.missing ? { ok: false, reason: ronda.msg( 'patrulha-pagina-nao-encontrada', title ) } : quickPlan( revs, user ),
 			useRollback = mode === 'vandal' && ronda.can( 'rollback' ),
 			tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary : cfg().summary,
 			summary;
@@ -3759,6 +3780,7 @@ function revertNow( title, user, mode, reason ) {
 			? ronda.revertSummary( tpl, { restored: plan.good.user, target: user, revid: plan.good.revid, comment: reason } )
 			: fillSummary( tpl, plan.good.user, user, plan.good.revid, reason );
 
+		plan.title = title;
 		if ( useRollback ) {
 			return ronda.api.postWithToken( 'rollback', ronda.params( {
 				action: 'rollback',
@@ -3867,10 +3889,11 @@ function status( $box, type, text ) {
 }
 
 /** Executa a reversão rápida a partir de um conjunto de links */
-function quick( $box, title, user, mode ) {
+function quick( $box, title, user, mode, revid ) {
 	function go( reason ) {
 		status( $box, '', 'revertendo…' );
-		revertNow( title, user, mode, reason ).then( function ( plan ) {
+		revertNow( title, user, mode, reason, revid ).then( function ( plan ) {
+			title = plan.title || title;
 			status( $box, 'ok', ronda.msg( 'patrulha-revertido-edicao-oes', plan.count ) );
 			mw.notify( ronda.msg( 'patrulha-revertida-s-edicao-oes-de-em', plan.count, user, title ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 
@@ -3957,7 +3980,7 @@ function link( text, title, fn, cls ) {
 }
 
 /** [reverter | +comentário | vandalismo] */
-function revertLinks( title, user ) {
+function revertLinks( title, user, revid ) {
 	var $box = $( '<span class="ronda-quick"></span>' );
 
 	if ( !user || user === mw.config.get( 'wgUserName' ) || !ronda.can( 'edit' ) ) {
@@ -3965,13 +3988,13 @@ function revertLinks( title, user ) {
 	}
 	$box.append( '[',
 		link( 'reverter', ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {
-			quick( $box, title, user, 'normal' );
+			quick( $box, title, user, 'normal', revid );
 		} ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( 'patrulha-reverter-comentario-dica' ), function () {
-			quick( $box, title, user, 'comment' );
+			quick( $box, title, user, 'comment', revid );
 		}, 'ronda-quick-comment' ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-vandalismo' ), ronda.msg( 'patrulha-reverter-como-vandalismo-e-abrir-o' ), function () {
-			quick( $box, title, user, 'vandal' );
+			quick( $box, title, user, 'vandal', revid );
 		}, 'ronda-quick-vandal' ), ']' );
 	return $box;
 }
@@ -4032,10 +4055,12 @@ function decorate( $root ) {
 	if ( special === 'Contributions' && links.contribs ) {
 		$root.find( 'li.mw-contributions-current' ).not( ':has(.ronda-quick)' ).each( function () {
 			var $li = $( this ),
-				title = $li.find( 'a.mw-contributions-title' ).first().text();
+				$a = $li.find( 'a.mw-contributions-title' ).first(),
+				title = $a.attr( 'title' ) || $a.text();
 
 			if ( title && ctx.targetUser ) {
-				$li.append( ' ', revertLinks( title, ctx.targetUser ) );
+				// A revisão da linha decide a página (o título do link é só o plano B)
+				$li.append( ' ', revertLinks( title, ctx.targetUser, $li.attr( 'data-mw-revid' ) ) );
 			}
 		} );
 	}

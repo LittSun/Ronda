@@ -79,3 +79,36 @@ test( '+comentário: o comentário é obrigatório; "reverter" continua direto',
 	assert.strictEqual( a.escritas( 'edit' ).length, 1 );
 	assert.doesNotMatch( a.escritas( 'edit' )[ 0 ].summary, /boa-fé/ );
 } );
+
+test( 'Contribuições (ex.: conta temporária): a revisão da linha decide a página, não o texto do link', async () => {
+	const temp = '~2025-12345-67';
+	const a = criar( { ctx: { type: 'contribs', ns: -1, page: 'Especial:Contribuições/' + temp, targetUser: temp },
+		responder: ( p ) => {
+			if ( p.revids === '106' && p.prop === 'info' ) {
+				return { query: { pages: [ { pageid: 9, ns: 0, title: 'Artigo certo' } ] } };
+			}
+			if ( p.prop === 'revisions' && p.rvlimit ) {
+				return p.titles === 'Artigo certo'
+					? { query: { pages: [ { title: 'Artigo certo', revisions: [ { revid: 106, user: temp }, { revid: 105, user: 'Beltrano' } ] } ] } }
+					: { query: { pages: [ { title: p.titles, missing: true } ] } };
+			}
+		} } );
+
+	a.$( 'body' ).append( a.$( '<div id="li"></div>' ).append( a.ronda.quick.links( 'Texto do link', temp, '106' ) ) );
+	a.$( '#li .ronda-quick a' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	const e = a.escritas( 'edit' )[ 0 ];
+	assert.strictEqual( e.title, 'Artigo certo' );
+	assert.strictEqual( e.undo, 106 );
+	assert.strictEqual( e.undoafter, 105 );
+} );
+
+test( 'Página não encontrada: a mensagem diz qual', async () => {
+	const a = criar( { ctx: { type: 'contribs', ns: -1, page: 'Especial:Contribuições/Fulano', targetUser: 'Fulano' },
+		responder: ( p ) => p.prop === 'revisions' && p.rvlimit ? { query: { pages: [ { title: p.titles, missing: true } ] } } : undefined } );
+
+	a.$( 'body' ).append( a.$( '<div id="li"></div>' ).append( a.ronda.quick.links( 'Sumida', 'Fulano' ) ) );
+	a.$( '#li .ronda-quick a' ).first().trigger( 'click' );
+	await a.ate( () => a.notificacoes.length );
+	assert.ok( a.notificacoes.some( ( n ) => /"Sumida" não foi encontrada/.test( n ) ) );
+} );
