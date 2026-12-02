@@ -15,7 +15,8 @@
  * - Ronda-Documentacao.wiki, docs/documentacao.wiki com a versão da infobox
  *   atualizada e ligada ao histórico;
  * - Ronda-Doc-<arquivo>.wiki, as subpáginas da documentação (docs/paginas/*.wiki,
- *   listadas em docs/paginas/paginas.json), e Ronda-Doc-paginas.json, a lista delas
+ *   listadas em docs/paginas/paginas.json, com %RONDA_VERSAO% trocado pela versão),
+ *   e Ronda-Doc-paginas.json, a lista delas
  *   para a publicação.
  *
  * Uso (na raiz do repositório):  npm install && npm run wiki
@@ -261,7 +262,9 @@ function changelogWiki( md, docPage ) {
 		if ( !fs.existsSync( src ) ) {
 			throw new Error( 'docs/paginas/paginas.json: arquivo inexistente ' + f );
 		}
-		fs.copyFileSync( src, path.join( out, dest ) );
+		// %RONDA_VERSAO% → versão atual, ligada ao histórico
+		fs.writeFileSync( path.join( out, dest ), fs.readFileSync( src, 'utf8' )
+			.replace( /%RONDA_VERSAO%/g, '[[Usuário:Little Sunshine/Ronda/Changelog#' + version + '|' + version + ']]' ) );
 		published.push( { file: dest, subpage: list[ f ] } );
 		console.log( 'docs/paginas/' + f + ' → ' + dest + ' (/' + list[ f ] + ')' );
 	} );

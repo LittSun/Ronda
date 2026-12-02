@@ -12,7 +12,7 @@
 |código             = [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
 |github             = LittSun/Ronda
 }}
-O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reúne as tarefas de patrulhamento, manutenção e administração da Wikipédia: reverter edições, avisar usuários, marcar páginas para manutenção ou eliminação, fazer pedidos aos administradores e, para quem tem as permissões, eliminar, bloquear, proteger e agir em lote. Ele substitui o FastButtons e o DiffTools, com as mesmas predefinições e os mesmos avisos da comunidade.
+O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reúne as tarefas de patrulhamento, manutenção e administração da Wikipédia: reverter edições, avisar usuários, marcar páginas para manutenção ou eliminação, fazer pedidos aos administradores e, para quem tem as permissões, eliminar, bloquear, proteger e agir em lote. Ele unifica as funcionalidades do FastButtons e do DiffTools numa única plataforma de patrulha, manutenção e administração, com as mesmas predefinições e avisos da comunidade, oferecendo também vários avisos ou marcações numa só edição, operações em lote, filas de patrulha com alertas do filtro de abusos, Desfazer depois de cada ação e painéis que permitem agir sem sair da página.
 
 Os botões mudam conforme a página e as permissões de quem usa. O Ronda facilita as tarefas, mas não substitui as políticas: antes de agir, confira os critérios aplicáveis, como [[Wikipédia:Vandalismo]] ou [[WP:ER]].
 {{Usuário:Little Sunshine/Ronda/Userbox|posição=right}}
@@ -59,21 +59,7 @@ Três recursos para guardar:
 * Depois de cada ação que edita uma página, a notificação traz o link '''Desfazer''', válido por 10 minutos.
 
 == Documentação ==
-{| class="wikitable"
-! Página !! O que tem
-|-
-| [[/Patrulha]] || Reversão, avisos, filas de patrulha e o painel do usuário.
-|-
-| [[/Páginas]] || Manutenção, mover, propostas de eliminação e impugnação, o painel da página, buscas e pedidos.
-|-
-| [[/Administração]] || Eliminar, restaurar, desligar, bloquear, proteger e Lote; quem vê cada ferramenta; páginas blindadas.
-|-
-| [[/Interface]] || A barra e os botões, meta-painel, paleta de comandos, Desfazer e histórico, preferências, vigilância, simulação, temas e configuração pelo common.js.
-|-
-| [[/Problemas]] || O que fazer quando algo não funciona, e perguntas frequentes.
-|-
-| [[/Changelog]] || Histórico de versões.
-|}
+{{Usuário:Little Sunshine/Ronda/Navegação}}
 
 == Para quem vem do FastButtons ou do DiffTools ==
 O Ronda faz as tarefas das duas ferramentas, com algumas diferenças de nome e de lugar:
