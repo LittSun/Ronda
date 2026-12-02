@@ -43,7 +43,8 @@ test( 'Novidades: faixa só com as novidades, uma vez por versão, e selo "novo"
 
 	$bar.find( '.ronda-brand' ).append( '<span class="ronda-brand-caret"> ▾</span>' );
 	a.ronda.meta.showNews( $bar );
-	assert.match( $bar.text(), /Novidades do Ronda/ );
+	// "Novidades da versão X" (uma versão) ou "Novidades do Ronda, da versão X à Y" (várias)
+	assert.match( $bar.text(), /Novidades d[ao] /, 'depende das novidades atuais' );
 	assert.doesNotMatch( $bar.text(), /Modo de simulação/, 'sem as configurações' );
 	assert.strictEqual( $bar.find( '.ronda-news-badge' ).length, 1 );
 	assert.strictEqual( a.opcoes[ 'userjs-ronda-novidades' ], a.ronda.version );
@@ -102,25 +103,25 @@ test( 'Informar erro: seção nova com o relato e as informações técnicas', a
 	assert.match( e.text, /\n\n~~~~$/, 'assinatura no fim, depois dos dados' );
 } );
 
-test( 'Novidades por versão: a faixa mostra só as versões ainda não vistas; o meta-painel destaca as não lidas', () => {
-	const a = comBarra( { options: { 'userjs-ronda-novidades': '0.14.0', 'userjs-ronda-novidades-lidas': '0.14.0' } } );
+test( 'Novidades por versão: a faixa mostra só as versões ainda não vistas; o meta-painel, só a série atual', () => {
+	// Versões fictícias: o teste não depende da versão nem das novidades reais
+	const a = comBarra( { options: { 'userjs-ronda-novidades': '9.7.0', 'userjs-ronda-novidades-lidas': '9.7.0' } } );
 	const $bar = a.$( '#ronda-toolbar' );
 
-	a.ronda.news = [ [ a.ronda.version, 'Coisa nova' ], [ '0.14.1', 'Coisa do meio' ], [ '0.14.0', 'Coisa já vista' ] ];
+	a.ronda.version = '9.8.7';
+	a.ronda.news = [ [ '9.8.7', 'Coisa nova' ], [ '9.8.1', 'Coisa do meio' ], [ '9.7.0', 'Coisa já vista' ] ];
 	$bar.find( '.ronda-brand' ).append( '<span class="ronda-brand-caret"> ▾</span>' );
 	a.ronda.meta.showNews( $bar );
 	const t = $bar.find( '.ronda-news' ).text();
 	assert.match( t, /Coisa nova/ );
 	assert.match( t, /Coisa do meio/ );
 	assert.doesNotMatch( t, /Coisa já vista/ );
-	assert.match( t, /da versão 0\.14\.1 à/ );
+	assert.match( t, /da versão 9\.8\.1 à 9\.8\.7/ );
 	$bar.find( '.ronda-news' ).remove();
 
-	const serie = a.ronda.version.split( '.' ).slice( 0, 2 ).join( '.' );
-	a.ronda.news = [ [ a.ronda.version, 'Coisa nova' ], [ serie + '.0', 'Coisa da série' ], [ '0.14.0', 'Coisa já vista' ] ];
 	a.ronda.openMeta();
 	const $v = a.$( '.ronda-meta .ronda-news-version' );
-	assert.strictEqual( $v.length, 2, 'só a série atual no meta-painel' );
+	assert.strictEqual( $v.length, 2, 'só a série 9.8 no meta-painel' );
 	assert.doesNotMatch( a.$( '.ronda-meta' ).text(), /Coisa já vista/ );
 	assert.match( a.$( '.ronda-meta .ronda-news-older' ).text(), /Versões anteriores/ );
 	assert.strictEqual( $v.filter( '.ronda-news-new' ).length, 2, 'as não lidas destacadas' );
