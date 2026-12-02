@@ -106,3 +106,21 @@ test( 'Paleta com páginas: Usuário:Nome, IP e número viram ações; títulos 
 	p.targetCommands( 'Bra' ).find( ( c ) => c.label === 'Informações de Brasil' ).run();
 	assert.strictEqual( ctxInfo.page, 'Brasil' );
 } );
+
+test( 'Atualizar o Ronda: os mesmos endereços do carregador, sem cache, e guarda a versão de antes', async () => {
+	const { criar } = require( './ambiente' );
+	const a = criar();
+	const pedidos = [];
+
+	a.window.fetch = ( u, o ) => {
+		pedidos.push( [ u, o.cache ] );
+		return Promise.resolve( {} );
+	};
+	a.window.rondaLoader = { base: 'Usuário:Little Sunshine/Scripts/', files: [ 'Ronda-core.js', 'Ronda.css' ] };
+	a.ronda.refresh();
+	await a.ate( () => pedidos.length === 2 );
+	assert.deepStrictEqual( pedidos.map( ( p ) => p[ 1 ] ), [ 'reload', 'reload' ] );
+	assert.match( decodeURIComponent( pedidos[ 0 ][ 0 ] ), /title=Usuário:Little Sunshine\/Scripts\/Ronda-core\.js&action=raw&ctype=text\/javascript$/ );
+	assert.match( decodeURIComponent( pedidos[ 1 ][ 0 ] ), /ctype=text\/css$/ );
+	await a.ate( () => a.window.sessionStorage.getItem( 'ronda-atualizar-de' ) === a.ronda.version );
+} );

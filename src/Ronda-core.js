@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.14.1',
+		version: '0.14.2',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3041,7 +3041,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  */
 	ronda.news = [
 	'Impugnar ER/ESR: em páginas marcadas, um botão tira a marcação com a justificativa no resumo e, se quiser, avisa quem propôs e publica na discussão do artigo; quem propôs vê "Retirar"',
-	'Reversão rápida nas contribuições (inclusive de contas temporárias): a página é identificada pela revisão da linha, não pelo texto do link'
+	'Reversão rápida nas contribuições (inclusive de contas temporárias): a página é identificada pela revisão da linha, não pelo texto do link',
+	'Atualizar o Ronda (meta-painel e Ctrl+K): baixa de novo os arquivos, sem o cache do navegador, e recarrega a página dizendo se a versão mudou'
 ];
 
 /**
@@ -3185,6 +3186,64 @@ function environment() {
 		[ 'Navegador', navigator.userAgent ],
 		[ 'Erros recentes', ronda.errors.length ? ronda.errors.join( ' / ' ) : 'nenhum' ]
 	];
+}
+
+/* ---------------- Atualizar o Ronda ---------------- */
+
+/*
+ * Baixa de novo, sem o cache do navegador, cada arquivo que o carregador pede (os
+ * mesmos endereços) e recarrega a página. Depois de recarregar, avisa se a versão mudou.
+ * O que estiver nos servidores de cache da Wikimedia não muda por aqui.
+ */
+var REFRESH_KEY = 'ronda-atualizar-de',
+	DEFAULT_FILES = { base: 'Usuário:Little Sunshine/Scripts/',
+		files: [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda-catalogo.js', 'Ronda-patrulha.js', 'Ronda-paginas.js', 'Ronda-admin.js', 'Ronda.css' ] };
+
+ronda.refreshUrls = function () {
+	var src = window.rondaLoader && window.rondaLoader.files ? window.rondaLoader : DEFAULT_FILES;
+
+	return src.files.map( function ( f ) {
+		return mw.config.get( 'wgScript' ) + '?' + $.param( {
+			title: src.base + f,
+			action: 'raw',
+			ctype: /\.css$/.test( f ) ? 'text/css' : 'text/javascript'
+		} );
+	} );
+};
+
+ronda.refresh = function () {
+	var reqs;
+
+	mw.notify( ronda.msg( 'core-atualizar-baixando' ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-atualizar' } );
+	reqs = ronda.refreshUrls().map( function ( u ) {
+		return window.fetch
+			? $.when( window.fetch( u, { cache: 'reload', credentials: 'same-origin' } ) )
+			: $.ajax( { url: u, dataType: 'text', cache: true, headers: { 'Cache-Control': 'no-cache' } } );
+	} );
+	return $.when.apply( $, reqs ).then( function () {
+		try {
+			window.sessionStorage.setItem( REFRESH_KEY, ronda.version );
+		} catch ( e ) {}
+		location.reload();
+	}, function () {
+		mw.notify( ronda.msg( 'core-atualizar-falhou' ), { type: 'error', title: ronda.msg( 'core-nome' ), tag: 'ronda-atualizar' } );
+	} );
+};
+
+/** Depois de "Atualizar o Ronda": diz se a versão mudou */
+function refreshResult() {
+	var from = null;
+
+	try {
+		from = window.sessionStorage.getItem( REFRESH_KEY );
+		window.sessionStorage.removeItem( REFRESH_KEY );
+	} catch ( e ) {}
+	if ( from ) {
+		mw.notify( from === ronda.version
+			? ronda.msg( 'core-atualizar-igual', ronda.version )
+			: ronda.msg( 'core-atualizar-feito', from, ronda.version ),
+		{ type: from === ronda.version ? 'info' : 'success', title: ronda.msg( 'core-nome' ), autoHideSeconds: 'long' } );
+	}
 }
 
 /** Diálogo "Informar erro": abre uma seção nova na página de relatos */
@@ -3347,6 +3406,7 @@ ronda.openMeta = function () {
 		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
 		page( mw.util.getUrl( ronda.CHANGELOG_PAGE ), ronda.msg( 'core-meta-historico' ) );
 		item( ronda.msg( 'core-meta-informar-erro' ), ronda.openReport, true );
+		item( ronda.msg( 'core-atualizar' ), ronda.refresh );
 		page( ronda.REPO_URL, ronda.msg( 'core-meta-github' ), true );
 		if ( ronda.toggleBar && !ronda.barInMenu ) {
 			item( ronda.msg( 'core-recolher-a-barra' ), ronda.toggleBar );
@@ -3583,6 +3643,7 @@ ronda.start = function () {
 		showNews( $bar );
 		// Depois de uma ação que recarregou a página, o Desfazer continua disponível
 		ronda.undo.offer( true );
+		refreshResult();
 		// Edição publicada agora: as ações guardadas para depois do salvamento
 		if ( mw.config.get( 'wgPostEdit' ) ) {
 			ronda.pending.run( ronda.pending.pageName() );
@@ -3701,7 +3762,8 @@ ronda.palette = ( function () {
 			{ id: 'historico', label: ronda.msg( 'core-meta-historico' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
 				location.href = mw.util.getUrl( ronda.CHANGELOG_PAGE );
 			} },
-			{ id: 'erro', label: ronda.msg( 'core-meta-informar-erro' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openReport }
+			{ id: 'erro', label: ronda.msg( 'core-meta-informar-erro' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openReport },
+			{ id: 'atualizar', label: ronda.msg( 'core-atualizar' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.refresh }
 		);
 		ronda.THEMES.forEach( function ( t ) {
 			if ( t[ 0 ] !== ( ronda.config.theme || '' ) ) {

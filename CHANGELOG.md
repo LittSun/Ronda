@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.14.2 — 02/12/2026
+- **Atualizar o Ronda**, no meta-painel e na paleta (Ctrl+K): baixa de novo todos os arquivos do Ronda, sem o cache do navegador e nos mesmos endereços que o carregador usa, e recarrega a página. Depois avisa se a versão mudou (por exemplo "0.14.1 → 0.14.2") ou se continua a mesma, lembrando que uma versão recém-publicada pode levar alguns minutos para passar pelos servidores de cache da Wikimedia.
+
 ## 0.14.1 — 02/12/2026
 - **Impugnar ER/ESR**: na ER, o diálogo não mostra mais a orientação da ESR (WP:ESR-IMP e a recomendação de levar a consenso) e liga para as regras de eliminação rápida. **Avisar quem propôs** passa a vir desmarcado. "Discussão do artigo" virou "discussão da página", porque o botão também aparece fora dos artigos.
 - **Reversão rápida nas contribuições**: os links [reverter | +comentário | vandalismo] em *Especial:Contribuições* (relatado com uma conta temporária) podiam falhar com "a página não tem revisões", enquanto pelo diff funcionava. Agora a página é identificada pelo número da revisão da linha (`data-mw-revid`), com o título do link só como plano B. Quando a página não é encontrada, a mensagem diz qual título foi procurado.

@@ -41,6 +41,8 @@ if ( window.ronda || window.rondaLoaderStarted ) {
 	return;
 }
 window.rondaLoaderStarted = true;
+// Lista de arquivos para o "Atualizar o Ronda" do meta-painel (que pede os mesmos endereços)
+window.rondaLoader = { base: BASE, files: [ MESSAGES, CORE ].concat( HELPERS, STYLES ) };
 
 function log( level ) {
 	// eslint-disable-next-line no-console
