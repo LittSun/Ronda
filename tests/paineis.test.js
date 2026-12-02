@@ -5,11 +5,13 @@ const test = require( 'node:test' );
 const assert = require( 'node:assert' );
 const { criar } = require( './ambiente' );
 
-function ambienteInfo() {
+function ambienteInfo( o ) {
+	o = o || {};
 	return criar( {
 		rights: [ 'edit', 'patrol', 'deletedhistory' ],
 		ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
-		ajax: ( o ) => ( /pageviews/.test( o.url ) ? { items: [ { views: 100 }, { views: 23 } ] } : undefined ),
+		ajax: ( x ) => ( /pageviews/.test( x.url ) ? { items: [ { views: 100 }, { views: 23 } ] }
+			: /wikidata/.test( x.url ) ? { entities: o.wd ? { [ o.wd ]: { id: o.wd } } : { '-1': { missing: '' } } } : undefined ),
 		responder: ( p ) => {
 			if ( p.prop === 'revisions|templates' ) {
 				return { query: { pages: [ { title: 'Teste', revisions: [ { size: 1234, slots: { main: { content: 'Texto curto sobre [[Algo]].' } } } ],
@@ -37,7 +39,7 @@ function ambienteInfo() {
 						protection: [ { type: 'edit', level: 'autoconfirmed', expiry: 'infinity' } ],
 						revisions: [ { timestamp: '2026-11-20T10:00:00Z', user: 'Ultimo' } ],
 						templates: [ { title: 'Predefinição:Sem-fontes' } ], langlinks: [ {}, {} ],
-						pageprops: { wikibase_item: 'Q1' }, categories: [ { title: 'Categoria:X' } ] },
+						pageprops: o.semItem ? {} : { wikibase_item: 'Q1' }, categories: [ { title: 'Categoria:X' } ] },
 					{ title: 'Wikipédia:Páginas para eliminar/Teste', missing: true } ],
 					logevents: [], backlinks: [] } };
 			}
@@ -200,4 +202,23 @@ test( 'Informações numa página eliminada: quem, por quê, quantas vezes, o qu
 	assert.match( t, /Edições eliminadas: 3/ );
 	assert.match( t, /Editores: 2/ );
 	assert.match( t, /ainda há ligações para cá/ );
+} );
+
+test( 'Informações: sem o item nas propriedades da página, confere no Wikidata (item não registrado → purgar; sem item → procurar)', async () => {
+	let a = ambienteInfo( { semItem: true, wd: 'Q42' } );
+
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'info' ).open( a.ronda.ctx );
+	await a.ate( () => /Q42/.test( a.$( '#ronda-toolbar' ).text() ) );
+	let t = a.$( '#ronda-toolbar' ).text();
+	assert.match( t, /Q42 \(a página ainda não registrou o item; purgar\)/ );
+	assert.doesNotMatch( t, /sem item ligado/ );
+
+	a = ambienteInfo( { semItem: true } );
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'info' ).open( a.ronda.ctx );
+	await a.ate( () => /sem item ligado/.test( a.$( '#ronda-toolbar' ).text() ) );
+	await a.esperar();
+	t = a.$( '#ronda-toolbar' ).text();
+	assert.match( t, /sem item ligado no Wikidata \(procurar\)/ );
 } );
