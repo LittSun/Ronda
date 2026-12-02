@@ -185,6 +185,7 @@ function inlineWiki( line ) {
 
 function changelogWiki( md, docPage ) {
 	const out = [
+		'{{Usuário:Little Sunshine/Ronda/Navegação}}',
 		'Histórico de versões do [[' + docPage + '|Ronda]]. Cada versão tem uma âncora com o próprio número, por exemplo <code><nowiki>[[/Changelog#' + version + ']]</nowiki></code>.',
 		'',
 		'<small>Página gerada automaticamente a partir do [https://github.com/LittSun/Ronda/blob/main/CHANGELOG.md CHANGELOG.md] do repositório; edições feitas aqui são substituídas na próxima atualização.</small>',

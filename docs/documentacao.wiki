@@ -1,3 +1,4 @@
+{{Usuário:Little Sunshine/Ronda/Navegação}}
 {{Info/Script de usuário
 |nome               = Ronda
 |descrição          = Barra de patrulha, manutenção e administração,<br/>com sugestões de marcação e Desfazer

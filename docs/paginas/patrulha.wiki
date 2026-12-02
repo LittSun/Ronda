@@ -11,7 +11,7 @@ Ao lado das edições, nas diferenças, nos históricos, nas contribuições, na
 Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
 
 * '''Conta experiente:''' antes de reverter pelos links rápidos uma conta com 1000 edições ou mais, ou com o direito de reverter, o Ronda pede confirmação.
-* '''Contribuições de IP e globais:''' os links aparecem também em [[Especial:Contribuições de IP]], com o autor de cada linha (as contas temporárias daquele IP), e em [[Especial:Contribuições globais]], só nas linhas deste wiki.
+* '''Contribuições de IP e globais:''' os links aparecem também em [[Especial:IPContributions]], com o autor de cada linha (as contas temporárias daquele IP), e em [[Especial:GlobalContributions]], só nas linhas deste wiki.
 * Em quais páginas os links aparecem, a confirmação antes de cada reversão e o limite da conta experiente ficam em '''Preferências › Patrulha'''; veja [[Usuário:Little Sunshine/Ronda/Interface#Preferências|Preferências]].
 
 === Reverter ===
