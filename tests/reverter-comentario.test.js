@@ -43,6 +43,7 @@ test( '+comentário: o comentário vai no resumo; "boa-fé" (padrão) usa o resu
 	const a = montar();
 
 	clicar( a, '+comentário' );
+	await a.ate( () => a.$( '.ui-dialog' ).length );
 	const $cb = a.$( '.ui-dialog' ).last().find( 'input[type=checkbox]' );
 	assert.ok( $cb.prop( 'checked' ), 'boa-fé marcado por padrão' );
 	comentar( a, 'fonte não confiável', true );
@@ -56,6 +57,7 @@ test( '+comentário sem boa-fé: resumo padrão, com o comentário; a escolha fi
 	const a = montar();
 
 	clicar( a, '+comentário' );
+	await a.ate( () => a.$( '.ui-dialog' ).length );
 	comentar( a, 'sem fonte', false );
 	await a.ate( () => a.escritas( 'edit' ).length );
 	const e = a.escritas( 'edit' )[ 0 ];
@@ -69,6 +71,7 @@ test( '+comentário: o comentário é obrigatório; "reverter" continua direto',
 	const a = montar();
 
 	clicar( a, '+comentário' );
+	await a.ate( () => a.$( '.ui-dialog' ).length );
 	comentar( a, '', true );
 	await a.esperar();
 	assert.strictEqual( a.escritas( 'edit' ).length, 0, 'sem comentário, não reverte' );
@@ -111,4 +114,58 @@ test( 'Página não encontrada: a mensagem diz qual', async () => {
 	a.$( '#li .ronda-quick a' ).first().trigger( 'click' );
 	await a.ate( () => a.notificacoes.length );
 	assert.ok( a.notificacoes.some( ( n ) => /"Sumida" não foi encontrada/.test( n ) ) );
+} );
+
+test( 'Conta experiente: confirma antes de reverter; cancelar não reverte; conta comum segue direto', async () => {
+	const mk = ( u ) => criar( { ctx: { type: 'diff', ns: 0, page: 'Artigo', title: 'Artigo', exists: true, targetUser: 'Veterano', oldId: 5, newId: 6 },
+		responder: ( p ) => {
+			if ( p.list === 'users' ) {
+				return { query: { users: [ Object.assign( { name: 'Veterano', editcount: 50, rights: [ 'edit' ] }, u ) ] } };
+			}
+			if ( p.prop === 'revisions' && p.rvlimit ) {
+				return { query: { pages: [ { title: 'Artigo', revisions: [ { revid: 6, user: 'Veterano' }, { revid: 5, user: 'Beltrano' } ] } ] } };
+			}
+		} } );
+	const clicar = ( a ) => {
+		a.$( 'body' ).append( a.$( '<div id="li"></div>' ).append( a.ronda.quick.links( 'Artigo', 'Veterano' ) ) );
+		a.$( '#li .ronda-quick a' ).first().trigger( 'click' );
+	};
+
+	let a = mk( { editcount: 12000 } );
+	clicar( a );
+	await a.ate( () => a.$( '.ui-dialog' ).length );
+	assert.match( a.$( '.ui-dialog' ).text(), /Veterano tem 12\.000 edições/ );
+	a.$( '.ui-dialog .ui-dialog-buttonpane button' ).last().trigger( 'click' );
+	await a.esperar();
+	assert.strictEqual( a.escritas( 'edit' ).length, 0, 'cancelado' );
+
+	a = mk( { rights: [ 'edit', 'rollback' ] } );
+	clicar( a );
+	await a.ate( () => a.$( '.ui-dialog' ).length );
+	assert.match( a.$( '.ui-dialog' ).text(), /direito de reverter/ );
+	a.$( '.ui-dialog .ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length );
+
+	a = mk();
+	clicar( a );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	assert.strictEqual( a.$( '.ui-dialog' ).length, 0, 'sem confirmação' );
+} );
+
+test( 'Contribuições de IP e globais: links com o autor de cada linha; nas globais, só as deste wiki', () => {
+	const linhas = '<ul>' +
+		'<li class="mw-contributions-current" data-mw-revid="7"><a class="mw-contributions-title" href="/wiki/Local" title="Local">Local</a> <a class="mw-userlink"><bdi>~2025-1</bdi></a></li>' +
+		'<li class="mw-contributions-current" data-mw-revid="8"><a class="mw-contributions-title" href="https://en.wikipedia.org/wiki/Remote" title="Remote">Remote</a> <a class="mw-userlink"><bdi>~2025-2</bdi></a></li>' +
+		'</ul>';
+	const ips = criar( { ctx: { type: 'special', special: 'IPContributions', ns: -1, page: 'Especial:Contribuições de IP/1.2.3.4', targetUser: '1.2.3.4' } } );
+
+	ips.$( '#mw-content-text' ).append( linhas );
+	ips.ronda.quick.decorate( ips.$( '#mw-content-text' ) );
+	assert.strictEqual( ips.$( '.ronda-quick' ).length, 1 );
+	assert.match( ips.$( '.ronda-quick a' ).first().attr( 'title' ), /~2025-1/ );
+
+	const glob = criar( { ctx: { type: 'special', special: 'GlobalContributions', ns: -1, page: 'Especial:Contribuições globais/X', targetUser: 'X' } } );
+	glob.$( '#mw-content-text' ).append( linhas );
+	glob.ronda.quick.decorate( glob.$( '#mw-content-text' ) );
+	assert.strictEqual( glob.$( '.ronda-quick' ).length, 1, 'só a linha deste wiki' );
 } );

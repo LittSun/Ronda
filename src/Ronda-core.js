@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.14.2',
+		version: '0.15.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -86,6 +86,7 @@ var uid = 0,
 			// Filas de administração (desligáveis): eliminação rápida e pedidos de desbloqueio
 			adminQueues: {
 				er: true,
+				esr: true,
 				unblock: true
 			},
 			// Atalho da paleta de comandos ('' = desligado); Ctrl vale também como Cmd no Mac
@@ -163,6 +164,7 @@ var uid = 0,
 				restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 				patrol: true,         // marcar como patrulhada (quando o diff tem o link)
 				confirm: false,       // pedir confirmação antes de reverter pelos links rápidos
+				experienced: 1000,    // links rápidos: confirmar antes de reverter quem tem N edições ou mais, ou o direito de reverter (0 = nunca)
 				vandalWarn: true,     // abrir o Avisar depois de reverter vandalismo
 				// Onde aparecem os links rápidos (reverter / +comentário / vandalismo / restaurar)
 				links: { diff: true, history: true, contribs: true, recentchanges: true, watchlist: true }
@@ -351,6 +353,68 @@ ronda.registerModule = function ( mod ) {
 		}( mod.open ) );
 	}
 	ronda.modules.push( mod );
+};
+
+/* ---------------- Prazo da eliminação semirrápida ---------------- */
+
+/*
+ * A ESR põe a página numa subcategoria datada (dia da marcação), como
+ * "!Páginas para eliminação semirrápida/1 de dezembro". O prazo é DAYS dias depois
+ * dessa data, contados em datas UTC. O ano não vem no nome: uma data "no futuro"
+ * é do ano anterior.
+ */
+ronda.esr = {
+	DAYS: 7,
+	CATEGORY: 'Categoria:!Páginas para eliminação semirrápida',
+	MONTHS: [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ],
+
+	/** Data (UTC, meia-noite) da marcação pelo nome da subcategoria; null se não for uma */
+	dateOf: function ( category, now ) {
+		var m = /eliminação semirrápida\/(\d{1,2}) de ([a-zç]+)(?: de (\d{4}))?\s*$/i.exec( String( category || '' ) ),
+			month, d, today;
+
+		if ( !m || ( month = ronda.esr.MONTHS.indexOf( m[ 2 ].toLowerCase() ) ) === -1 ) {
+			return null;
+		}
+		today = new Date( now || Date.now() );
+		d = new Date( Date.UTC( m[ 3 ] ? Number( m[ 3 ] ) : today.getUTCFullYear(), month, Number( m[ 1 ] ) ) );
+		if ( !m[ 3 ] && d.getTime() > today.getTime() + 864e5 ) {
+			d.setUTCFullYear( d.getUTCFullYear() - 1 );
+		}
+		return d;
+	},
+
+	/** { tagged, deadline, daysLeft } (daysLeft < 0: vencida) */
+	status: function ( category, now ) {
+		var tagged = ronda.esr.dateOf( category, now ),
+			today, deadline;
+
+		if ( !tagged ) {
+			return null;
+		}
+		now = new Date( now || Date.now() );
+		today = Date.UTC( now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() );
+		deadline = new Date( tagged.getTime() + ronda.esr.DAYS * 864e5 );
+		return { tagged: tagged, deadline: deadline, daysLeft: Math.round( ( deadline.getTime() - today ) / 864e5 ) };
+	},
+
+	/** Situação da ESR da página atual, pelas categorias dela; null se não houver */
+	current: function ( now ) {
+		var cat = ( mw.config.get( 'wgCategories' ) || [] ).filter( function ( c ) {
+			return /^!Páginas para eliminação semirrápida\//.test( c );
+		} )[ 0 ];
+
+		return cat ? ronda.esr.status( cat, now ) : null;
+	},
+
+	/** "vence em 08/12 (faltam 6 dias)", "vence hoje", "vencida há 2 dias" */
+	label: function ( s ) {
+		var d = ( '0' + s.deadline.getUTCDate() ).slice( -2 ) + '/' + ( '0' + ( s.deadline.getUTCMonth() + 1 ) ).slice( -2 );
+
+		return s.daysLeft > 0 ? ronda.msg( s.daysLeft === 1 ? 'core-esr-falta-1' : 'core-esr-faltam', d, s.daysLeft )
+			: s.daysLeft === 0 ? ronda.msg( 'core-esr-hoje', d )
+				: ronda.msg( s.daysLeft === -1 ? 'core-esr-vencida-1' : 'core-esr-vencida', d, -s.daysLeft );
+	}
 };
 
 /* ---------------- Páginas blindadas ---------------- */
@@ -1315,6 +1379,87 @@ ronda.ui.textarea = function ( value, placeholder ) {
 		.attr( 'placeholder', placeholder || '' );
 };
 
+/**
+ * Rascunho automático de um diálogo: guarda o texto dos campos neste navegador (7 dias)
+ * enquanto a pessoa digita e o devolve se o diálogo for aberto de novo com os campos
+ * vazios (página recarregada, janela fechada por engano). Chame clear() ao concluir.
+ * @param {string} key Diálogo e página, ex.: 'consenso:Título'
+ * @param {Object} fields nome → campo (jQuery)
+ * @return {{ clear: Function, restored: boolean }}
+ */
+ronda.ui.draft = function ( key, fields ) {
+	var sk = 'ronda-rascunho:' + key,
+		names = Object.keys( fields ),
+		saved = null,
+		timer, api;
+
+	try {
+		saved = JSON.parse( mw.storage.get( sk ) || 'null' );
+	} catch ( e ) {}
+
+	function values() {
+		var v = {};
+
+		names.forEach( function ( n ) {
+			v[ n ] = fields[ n ].val();
+		} );
+		return v;
+	}
+
+	function save() {
+		var v = values(),
+			any = names.some( function ( n ) {
+				return String( v[ n ] || '' ).trim();
+			} );
+
+		if ( any ) {
+			mw.storage.set( sk, JSON.stringify( v ), 7 * 86400 );
+		} else {
+			mw.storage.remove( sk );
+		}
+	}
+
+	api = {
+		restored: false,
+		clear: function () {
+			clearTimeout( timer );
+			names.forEach( function ( n ) {
+				fields[ n ].off( '.rondaDraft' );
+			} );
+			mw.storage.remove( sk );
+		}
+	};
+
+	if ( saved && names.every( function ( n ) {
+		return !String( fields[ n ].val() || '' ).trim();
+	} ) && names.some( function ( n ) {
+		return String( saved[ n ] || '' ).trim();
+	} ) ) {
+		names.forEach( function ( n ) {
+			if ( saved[ n ] ) {
+				fields[ n ].val( saved[ n ] ).trigger( 'change' );
+			}
+		} );
+		api.restored = true;
+		mw.notify( $( '<span></span>' ).append( document.createTextNode( ronda.msg( 'core-rascunho-recuperado' ) + ' ' ),
+			$( '<a href="#"></a>' ).text( ronda.msg( 'core-rascunho-descartar' ) ).on( 'click', function ( e ) {
+				e.preventDefault();
+				names.forEach( function ( n ) {
+					fields[ n ].val( '' ).trigger( 'change' );
+				} );
+				mw.storage.remove( sk );
+			} ) ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-rascunho' } );
+	}
+
+	names.forEach( function ( n ) {
+		fields[ n ].on( 'input.rondaDraft change.rondaDraft', function () {
+			clearTimeout( timer );
+			timer = setTimeout( save, 400 );
+		} );
+	} );
+	return api;
+};
+
 /** Caixa de seleção nativa com <label for> */
 /*
  * Disposição do painel: à esquerda, uma tabela com um tema por linha (Situação,
@@ -2043,6 +2188,7 @@ ronda.PREFS = [
 	{ section: 'Reversão' },
 	[ 'revert.patrol', ronda.msg( 'core-marcar-como-patrulhada-ao-reverter' ), 'check' ],
 	[ 'revert.confirm', ronda.msg( 'core-pedir-confirmacao-antes-de-reverter-pelos' ), 'check' ],
+	[ 'revert.experienced', ronda.msg( 'core-reverter-experiente' ), 'number', { min: 0 } ],
 	[ 'revert.vandalWarn', ronda.msg( 'core-abrir-o-avisar-depois-de-reverter' ), 'check' ],
 	[ 'revert.links.diff', ronda.msg( 'core-links-rapidos-em-diffs-e-versoes' ), 'check' ],
 	[ 'revert.links.history', ronda.msg( 'core-links-rapidos-no-historico' ), 'check' ],
@@ -2052,6 +2198,7 @@ ronda.PREFS = [
 	{ section: 'Filas' },
 	[ 'removals.bytes', ronda.msg( 'core-fila-remocoes-bytes' ), 'number' ],
 	[ 'adminQueues.er', ronda.msg( 'core-fila-er' ), 'check' ],
+	[ 'adminQueues.esr', ronda.msg( 'core-fila-esr' ), 'check' ],
 	[ 'adminQueues.unblock', ronda.msg( 'core-fila-desbloqueio' ), 'check' ],
 	[ 'abuseLog.filters', ronda.msg( 'core-fila-abusos-filtros' ), 'list' ],
 	[ 'abuseLog.alert', ronda.msg( 'core-fila-abusos-alerta' ), 'list' ],
@@ -3036,14 +3183,88 @@ ronda.CHANGELOG_PAGE = 'Usuário:Little Sunshine/Ronda/Changelog';
 ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 
 /*
- * Novidades da versão atual, em frases curtas (aparecem no meta-painel e, uma vez
- * por versão, na faixa que se abre sozinha). Atualize junto com ronda.version.
+ * Novidades, em frases curtas, cada uma com a versão em que entrou: [ versão, texto ].
+ * O meta-painel as mostra por versão; a faixa que se abre sozinha mostra só as das
+ * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
-	ronda.news = [
-	'Impugnar ER/ESR: em páginas marcadas, um botão tira a marcação com a justificativa no resumo e, se quiser, avisa quem propôs e publica na discussão do artigo; quem propôs vê "Retirar"',
-	'Reversão rápida nas contribuições (inclusive de contas temporárias): a página é identificada pela revisão da linha, não pelo texto do link',
-	'Atualizar o Ronda (meta-painel e Ctrl+K): baixa de novo os arquivos, sem o cache do navegador, e recarrega a página dizendo se a versão mudou'
+ronda.news = [
+	[ '0.15.0', 'Próxima: depois de abrir um item das Filas, um botão leva ao seguinte, com a posição (3/10)' ],
+	[ '0.15.0', 'Reverter várias: nas contribuições (e no "reverter todas no topo" do Informações), escolha as páginas e reverta de uma vez' ],
+	[ '0.15.0', 'Links rápidos pedem confirmação antes de reverter uma conta experiente (muitas edições ou com o direito de reverter)' ],
+	[ '0.15.0', 'Avisar mostra no topo quando o usuário já recebeu o terceiro aviso, com Bloquear ou a notificação de vandalismo' ],
+	[ '0.15.0', 'Prazo da ESR no Informações e no Impugnar, e a fila ESR vencidas para quem pode eliminar' ],
+	[ '0.15.0', 'Rascunho automático em Consenso, ESR, Pedido, Impugnar e Informar erro: o texto volta se a janela fechar' ],
+	[ '0.15.0', 'Impugnar também no formulário de edição, e com a opção de avisar quem endossou a proposta' ],
+	[ '0.15.0', 'Links rápidos também nas contribuições de IP e nas contribuições globais (só as linhas deste wiki)' ],
+	[ '0.15.0', 'Diagnóstico no meta-painel: o que carregou, o que falhou e se a versão em uso é a publicada' ],
+	[ '0.15.0', 'Novidades agrupadas por versão; a faixa mostra só as versões que você ainda não viu' ],
+	[ '0.14.2', 'Atualizar o Ronda (meta-painel e Ctrl+K): baixa de novo os arquivos, sem o cache do navegador, e recarrega a página dizendo se a versão mudou' ],
+	[ '0.14.1', 'Reversão rápida nas contribuições (inclusive de contas temporárias): a página é identificada pela revisão da linha, não pelo texto do link' ],
+	[ '0.14.0', 'Impugnar ER/ESR: em páginas marcadas, um botão tira a marcação com a justificativa no resumo e, se quiser, avisa quem propôs e publica na discussão do artigo; quem propôs vê "Retirar"' ]
 ];
+
+/** Compara versões "a.b.c": negativo se a < b */
+function compareVersions( a, b ) {
+	var x = String( a || '0' ).split( '.' ).map( Number ),
+		y = String( b || '0' ).split( '.' ).map( Number ),
+		i;
+
+	for ( i = 0; i < 3; i++ ) {
+		if ( ( x[ i ] || 0 ) !== ( y[ i ] || 0 ) ) {
+			return ( x[ i ] || 0 ) - ( y[ i ] || 0 );
+		}
+	}
+	return 0;
+}
+
+/**
+ * Novidades agrupadas por versão, da mais nova para a mais antiga: [ { version, items } ].
+ * Com `since`, só as das versões posteriores a ela (as que a pessoa ainda não viu).
+ */
+function newsGroups( since ) {
+	var groups = [];
+
+	ronda.news.forEach( function ( n ) {
+		var v = Array.isArray( n ) ? n[ 0 ] : ronda.version,
+			text = Array.isArray( n ) ? n[ 1 ] : n,
+			g = groups.filter( function ( x ) {
+				return x.version === v;
+			} )[ 0 ];
+
+		if ( since && compareVersions( v, since ) <= 0 ) {
+			return;
+		}
+		if ( !g ) {
+			g = { version: v, items: [] };
+			groups.push( g );
+		}
+		g.items.push( text );
+	} );
+	return groups.sort( function ( a, b ) {
+		return compareVersions( b.version, a.version );
+	} );
+}
+
+/** Lista das novidades por versão; as de `fresh` (ainda não vistas) ficam destacadas */
+function newsList( groups, unread ) {
+	var $list = $( '<div class="ronda-news-list"></div>' );
+
+	groups.forEach( function ( g ) {
+		var isNew = unread && compareVersions( g.version, unread ) > 0;
+
+		$list.append(
+			$( '<div class="ronda-news-version"></div>' ).toggleClass( 'ronda-news-new', !!isNew ).append(
+				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + g.version ).text( g.version ),
+				isNew ? $( '<span class="ronda-news-tag"></span>' ).text( ronda.msg( 'core-novidades-selo' ) ) : '' ),
+			$( '<ul class="ronda-meta-news"></ul>' ).append( g.items.map( function ( t ) {
+				return $( '<li></li>' ).text( t );
+			} ) ) );
+	} );
+	return $list;
+}
+
+ronda.newsGroups = newsGroups;
+ronda.compareVersions = compareVersions;
 
 /**
  * Grava uma opção de usuário — o único caminho para todas as opções userjs-ronda-*.
@@ -3185,8 +3406,111 @@ function environment() {
 		[ 'Simulação', ronda.config.dryRun ? 'sim' : 'não' ],
 		[ 'Navegador', navigator.userAgent ],
 		[ 'Erros recentes', ronda.errors.length ? ronda.errors.join( ' / ' ) : 'nenhum' ]
-	];
+	].concat( loadState().map( function ( row ) {
+		return [ row[ 0 ], row[ 1 ] ];
+	} ) );
 }
+
+/* ---------------- Diagnóstico ---------------- */
+
+/**
+ * Estado do carregamento, sem consultas: [ rótulo, valor, ok? ].
+ * Usa o que o carregador registrou (window.rondaLoader); por outro caminho (gadget,
+ * pacote do console), só os módulos registrados.
+ */
+function loadState() {
+	var L = window.rondaLoader,
+		failed = L && L.failed ? Object.keys( L.failed ) : [],
+		rows = [];
+
+	rows.push( [ ronda.msg( 'core-diag-carregamento' ), L ? ronda.msg( 'core-diag-pelo-carregador' ) : ronda.msg( 'core-diag-outro-caminho' ), true ] );
+	if ( L && L.loaded ) {
+		rows.push( [ ronda.msg( 'core-diag-arquivos' ), L.loaded.length + '/' + L.files.filter( function ( f ) {
+			return /\.js$/.test( f );
+		} ).length + ( L.loaded.length ? ' (' + L.loaded.join( ', ' ) + ')' : '' ), !failed.length ] );
+	}
+	if ( failed.length ) {
+		rows.push( [ ronda.msg( 'core-diag-falhas' ), failed.map( function ( f ) {
+			return f + ': ' + L.failed[ f ];
+		} ).join( ' / ' ), false ] );
+	}
+	rows.push( [ ronda.msg( 'core-diag-modulos' ), ronda.msg( 'core-diag-modulos-valor', ronda.modules.length, ronda.modules.filter( function ( m ) {
+		try {
+			return !!ronda.ctx && m.isAvailable( ronda.ctx );
+		} catch ( e ) {
+			return false;
+		}
+	} ).length ), ronda.modules.length > 0 ] );
+	return rows;
+}
+
+/**
+ * Versão publicada na wiki: pelo resumo da última edição de Ronda-core.js
+ * ("Atualização do Ronda X.Y.Z", o padrão da publicação automática).
+ * Resolve com { version, timestamp } (version null se o resumo não a trouxer).
+ */
+ronda.publishedVersion = function () {
+	var base = ( window.rondaLoader && window.rondaLoader.base ) || DEFAULT_FILES.base;
+
+	return ronda.api.get( { action: 'query', titles: base + 'Ronda-core.js', prop: 'revisions', rvprop: 'timestamp|comment', rvlimit: 1 } )
+		.then( function ( data ) {
+			var rev = ( ( data.query.pages[ 0 ] || {} ).revisions || [] )[ 0 ] || {},
+				m = /(\d+\.\d+\.\d+)/.exec( rev.comment || '' );
+
+			return { version: m ? m[ 1 ] : null, timestamp: rev.timestamp || null };
+		} );
+};
+
+/** Diagnóstico completo: carregamento, erros e se a versão em uso é a publicada */
+ronda.openDiagnostics = function () {
+	var $list = $( '<ul class="ronda-diag"></ul>' ),
+		$pub = $( '<li></li>' ).text( ronda.msg( 'core-diag-verificando' ) ),
+		$dlg, rows;
+
+	function line( label, value, ok ) {
+		return $( '<li></li>' ).addClass( ok === false ? 'ronda-diag-erro' : ok === true ? 'ronda-diag-ok' : '' ).append(
+			$( '<b></b>' ).text( label + ': ' ), document.createTextNode( value ) );
+	}
+
+	rows = [ [ ronda.msg( 'core-meta-versao' ), ronda.version, null ] ].concat( loadState(),
+		[ [ ronda.msg( 'core-diag-erros' ), ronda.errors.length ? ronda.errors.join( ' / ' ) : ronda.msg( 'core-diag-nenhum' ), !ronda.errors.length ],
+			[ ronda.msg( 'core-diag-simulacao' ), ronda.config.dryRun ? ronda.msg( 'core-diag-sim' ) : ronda.msg( 'core-diag-nao' ), null ] ] );
+	rows.forEach( function ( r ) {
+		$list.append( line( r[ 0 ], r[ 1 ], r[ 2 ] ) );
+	} );
+	$list.append( $pub );
+
+	ronda.publishedVersion().then( function ( p ) {
+		var behind = p.version && compareVersions( p.version, ronda.version ) > 0;
+
+		$pub.replaceWith( line( ronda.msg( 'core-diag-publicada' ),
+			( p.version || '?' ) + ( p.timestamp ? ' (' + ronda.util.formatDate( p.timestamp ) + ')' : '' ) +
+			( behind ? ' — ' + ronda.msg( 'core-diag-desatualizado' ) : p.version ? ' — ' + ronda.msg( 'core-diag-em-dia' ) : '' ),
+			p.version ? !behind : null ) );
+		if ( behind && $dlg ) {
+			$dlg.parent().find( '.ronda-diag-atualizar' ).show();
+		}
+	}, function () {
+		$pub.replaceWith( line( ronda.msg( 'core-diag-publicada' ), ronda.msg( 'core-diag-nao-consultada' ), null ) );
+	} );
+
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'core-diag-titulo' ),
+		width: 560,
+		content: $list,
+		buttons: [
+			{ text: ronda.msg( 'core-atualizar' ), 'class': 'ronda-diag-atualizar', click: ronda.refresh },
+			{ text: ronda.msg( 'core-meta-informar-erro' ), click: function () {
+				ronda.ui.close( $dlg );
+				ronda.openReport();
+			} },
+			{ text: ronda.msg( 'core-fechar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+	} );
+	$dlg.parent().find( '.ronda-diag-atualizar' ).hide();
+	return $dlg;
+};
 
 /* ---------------- Atualizar o Ronda ---------------- */
 
@@ -3252,10 +3576,21 @@ ronda.openReport = function () {
 		$text = ronda.ui.textarea( '', ronda.msg( 'core-relato-texto-exemplo' ) ).attr( 'rows', 6 ),
 		cbEnv = ronda.ui.checkbox( ronda.msg( 'core-relato-incluir-ambiente' ), true ),
 		env = environment(),
-		$env = $( '<ul class="ronda-report-env"></ul>' ).append( env.map( function ( e ) {
-			return $( '<li></li>' ).append( $( '<b></b>' ).text( e[ 0 ] + ': ' ), document.createTextNode( e[ 1 ] ) );
-		} ) ),
+		$env = $( '<ul class="ronda-report-env"></ul>' ).append( env.map( envLine ) ),
+		draft = ronda.ui.draft( 'relato', { assunto: $title, texto: $text } ),
 		$dlg;
+
+	function envLine( e ) {
+		return $( '<li></li>' ).append( $( '<b></b>' ).text( e[ 0 ] + ': ' ), document.createTextNode( e[ 1 ] ) );
+	}
+
+	// A versão publicada chega depois; entra no relato se chegar antes do envio
+	ronda.publishedVersion().then( function ( p ) {
+		var row = [ ronda.msg( 'core-diag-publicada' ), ( p.version || '?' ) + ( p.timestamp ? ' (' + p.timestamp + ')' : '' ) ];
+
+		env.push( row );
+		$env.append( envLine( row ) );
+	} );
 
 	cbEnv.$input.on( 'change', function () {
 		$env.toggle( cbEnv.isChecked() );
@@ -3282,6 +3617,7 @@ ronda.openReport = function () {
 			} ).join( '\n' ) + '\n\n~~' + '~~' : ' ~~' + '~~' ),
 			summary: ronda.msg( 'core-relato-resumo', title )
 		} ).then( function () {
+			draft.clear();
 			ronda.ui.close( $dlg );
 			mw.notify( $( '<span></span>' ).append( document.createTextNode( ronda.msg( 'core-relato-enviado' ) ),
 				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.REPORT_PAGE ) ).text( ronda.REPORT_PAGE ) ),
@@ -3315,6 +3651,9 @@ ronda.openReport = function () {
 
 /** Faixa do meta-painel: versão, novidades, opções rápidas e links */
 ronda.openMeta = function () {
+	// O que ainda não tinha sido lido fica destacado nesta abertura
+	var unread = mw.user.options.get( ronda.NEWS_READ_OPTION ) || null;
+
 	markNewsRead();
 
 	return ronda.ui.togglePanel( 'meta', function ( $panel ) {
@@ -3346,9 +3685,7 @@ ronda.openMeta = function () {
 
 		$version.append( $( '<b></b>' ).text( ronda.version ), document.createTextNode( ' · ' ),
 			$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version ).text( ronda.msg( 'core-meta-novidades-desta-versao' ) ) );
-		$news.append( $( '<ul class="ronda-meta-news"></ul>' ).append( ronda.news.map( function ( n ) {
-			return $( '<li></li>' ).text( n );
-		} ) ) );
+		$news.append( newsList( newsGroups(), unread && unread !== ronda.version ? unread : null ) );
 
 		quick.forEach( function ( q ) {
 			var cb = ronda.ui.checkbox( q[ 1 ], q[ 2 ] );
@@ -3407,6 +3744,7 @@ ronda.openMeta = function () {
 		page( mw.util.getUrl( ronda.CHANGELOG_PAGE ), ronda.msg( 'core-meta-historico' ) );
 		item( ronda.msg( 'core-meta-informar-erro' ), ronda.openReport, true );
 		item( ronda.msg( 'core-atualizar' ), ronda.refresh );
+		item( ronda.msg( 'core-diag-titulo' ), ronda.openDiagnostics );
 		page( ronda.REPO_URL, ronda.msg( 'core-meta-github' ), true );
 		if ( ronda.toggleBar && !ronda.barInMenu ) {
 			item( ronda.msg( 'core-recolher-a-barra' ), ronda.toggleBar );
@@ -3441,7 +3779,7 @@ function markNewsRead() {
 }
 
 function showNews( $bar ) {
-	var $strip;
+	var $strip, seen, groups;
 
 	if ( !$bar || mw.user.isAnon() || !knowsRonda() ) {
 		return;
@@ -3450,18 +3788,24 @@ function showNews( $bar ) {
 		$bar.find( '.ronda-brand-caret' ).before( $( '<span class="ronda-news-badge"></span>' )
 			.text( ronda.msg( 'core-novidades-selo' ) ).attr( 'title', ronda.msg( 'core-novidades-selo-dica', ronda.version ) ) );
 	}
-	if ( stripsOff() || mw.user.options.get( ronda.NEWS_OPTION ) === ronda.version ||
+	seen = mw.user.options.get( ronda.NEWS_OPTION );
+	if ( stripsOff() || seen === ronda.version ||
 		$bar.hasClass( 'ronda-collapsed' ) || $bar.css( 'display' ) === 'none' ) {
 		return;
 	}
 	saveOption( ronda.NEWS_OPTION, ronda.version );
+	// Só as versões que a pessoa ainda não viu (todas, se nunca viu nenhuma)
+	groups = newsGroups( seen && compareVersions( seen, ronda.version ) < 0 ? seen : null );
+	if ( !groups.length ) {
+		return;
+	}
 
 	$strip = ronda.ui.togglePanel( 'news', function ( $panel ) {
 		$panel.addClass( 'ronda-news ui-state-highlight ui-corner-all' ).append(
-			$( '<b></b>' ).text( ronda.msg( 'core-novidades-da-versao', ronda.version ) ),
-			$( '<ul class="ronda-meta-news"></ul>' ).append( ronda.news.map( function ( n ) {
-				return $( '<li></li>' ).text( n );
-			} ) ),
+			$( '<b></b>' ).text( groups.length > 1
+				? ronda.msg( 'core-novidades-desde', groups[ groups.length - 1 ].version, ronda.version )
+				: ronda.msg( 'core-novidades-da-versao', ronda.version ) ),
+			newsList( groups ),
 			$( '<div class="ronda-news-actions"></div>' ).append(
 				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version )
 					.text( ronda.msg( 'core-novidades-historico' ) )
@@ -3763,7 +4107,8 @@ ronda.palette = ( function () {
 				location.href = mw.util.getUrl( ronda.CHANGELOG_PAGE );
 			} },
 			{ id: 'erro', label: ronda.msg( 'core-meta-informar-erro' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openReport },
-			{ id: 'atualizar', label: ronda.msg( 'core-atualizar' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.refresh }
+			{ id: 'atualizar', label: ronda.msg( 'core-atualizar' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.refresh },
+			{ id: 'diagnostico', label: ronda.msg( 'core-diag-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openDiagnostics }
 		);
 		ronda.THEMES.forEach( function ( t ) {
 			if ( t[ 0 ] !== ( ronda.config.theme || '' ) ) {

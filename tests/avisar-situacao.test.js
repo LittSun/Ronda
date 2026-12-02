@@ -207,3 +207,32 @@ test( 'Preferências: o limite de conta experiente fica em Avisos e é salvo', a
 	await a.ate( () => a.escritas( 'options' ).length > 0 );
 	assert.strictEqual( JSON.parse( a.escritas( 'options' )[ 0 ].optionvalue ).warnings.experienced, 0 );
 } );
+
+test( 'Escalonamento: terceiro aviso na janela → faixa no topo com Bloquear (quem pode) ou a notificação', async () => {
+	const ontem = new Date( Date.now() - 864e5 ).toISOString();
+	const resp = ( admin ) => ( p ) => {
+		if ( p.list === 'users' ) {
+			return { query: { users: [ { name: 'Fulano', editcount: 20 } ] } };
+		}
+		if ( p.rvprop === 'content' ) {
+			return { query: { pages: [ { title: TALK, revisions: [ { slots: { main: { content: '' } } } ] } ] } };
+		}
+		if ( p.rvprop === 'timestamp|comment' ) {
+			return { query: { pages: [ { title: TALK, revisions: [ { timestamp: ontem, comment: 'Terceiro aviso sobre vandalismo' } ] } ] } };
+		}
+	};
+	let a = ambiente( null, { responder: resp() } );
+	let $d = await abrir( a );
+
+	assert.match( $d.find( '.ronda-warn-escalation' ).text(), /Já recebeu o terceiro aviso de: .*andalismo/ );
+	assert.match( $d.find( '.ronda-warn-escalation' ).text(), /Notificar/i );
+
+	a = ambiente( null, { responder: resp(), rights: [ 'edit', 'block' ] } );
+	$d = await abrir( a );
+	assert.ok( $d.find( '.ronda-warn-escalation button' ).length, 'botão Bloquear' );
+
+	// Sem terceiro aviso: sem faixa
+	a = ambiente();
+	$d = await abrir( a );
+	assert.strictEqual( $d.find( '.ronda-warn-escalation' ).length, 0 );
+} );

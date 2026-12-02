@@ -3,6 +3,21 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.15.0 — 02/12/2026
+- **Próxima**: ao abrir um item das Filas, a fila fica guardada na aba; na página do item, o botão **Próxima (3/10) ›** leva ao seguinte. Em outra página o botão some, e ele vale por 2 horas.
+- **Reverter várias**: nas contribuições de um usuário, um botão lista as edições dele que ainda são a versão atual, todas marcadas, para escolher e reverter de uma vez (tipo "reverter" ou "vandalismo", comentário opcional), com progresso. O **reverter todas no topo** do Informações passou a abrir este mesmo diálogo e agora vale para qualquer um que possa editar; antes era só reversão rápida, para reversores.
+- **Conta experiente**: os links rápidos pedem confirmação antes de reverter quem tem 1000 edições ou mais, ou o direito de reverter (*Preferências › Patrulha*; 0 desliga).
+- **Escalonamento**: se o usuário já recebeu o terceiro aviso de alguma série na janela, o Avisar mostra no topo uma faixa com **Bloquear** (quem pode) ou a ligação para notificar o vandalismo.
+- **Prazo da ESR**: no Informações (Situação) e no Impugnar, "vence em 08/12 (faltam 3 dias)" ou "vencida há 2 dias", pela subcategoria datada e um prazo de 7 dias. Para quem pode eliminar, a fila **ESR vencidas** traz as páginas das subcategorias com o prazo esgotado, as mais antigas primeiro, com filtro por data (desligável em *Preferências › Filas*).
+- **Rascunho automático** em Consenso, ESR, Pedido, Impugnar e Informar erro: o texto fica guardado no navegador por 7 dias enquanto você digita e volta se a janela fechar ou a página recarregar. Some ao concluir; há **Descartar** na notificação.
+- **Impugnar ER/ESR**:
+  - funciona também no formulário de edição: tira a marcação da caixa de texto, junta o resumo, e o aviso e o tópico só saem depois de publicar;
+  - quem mudou o texto da marcação depois dela (por exemplo, para endossá-la) aparece com a opção de ser avisado (desmarcada).
+- **Links rápidos** também em *Especial:Contribuições de IP* (contas temporárias de um IP, com o autor de cada linha) e em *Especial:Contribuições globais* (só as linhas deste wiki).
+- **Diagnóstico** (meta-painel e Ctrl+K): como o Ronda foi carregado, os arquivos executados e os que falharam (com o erro), módulos registrados e disponíveis, erros recentes, simulação e a versão publicada (pelo resumo da última edição de Ronda-core.js), com **Forçar atualização** quando a sua estiver atrás. O **Informar erro** passa a levar o estado do carregamento e a versão publicada.
+- **Novidades por versão**: cada novidade tem a versão; o meta-painel as agrupa, com as não lidas destacadas, e a faixa automática mostra só as versões que você ainda não viu.
+- Temas atualizados para os novos elementos.
+
 ## 0.14.2 — 02/12/2026
 - **Atualizar o Ronda**, no meta-painel e na paleta (Ctrl+K): baixa de novo todos os arquivos do Ronda, sem o cache do navegador e nos mesmos endereços que o carregador usa, e recarrega a página. Depois avisa se a versão mudou (por exemplo "0.14.1 → 0.14.2") ou se continua a mesma, lembrando que uma versão recém-publicada pode levar alguns minutos para passar pelos servidores de cache da Wikimedia.
 
