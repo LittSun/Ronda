@@ -116,9 +116,13 @@ test( 'Novidades por versão: a faixa mostra só as versões ainda não vistas; 
 	assert.match( t, /da versão 0\.14\.1 à/ );
 	$bar.find( '.ronda-news' ).remove();
 
+	const serie = a.ronda.version.split( '.' ).slice( 0, 2 ).join( '.' );
+	a.ronda.news = [ [ a.ronda.version, 'Coisa nova' ], [ serie + '.0', 'Coisa da série' ], [ '0.14.0', 'Coisa já vista' ] ];
 	a.ronda.openMeta();
 	const $v = a.$( '.ronda-meta .ronda-news-version' );
-	assert.strictEqual( $v.length, 3, 'todas as versões no meta-painel' );
+	assert.strictEqual( $v.length, 2, 'só a série atual no meta-painel' );
+	assert.doesNotMatch( a.$( '.ronda-meta' ).text(), /Coisa já vista/ );
+	assert.match( a.$( '.ronda-meta .ronda-news-older' ).text(), /Versões anteriores/ );
 	assert.strictEqual( $v.filter( '.ronda-news-new' ).length, 2, 'as não lidas destacadas' );
 	assert.ok( a.ronda.compareVersions( '0.14.10', '0.14.2' ) > 0 );
 } );

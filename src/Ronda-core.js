@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.15.1',
+		version: '0.15.2',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3188,6 +3188,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 ronda.news = [
+	[ '0.15.2', 'O meta-painel mostra só as novidades da série atual (0.15.x); as anteriores ficam no histórico de versões' ],
 	[ '0.15.1', 'Prazo da ESR corrigido: a data da subcategoria é o dia em que o prazo vence (não o da marcação)' ],
 	[ '0.15.0', 'Próxima: depois de abrir um item das Filas, um botão leva ao seguinte, com a posição (3/10)' ],
 	[ '0.15.0', 'Reverter várias: nas contribuições (e no "reverter todas no topo" do Informações), escolha as páginas e reverta de uma vez' ],
@@ -3686,7 +3687,20 @@ ronda.openMeta = function () {
 
 		$version.append( $( '<b></b>' ).text( ronda.version ), document.createTextNode( ' · ' ),
 			$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version ).text( ronda.msg( 'core-meta-novidades-desta-versao' ) ) );
-		$news.append( newsList( newsGroups(), unread && unread !== ronda.version ? unread : null ) );
+		// Só a série atual (ex.: 0.15.x); as anteriores ficam no changelog
+		( function () {
+			var all = newsGroups(),
+				series = String( ronda.version ).split( '.' ).slice( 0, 2 ).join( '.' ),
+				cur = all.filter( function ( g ) {
+					return String( g.version ).split( '.' ).slice( 0, 2 ).join( '.' ) === series;
+				} );
+
+			$news.append( newsList( cur, unread && unread !== ronda.version ? unread : null ) );
+			if ( cur.length < all.length ) {
+				$news.append( $( '<div class="ronda-news-older"></div>' ).append(
+					$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) ).text( ronda.msg( 'core-novidades-anteriores' ) ) ) );
+			}
+		}() );
 
 		quick.forEach( function ( q ) {
 			var cb = ronda.ui.checkbox( q[ 1 ], q[ 2 ] );

@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.15.2 — 02/12/2026
+- **Novidades no meta-painel**: só as da série atual (hoje, 0.15.x), com um link para o histórico de versões quando há séries anteriores. Ao sair a 0.16.0, as da 0.15 saem do meta-painel sozinhas. A faixa automática continua mostrando todas as versões ainda não vistas.
+
 ## 0.15.1 — 02/12/2026
 - **Prazo da ESR**: a data da subcategoria (como "!Páginas para eliminação semirrápida/3 de dezembro") é o dia em que o prazo vence, não o da marcação. O Ronda somava mais 7 dias: uma ESR marcada em 26/11 aparecia como "vence em 10/12" em vez de 03/12. A fila **ESR vencidas** usa a data corrigida.
 - **Impugnar ESR**: o topo do diálogo não mostra mais a data do prazo (o parâmetro `1=3 de dezembro` da predefinição) como se fosse a justificativa.
