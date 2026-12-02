@@ -51,7 +51,19 @@ const FILES = [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda-catalogo.js', 'Ron
 	'Ronda-admin.js', 'Ronda.css' ].concat( THEMES, [ 'Ronda-loader.js' ] ).map( ( f ) => ( { file: f, title: BASE + f } ) ).concat( [
 	{ file: 'Ronda-Changelog.wiki', title: DOC + '/Changelog', guard: true, optional: true },
 	{ file: 'Ronda-Documentacao.wiki', title: DOC, guard: true, optional: true }
-] );
+] ).concat( docSubpages() );
+
+/** Subpáginas da documentação (Ronda-Doc-paginas.json, gravado pelo gerar-wiki.js) */
+function docSubpages() {
+	const list = path.join( dir, 'Ronda-Doc-paginas.json' );
+
+	if ( !fs.existsSync( list ) ) {
+		return [];
+	}
+	return JSON.parse( fs.readFileSync( list, 'utf8' ) ).map( ( p ) => ( {
+		file: p.file, title: DOC + '/' + p.subpage, guard: true, optional: true
+	} ) );
+}
 
 const cookies = {};
 

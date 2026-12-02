@@ -2,9 +2,10 @@
 # - wiki/ — os arquivos prontos para a wiki (sem comentários, com o cabeçalho
 #   @target e as ligações entre arquivos);
 # - dist/Ronda-console.js — o pacote único para colar no console;
-# - wiki/Ronda-Changelog.wiki e wiki/Ronda-Documentacao.wiki — o histórico de
-#   versões e a documentação, publicados em Usuário:Little Sunshine/Ronda/Changelog
-#   e Usuário:Little Sunshine/Ronda.
+# - wiki/Ronda-Changelog.wiki, wiki/Ronda-Documentacao.wiki e wiki/Ronda-Doc-*.wiki —
+#   o histórico de versões, a documentação e as subpáginas dela (docs/paginas/),
+#   publicados em Usuário:Little Sunshine/Ronda/Changelog, Usuário:Little Sunshine/Ronda
+#   e Usuário:Little Sunshine/Ronda/<subpágina>.
 # Em pull requests, só verifica e gera (os arquivos ficam na aba Actions).
 # Os testes (npm test) rodam antes de gerar; se falharem, nada é gravado nem publicado.
 # No main, grava wiki/ e dist/ no branch "gerados" (um único commit, refeito a cada
@@ -25,6 +26,7 @@ on:
       - 'package-lock.json'
       - 'CHANGELOG.md'
       - 'docs/documentacao.wiki'
+      - 'docs/paginas/**'
       - '.github/workflows/construir.yml'
     tags: [ 'v*' ]
   pull_request:

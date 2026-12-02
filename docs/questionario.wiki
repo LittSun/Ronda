@@ -3,7 +3,7 @@ Esta página reúne a '''opinião de quem usa ou já experimentou o [[User:Littl
 
 '''Como responder:''' copie o modelo da seção [[#Modelo de resposta|Modelo de resposta]], cole-o no fim da seção [[#Respostas|Respostas]], preencha o que quiser e assine com <code><nowiki>~~~~</nowiki></code>. Todas as perguntas são opcionais: pode responder só algumas, e pode escrever "não sei" ou "não usei". Críticas são bem-vindas, inclusive de quem desistiu de usar.
 
-Para relatar um erro específico, use de preferência a [[Usuário Discussão:Little Sunshine|discussão do autor]], com a página e o que aconteceu.
+Para relatar um erro específico, use '''Informar erro''', no meta-painel do Ronda (clique em '''Ronda''', no início da barra): ele publica o relato em [[Usuário Discussão:Little Sunshine/Ronda]], com a página e as informações técnicas. Veja também [[Usuário:Little Sunshine/Ronda/Problemas|Problemas e dúvidas]].
 
 == Perguntas ==
 '''A. Sobre você'''
