@@ -118,7 +118,7 @@ Esses links desfazem as edições consecutivas do mesmo autor até a última ver
 
 '''Pedidos de desbloqueio''' (em {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, para quem pode bloquear): pedidos abertos e as páginas das subcategorias (como a dos usuários renomeados aguardando nova análise), os mais antigos primeiro, cada um com a origem e há quanto tempo está lá. No topo, um filtro por origem, com a contagem de cada uma.
 
-'''ESR vencidas''' (em {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, para quem pode eliminar): páginas em eliminação semirrápida com o prazo de 7 dias esgotado, pela subcategoria datada da marcação, as mais antigas primeiro, com filtro por data. O prazo também aparece no {{Usuário:Little Sunshine/Ronda/Botão|Informações}} (Situação) e no {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ESR}}.
+'''ESR vencidas''' (em {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, para quem pode eliminar): páginas em eliminação semirrápida com o prazo esgotado, pela subcategoria datada (a data é a do fim do prazo, 7 dias depois da marcação), as mais antigas primeiro, com filtro por data. O prazo também aparece no {{Usuário:Little Sunshine/Ronda/Botão|Informações}} (Situação) e no {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ESR}}.
 
 '''Próxima.''' Ao abrir um item de qualquer fila, a fila fica guardada nesta aba. Na página do item, o botão {{Usuário:Little Sunshine/Ronda/Botão|Próxima (3/10) ›}} leva ao seguinte, sem voltar à lista. Em outra página o botão some; a fila vale por 2 horas.
 

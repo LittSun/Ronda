@@ -15,10 +15,18 @@ test( 'Prazo: data pela subcategoria, ano inferido, contagem em dias', () => {
 	assert.strictEqual( e.dateOf( '!Páginas para eliminação semirrápida/28 de dezembro', Date.parse( '2027-01-02T00:00:00Z' ) ).toISOString().slice( 0, 10 ), '2026-12-28', 'virada de ano' );
 	assert.strictEqual( e.dateOf( 'Categoria:Outra/1 de dezembro', AGORA ), null );
 
-	assert.strictEqual( e.status( '!Páginas para eliminação semirrápida/1 de dezembro', AGORA ).daysLeft, 3 );
-	assert.strictEqual( e.label( e.status( '!Páginas para eliminação semirrápida/1 de dezembro', AGORA ) ), 'vence em 08/12 (faltam 3 dias)' );
-	assert.strictEqual( e.label( e.status( '!Páginas para eliminação semirrápida/28 de novembro', AGORA ) ), 'vence hoje (05/12)' );
-	assert.strictEqual( e.label( e.status( '!Páginas para eliminação semirrápida/26 de novembro', AGORA ) ), 'vencida em 03/12 (há 2 dias)' );
+	// A data da subcategoria é o fim do prazo (marcada em 26/11 → "3 de dezembro")
+	const hoje2 = Date.parse( '2026-12-02T14:00:00Z' );
+	const s = e.status( '!Páginas para eliminação semirrápida/3 de dezembro', hoje2 );
+	assert.strictEqual( s.daysLeft, 1 );
+	assert.strictEqual( s.tagged.toISOString().slice( 0, 10 ), '2026-11-26' );
+	assert.strictEqual( e.label( s ), 'vence em 03/12 (falta 1 dia)' );
+	assert.strictEqual( e.label( e.status( '!Páginas para eliminação semirrápida/8 de dezembro', AGORA ) ), 'vence em 08/12 (faltam 3 dias)' );
+	assert.strictEqual( e.label( e.status( '!Páginas para eliminação semirrápida/5 de dezembro', AGORA ) ), 'vence hoje (05/12)' );
+	assert.strictEqual( e.label( e.status( '!Páginas para eliminação semirrápida/3 de dezembro', AGORA ) ), 'vencida em 03/12 (há 2 dias)' );
+	// Até DAYS dias à frente é deste ano; mais que isso, do anterior
+	assert.strictEqual( e.dateOf( '!Páginas para eliminação semirrápida/12 de dezembro', AGORA ).getUTCFullYear(), 2026 );
+	assert.strictEqual( e.dateOf( '!Páginas para eliminação semirrápida/20 de dezembro', AGORA ).getUTCFullYear(), 2025 );
 } );
 
 test( 'Fila ESR vencidas: só subcategorias vencidas, as mais antigas primeiro, com a data como origem', async () => {
@@ -41,6 +49,7 @@ test( 'Fila ESR vencidas: só subcategorias vencidas, as mais antigas primeiro, 
 	} } );
 
 	assert.ok( a.ronda.lists.available().some( ( q ) => q.id === 'ESRV' ), 'fila disponível para quem pode eliminar' );
+	// sub( n ): prazo vencido há n dias (a subcategoria traz a data do prazo)
 	const itens = await new Promise( ( res ) => a.ronda.lists.expiredEsr( [ { title: sub( 2 ) }, { title: sub( 9 ) }, { title: sub( 12 ) } ] ).then( res ) );
 	assert.deepStrictEqual( Array.from( itens, ( i ) => i.title ), [ 'Doze', 'Nove' ] );
 	assert.strictEqual( itens[ 0 ].origin, dia( 12 ) );
