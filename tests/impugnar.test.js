@@ -199,3 +199,18 @@ test( 'No formulário de edição: tira do texto da caixa, junta o resumo e deix
 	await a.ate( () => r && a.escritas( 'edit' ).length );
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].title, 'Usuário(a) Discussão:Fulano' );
 } );
+
+test( 'Impugnar ESR: a data do prazo (1=3 de dezembro) não aparece como justificativa', async () => {
+	const a = montar( { marca: '{{ESR2|1=3 de dezembro|2=Sem notoriedade demonstrada}}\n' } );
+
+	a.ronda.getModule( 'impugnar' ).open( artigo );
+	await a.ate( () => dialogo( a ).length );
+	const topo = dialogo( a ).find( '.ronda-imp-marcacao' ).text();
+	assert.match( topo, /ESR — Sem notoriedade demonstrada/ );
+	assert.doesNotMatch( topo, /dezembro/ );
+
+	const b = montar( { marca: '{{ESR2|1=3 de dezembro}}\n' } );
+	b.ronda.getModule( 'impugnar' ).open( artigo );
+	await b.ate( () => dialogo( b ).length );
+	assert.strictEqual( dialogo( b ).find( '.ronda-imp-marcacao strong' ).parent().contents().first().text(), 'ESR' );
+} );

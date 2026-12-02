@@ -4727,6 +4727,18 @@ function splitParams( s ) {
 	} );
 }
 
+/**
+ * Regra ou justificativa da marcação, para mostrar: o primeiro parâmetro que não seja
+ * uma data (a ESR guarda a data do prazo, ex.: "1=3 de dezembro"), sem o "nome=".
+ */
+function reasonOf( tag ) {
+	return ( tag.params || [] ).map( function ( p ) {
+		return p.replace( /^\s*[\w-]+\s*=\s*/, '' ).trim();
+	} ).filter( function ( p ) {
+		return p && !/^\d{1,2} de [a-zç]+( de \d{4})?$/i.test( p ) && !/^\{\{\s*subst:/i.test( p );
+	} )[ 0 ] || '';
+}
+
 /** Texto sem as marcações de ER/ESR (e sem <noinclude> que ficarem vazios) */
 function removeDeletionTags( text, kind ) {
 	deletionTemplates( text, kind ).reverse().forEach( function ( t ) {
@@ -4835,7 +4847,7 @@ function openImpugn( ctx ) {
 		}
 
 		// Marcação atual: regra ou justificativa, quem marcou e quando
-		$head.append( $( '<strong></strong>' ).text( k.label ), tags[ 0 ].params[ 0 ] ? ' — ' + tags[ 0 ].params[ 0 ].slice( 0, 300 ) : '' );
+		$head.append( $( '<strong></strong>' ).text( k.label ), reasonOf( tags[ 0 ] ) ? ' — ' + reasonOf( tags[ 0 ] ).slice( 0, 300 ) : '' );
 		if ( kind === 'esr' && ronda.esr.current() ) {
 			$head.append( $( '<div class="ronda-imp-prazo"></div>' ).text( ronda.msg( 'paginas-info-esr', ronda.esr.label( ronda.esr.current() ) ) ) );
 		}

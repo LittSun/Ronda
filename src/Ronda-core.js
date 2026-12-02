@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.15.0',
+		version: '0.15.1',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -358,17 +358,17 @@ ronda.registerModule = function ( mod ) {
 /* ---------------- Prazo da eliminação semirrápida ---------------- */
 
 /*
- * A ESR põe a página numa subcategoria datada (dia da marcação), como
- * "!Páginas para eliminação semirrápida/1 de dezembro". O prazo é DAYS dias depois
- * dessa data, contados em datas UTC. O ano não vem no nome: uma data "no futuro"
- * é do ano anterior.
+ * A ESR põe a página numa subcategoria com a data em que o prazo vence, como
+ * "!Páginas para eliminação semirrápida/3 de dezembro" para uma marcação de 26/11
+ * (DAYS dias depois), em datas UTC. O ano não vem no nome: uma data mais de DAYS
+ * dias "no futuro" é do ano anterior.
  */
 ronda.esr = {
 	DAYS: 7,
 	CATEGORY: 'Categoria:!Páginas para eliminação semirrápida',
 	MONTHS: [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ],
 
-	/** Data (UTC, meia-noite) da marcação pelo nome da subcategoria; null se não for uma */
+	/** Data (UTC, meia-noite) em que o prazo vence, pelo nome da subcategoria; null se não for uma */
 	dateOf: function ( category, now ) {
 		var m = /eliminação semirrápida\/(\d{1,2}) de ([a-zç]+)(?: de (\d{4}))?\s*$/i.exec( String( category || '' ) ),
 			month, d, today;
@@ -378,24 +378,24 @@ ronda.esr = {
 		}
 		today = new Date( now || Date.now() );
 		d = new Date( Date.UTC( m[ 3 ] ? Number( m[ 3 ] ) : today.getUTCFullYear(), month, Number( m[ 1 ] ) ) );
-		if ( !m[ 3 ] && d.getTime() > today.getTime() + 864e5 ) {
+		if ( !m[ 3 ] && d.getTime() > today.getTime() + ( ronda.esr.DAYS + 1 ) * 864e5 ) {
 			d.setUTCFullYear( d.getUTCFullYear() - 1 );
 		}
 		return d;
 	},
 
-	/** { tagged, deadline, daysLeft } (daysLeft < 0: vencida) */
+	/** { tagged, deadline, daysLeft } (daysLeft < 0: vencida; tagged = deadline − DAYS) */
 	status: function ( category, now ) {
-		var tagged = ronda.esr.dateOf( category, now ),
-			today, deadline;
+		var deadline = ronda.esr.dateOf( category, now ),
+			today;
 
-		if ( !tagged ) {
+		if ( !deadline ) {
 			return null;
 		}
 		now = new Date( now || Date.now() );
 		today = Date.UTC( now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() );
-		deadline = new Date( tagged.getTime() + ronda.esr.DAYS * 864e5 );
-		return { tagged: tagged, deadline: deadline, daysLeft: Math.round( ( deadline.getTime() - today ) / 864e5 ) };
+		return { tagged: new Date( deadline.getTime() - ronda.esr.DAYS * 864e5 ), deadline: deadline,
+			daysLeft: Math.round( ( deadline.getTime() - today ) / 864e5 ) };
 	},
 
 	/** Situação da ESR da página atual, pelas categorias dela; null se não houver */
@@ -3188,6 +3188,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 ronda.news = [
+	[ '0.15.1', 'Prazo da ESR corrigido: a data da subcategoria é o dia em que o prazo vence (não o da marcação)' ],
 	[ '0.15.0', 'Próxima: depois de abrir um item das Filas, um botão leva ao seguinte, com a posição (3/10)' ],
 	[ '0.15.0', 'Reverter várias: nas contribuições (e no "reverter todas no topo" do Informações), escolha as páginas e reverta de uma vez' ],
 	[ '0.15.0', 'Links rápidos pedem confirmação antes de reverter uma conta experiente (muitas edições ou com o direito de reverter)' ],
