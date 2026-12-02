@@ -50,7 +50,9 @@ test( 'Informações: proteção, criação, editores, manutenção, ligações,
 
 	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
 	a.ronda.getModule( 'info' ).open( a.ronda.ctx );
-	await a.esperar( 80 );
+	// Espera o painel sair do "Carregando…" (tempo fixo falhava no CI, mais lento)
+	await a.ate( () => /\S/.test( a.$( '#ronda-toolbar' ).text() ) && !/Carregando…/.test( a.$( '#ronda-toolbar' ).text() ) );
+	await a.esperar();
 	const t = a.$( '#ronda-toolbar' ).text();
 
 	assert.match( t, /edição: autoconfirmados \(sem prazo\)/ );
@@ -90,7 +92,9 @@ test( 'Informações: marcar como patrulhada envia o rcid da página nova', asyn
 
 	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
 	a.ronda.getModule( 'info' ).open( a.ronda.ctx );
-	await a.esperar( 80 );
+	// Espera o painel sair do "Carregando…" (tempo fixo falhava no CI, mais lento)
+	await a.ate( () => /\S/.test( a.$( '#ronda-toolbar' ).text() ) && !/Carregando…/.test( a.$( '#ronda-toolbar' ).text() ) );
+	await a.esperar();
 	a.$( '#ronda-toolbar a:contains("marcar como patrulhada")' ).trigger( 'click' );
 	await a.esperar();
 	assert.deepStrictEqual( a.escritas( 'patrol' ).map( ( c ) => c.rcid ), [ 99 ] );
@@ -134,7 +138,9 @@ test( 'Informações numa página de usuário: página e usuário juntos, a pág
 	assert.ok( a.ronda.getModule( 'info' ).isAvailable( a.ronda.ctx ) );
 	assert.strictEqual( a.ronda.getModule( 'usuario' ), null, 'sem botão Usuário separado' );
 	a.ronda.getModule( 'info' ).open( a.ronda.ctx );
-	await a.esperar( 80 );
+	// Espera o painel sair do "Carregando…" (tempo fixo falhava no CI, mais lento)
+	await a.ate( () => /\S/.test( a.$( '#ronda-toolbar' ).text() ) && !/Carregando…/.test( a.$( '#ronda-toolbar' ).text() ) );
+	await a.esperar();
 	const t = a.$( '#ronda-toolbar' ).text();
 
 	assert.match( t, /Usuário: Fulano/ );
