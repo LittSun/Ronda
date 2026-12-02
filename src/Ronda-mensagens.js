@@ -608,7 +608,7 @@ window.rondaMessages = {
 	'paginas-imp-politicas': 'Veja:',
 	'paginas-imp-sem-melhorias': 'Você não editou a página desde a marcação. Sem melhorias significativas, a política recomenda considerar fortemente a eliminação por consenso em vez da impugnação.',
 	'paginas-imp-avisar': 'Avisar quem propôs ($1)',
-	'paginas-imp-discussao': 'Publicar a justificativa também na discussão do artigo',
+	'paginas-imp-discussao': 'Publicar a justificativa também na discussão da página',
 	'paginas-imp-botao': 'Impugnar',
 	'paginas-imp-botao-retirar': 'Retirar',
 	'paginas-imp-resumo': 'Impugnação de $1',
