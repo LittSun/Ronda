@@ -15,6 +15,9 @@
 O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reúne as tarefas de patrulhamento, manutenção e administração da Wikipédia: reverter edições, avisar usuários, marcar páginas para manutenção ou eliminação, fazer pedidos aos administradores e, para quem tem as permissões, eliminar, bloquear, proteger e agir em lote. Ele unifica as funcionalidades do FastButtons e do DiffTools numa única plataforma de patrulha, manutenção e administração, com as mesmas predefinições e avisos da comunidade, oferecendo também vários avisos ou marcações numa só edição, operações em lote, filas de patrulha com alertas do filtro de abusos, Desfazer depois de cada ação e painéis que permitem agir sem sair da página.
 
 Os botões mudam conforme a página e as permissões de quem usa. O Ronda facilita as tarefas, mas não substitui as políticas: antes de agir, confira os critérios aplicáveis, como [[Wikipédia:Vandalismo]] ou [[WP:ER]].
+
+Se você gostar do Ronda, pode também usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Usuário:Little Sunshine/Ronda/Userbox}}</syntaxhighlight>.
+
 {{Usuário:Little Sunshine/Ronda/Userbox|posição=right}}
 
 == O que o Ronda faz ==
