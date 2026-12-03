@@ -108,6 +108,16 @@ Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight la
 * '''FastButtons:''' Racso, Macy, Danilo.mac, Helder, !Silent e demais colaboradores.
 * '''DiffTools / Reversão e avisos:''' Lorian, Helder, !Silent e Albertoleoncio.
 * Recursos de reversão rápida, confirmações, ações em lote e preferências inspirados no '''Twinkle''' (AzaToth e colaboradores da Wikipédia em inglês).
-* Verificação de cópia (Detectar VDA) pelo [https://copyvios.toolforge.org/ '''Earwig's Copyvio Detector'''], de The Earwig.
+* Verificação de cópia (Detectar VDA) pela [[Interface de programação de aplicações|API]] de [https://copyvios.toolforge.org/ '''Earwig's Copyvio Detector'''], de The Earwig.
+
+== Códigos-fontes ==
+* [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-core.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-catalogo.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-patrulha.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-paginas.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-admin.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda.css]]
 
 {{Usuário:Little Sunshine/Scripts/Navbox}}
