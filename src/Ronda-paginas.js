@@ -975,7 +975,8 @@ ronda.registerModule( {
  * - Bloqueia se já houver marcação de eliminação (mesma expressão do Consenso).
  * - Aviso ao criador com os critérios do FastButtons: não avisa a si mesmo,
  *   página vinda de moção, IP que criou há mais de 24 h; nas regras técnicas
- *   (noWarn) a ER não avisa.
+ *   o aviso da ER segue o campo warn da regra (obrigatório, opcional marcado ou
+ *   desmarcado, ou nenhum).
  * - Marca a página como patrulhada se houver o link de patrulha.
  * - No formulário de edição (como no FastButtons), a marca vai para a caixa
  *   de texto e o aviso é enviado quando o usuário publicar.
@@ -1401,11 +1402,19 @@ function showSpeedy( ctx, page ) {
 		} )[ 0 ] || null;
 	}
 
+	/** Aviso ao criador conforme a regra: obrigatório (sem "Não avisar"), opcional ou nenhum */
+	function warnMode( r ) {
+		return r ? r.warn || 'required' : 'none';
+	}
+
 	ronda.ui.onChange( $rule, function () {
-		var r = selected();
+		var r = selected(),
+			mode = warnMode( r );
 
 		ronda.ui.require( $rule, true );
-		$warnRow.toggle( !!r && !r.noWarn );
+		$warnRow.toggle( mode !== 'none' );
+		$warn.find( 'option[value=""]' ).prop( 'disabled', mode === 'required' ).toggle( mode !== 'required' );
+		$warn.val( mode === 'off' ? '' : 'er' ).trigger( 'change' );
 	} );
 
 	if ( page.isRedirect && page.backlinks.length ) {
@@ -1431,7 +1440,7 @@ function showSpeedy( ctx, page ) {
 		tasks = tasksFor( page, function () {
 			return tagPage( page, buildER( r.rule, obs ),
 				'Eliminação rápida: proposta pela regra [[WP:' + r.rule + '|' + r.rule + ']]', false );
-		}, !r.noWarn && warnType ? ( warnType === 'er'
+		}, warnMode( r ) !== 'none' && warnType ? ( warnType === 'er'
 			? 'Aviso-ER|' + page.title + '|' + r.rule + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
 			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ) );
 		tasks[ 0 ].label += ' (' + r.rule + ')';

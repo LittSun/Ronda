@@ -453,7 +453,8 @@ ronda.catalog.deletionReasons = [
  *   ns        domínios em que a regra vale (sem ns = todos)
  *   talk      só em páginas de discussão (domínios ímpares)
  *   redirect  só em redirecionamentos
- *   noWarn    regra técnica: o criador não é avisado (como no FastButtons)
+ *   warn      aviso ao criador: 'required' (padrão: sempre, só escolhe o modelo),
+ *             'on' (opcional, marcado), 'off' (opcional, desmarcado) ou 'none' (sem aviso)
  * ================================================================== */
 
 ronda.catalog.speedy = [
@@ -462,23 +463,23 @@ ronda.catalog.speedy = [
 	{ rule: 'A4', title: 'Sem indicação de importância (pessoas, animais, organizações, conteúdo web, eventos)', ns: [ 0 ] },
 	{ rule: 'A5', title: 'Sem indicação de importância (gravações musicais e livros)', ns: [ 0 ] },
 	{ rule: 'A6', title: 'Artigo criado recentemente que duplica um tópico existente', ns: [ 0 ] },
-	{ rule: 'C1', title: 'Categoria vazia, desnecessária ou substituída', ns: [ 14 ], noWarn: true },
-	{ rule: 'D1', title: 'Discussão de página inexistente', talk: true, noWarn: true },
-	{ rule: 'D2', title: 'Discussão de página para eliminação ou com histórico irrelevante', talk: true, noWarn: true },
+	{ rule: 'C1', title: 'Categoria vazia, desnecessária ou substituída', ns: [ 14 ], warn: 'on' },
+	{ rule: 'D1', title: 'Discussão de página inexistente', talk: true, warn: 'on' },
+	{ rule: 'D2', title: 'Discussão de página para eliminação ou com histórico irrelevante', talk: true, warn: 'on' },
 	{ rule: 'U1', title: 'Uso impróprio da página de usuário', ns: [ 2, 3 ] },
 	{ rule: 'U2', title: 'Página de usuário criada por outro usuário', ns: [ 2 ] },
-	{ rule: 'P1', title: 'Predefinição vazia, desnecessária ou substituída', ns: [ 10 ], noWarn: true },
+	{ rule: 'P1', title: 'Predefinição vazia, desnecessária ou substituída', ns: [ 10 ], warn: 'on' },
 	{ rule: 'P2', title: 'Predefinição que é uma deturpação das regras', ns: [ 10 ] },
 	{ rule: 'F1', title: 'Ficheiro duplicado ou que não cumpre a política de conteúdo restrito', ns: [ 6 ] },
-	{ rule: 'R1', title: 'Redirecionamento indevido, desnecessário, sem afluentes, para página inexistente ou eliminada', redirect: true, noWarn: true },
-	{ rule: 'R2', title: 'Redirecionamento sem histórico relevante (mover para cá a página redirecionada)', redirect: true, noWarn: true },
-	{ rule: 'G1', title: 'Eliminação técnica', noWarn: true },
+	{ rule: 'R1', title: 'Redirecionamento indevido, desnecessário, sem afluentes, para página inexistente ou eliminada', redirect: true, warn: 'on' },
+	{ rule: 'R2', title: 'Redirecionamento sem histórico relevante (mover para cá a página redirecionada)', redirect: true, warn: 'off' },
+	{ rule: 'G1', title: 'Eliminação técnica', warn: 'off' },
 	{ rule: 'G2', title: 'Impróprio' },
 	{ rule: 'G3', title: 'Violação flagrante de direitos de autor, sem histórico relevante', ns: [ 0 ] },
-	{ rule: 'G4', title: 'Página criada por editor bloqueado ou banido', ns: [ 0 ] },
+	{ rule: 'G4', title: 'Página criada por editor bloqueado ou banido', ns: [ 0 ], warn: 'off' },
 	{ rule: 'G5', title: 'Aparecimento recorrente (conteúdo igual ao eliminado por consenso)' },
 	{ rule: 'G6', title: 'Título é spam', ns: [ 0 ] },
-	{ rule: 'G7', title: 'Eliminação a pedido do autor' }
+	{ rule: 'G7', title: 'Eliminação a pedido do autor', warn: 'none' }
 ];
 
 /* ================================================================== *

@@ -364,7 +364,7 @@ Cada item de `ronda.catalog.maintenance` (em `src/Ronda-catalogo.js`) aceita:
 
 ### Catálogos de eliminação
 
-- `ronda.catalog.speedy`: regras de ER. Campos: `rule`, `title`, `ns` (lista de domínios; sem ela, todos), `talk` (só discussões), `redirect` (só redirecionamentos), `noWarn` (sem aviso ao criador).
+- `ronda.catalog.speedy`: regras de ER. Campos: `rule`, `title`, `ns` (lista de domínios; sem ela, todos), `talk` (só discussões), `redirect` (só redirecionamentos), `warn` (aviso ao criador: `'required'`, o padrão, sempre envia e só deixa escolher o modelo; `'on'`/`'off'`, opcional, marcado ou desmarcado; `'none'`, sem aviso).
 - `ronda.catalog.deletionReasons`: motivos de eliminação que prevalecem sobre o menu nativo (mesma base da ferramenta de eliminação em massa de en:User:Animum/massdelete.js). Grupos `{ label, ns, options }`, em que `ns` é uma lista de domínios, `'talk'` (discussões) ou ausente (todos). Cada opção `{ label, value, add }`: rótulos com código de regra ("D2 - …") substituem ou completam a regra do menu; `add: true` faz uma opção sem código entrar sempre.
 - `ronda.catalog.esrSubjects`: assuntos da ESR. Campos: `label`, `text` (justificativa-padrão), `template` (predefinição própria, opcional).
 

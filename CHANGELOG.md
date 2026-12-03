@@ -3,6 +3,14 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.16.2 — 03/12/2026
+- **Aviso ao criador na ER**, por regra:
+  - **obrigatório** nas regras que já avisavam (A2–A6, U1, U2, P2, F1, G2, G3, G5 e G6): só se escolhe o modelo ({{Aviso-ER}} ou {{Aviso-não remova}}), sem "Não avisar";
+  - **opcional e marcado** em C1, D1, D2, P1 e R1, e **opcional e desmarcado** em R2 e G1 (antes, essas regras técnicas não avisavam);
+  - **opcional e desmarcado** em G4 (o criador está bloqueado ou banido);
+  - **sem aviso** em G7 (a eliminação foi pedida pelo próprio autor).
+  Os critérios do criador continuam valendo: não avisa você mesmo, páginas vindas de moção nem IPs que criaram a página há mais de 24 horas.
+
 ## 0.16.1 — 03/12/2026
 - **Informações › Recriação**: o motivo da eliminação anterior aparecia em wikitexto cru (com `[[WP:ESR|…]]` e os colchetes). Agora vem como na Situação: com as ligações clicáveis, como o MediaWiki mostra no registro.
 
