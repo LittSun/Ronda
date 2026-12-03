@@ -65,7 +65,7 @@ A janela usada para sugerir os níveis, a marca oculta deixada depois de cada av
 |-
 | Eliminação rápida || Páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra e há quanto tempo estão na categoria. || Todos
 |-
-| ESR vencidas || Páginas em eliminação semirrápida com o prazo esgotado, as mais antigas primeiro, com filtro por data. A data da subcategoria é a do fim do prazo, 7 dias depois da marcação. || Quem pode eliminar
+| ESR vencidas || Páginas em eliminação semirrápida com o prazo esgotado, as mais antigas primeiro, com filtro por data. A data da subcategoria é a do fim do prazo, 7 dias depois da marcação; as páginas entram na fila à 00:00 UTC desse dia. || Quem pode eliminar
 |-
 | Pedidos de desbloqueio || Pedidos abertos e as páginas das subcategorias (como a dos usuários renomeados aguardando nova análise), os mais antigos primeiro, com a origem e há quanto tempo estão lá; no topo, um filtro por origem. || Quem pode bloquear
 |}

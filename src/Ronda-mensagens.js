@@ -104,7 +104,7 @@ window.rondaMessages = {
 	'core-rascunho-descartar': 'Descartar',
 	'core-esr-faltam': 'vence em $1 (faltam $2 dias)',
 	'core-esr-falta-1': 'vence em $1 (falta 1 dia)',
-	'core-esr-hoje': 'vence hoje ($1)',
+	'core-esr-hoje': 'vencida hoje ($1)',
 	'core-esr-vencida': 'vencida em $1 (há $2 dias)',
 	'core-esr-vencida-1': 'vencida em $1 (há 1 dia)',
 	'core-diag-titulo': 'Diagnóstico',

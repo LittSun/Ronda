@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.15.3',
+		version: '0.15.4',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -360,8 +360,9 @@ ronda.registerModule = function ( mod ) {
 /*
  * A ESR põe a página numa subcategoria com a data em que o prazo vence, como
  * "!Páginas para eliminação semirrápida/3 de dezembro" para uma marcação de 26/11
- * (DAYS dias depois), em datas UTC. O ano não vem no nome: uma data mais de DAYS
- * dias "no futuro" é do ano anterior.
+ * (DAYS dias depois), em datas UTC. O prazo se esgota na meia-noite UTC que abre esse
+ * dia: no próprio dia a página já pode ser eliminada (daysLeft 0 conta como vencida).
+ * O ano não vem no nome: uma data mais de DAYS dias "no futuro" é do ano anterior.
  */
 ronda.esr = {
 	DAYS: 7,
@@ -384,18 +385,19 @@ ronda.esr = {
 		return d;
 	},
 
-	/** { tagged, deadline, daysLeft } (daysLeft < 0: vencida; tagged = deadline − DAYS) */
+	/** { tagged, deadline, daysLeft, expired } (expired: daysLeft <= 0; tagged = deadline − DAYS) */
 	status: function ( category, now ) {
 		var deadline = ronda.esr.dateOf( category, now ),
-			today;
+			today, days;
 
 		if ( !deadline ) {
 			return null;
 		}
 		now = new Date( now || Date.now() );
 		today = Date.UTC( now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() );
+		days = Math.round( ( deadline.getTime() - today ) / 864e5 );
 		return { tagged: new Date( deadline.getTime() - ronda.esr.DAYS * 864e5 ), deadline: deadline,
-			daysLeft: Math.round( ( deadline.getTime() - today ) / 864e5 ) };
+			daysLeft: days, expired: days <= 0 };
 	},
 
 	/** Situação da ESR da página atual, pelas categorias dela; null se não houver */
@@ -407,7 +409,7 @@ ronda.esr = {
 		return cat ? ronda.esr.status( cat, now ) : null;
 	},
 
-	/** "vence em 08/12 (faltam 6 dias)", "vence hoje", "vencida há 2 dias" */
+	/** "vence em 08/12 (faltam 6 dias)", "vencida hoje (03/12)", "vencida em 01/12 (há 2 dias)" */
 	label: function ( s ) {
 		var d = ( '0' + s.deadline.getUTCDate() ).slice( -2 ) + '/' + ( '0' + ( s.deadline.getUTCMonth() + 1 ) ).slice( -2 );
 
@@ -3188,6 +3190,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 ronda.news = [
+	[ '0.15.4', 'ESR vencidas: a subcategoria do dia entra na fila a partir da 00:00 UTC desse dia' ],
 	[ '0.15.3', 'Informações: quando a página ainda não registrou o item do Wikidata, o Ronda confere no próprio Wikidata e oferece purgar' ],
 	[ '0.15.2', 'O meta-painel mostra só as novidades da série atual (0.15.x); as anteriores ficam no histórico de versões' ],
 	[ '0.15.1', 'Prazo da ESR corrigido: a data da subcategoria é o dia em que o prazo vence (não o da marcação)' ],

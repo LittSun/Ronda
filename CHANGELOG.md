@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.15.4 — 03/12/2026
+- **ESR vencidas**: a fila deixava de fora a subcategoria do dia. Com "3 de dezembro", as páginas só entravam no dia 4, como se ainda fosse dia 2. O prazo se esgota à 00:00 UTC do dia da subcategoria, e a partir daí as páginas entram na fila. No Brasil, isso acontece às 21h (horário de Brasília) do dia anterior. No Informações e no Impugnar, esse dia aparece como "vencida hoje (03/12)".
+
 ## 0.15.3 — 02/12/2026
 - **Informações › Ligações**: o painel dizia "sem item no Wikidata" para páginas que têm item. Ele lia só as propriedades da página na wiki, que só registram o item quando a página é reprocessada. Agora, sem o item ali, o Ronda confere no próprio Wikidata qual item está ligado à página. Se houver, mostra o item com "a página ainda não registrou o item; purgar". Se não houver, mostra "sem item ligado no Wikidata (procurar)", com uma busca no Wikidata para achar um item que exista sem a ligação.
 
