@@ -111,13 +111,13 @@ Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight la
 * Verificação de cópia (Detectar VDA) pela [[Interface de programação de aplicações|API]] de [https://copyvios.toolforge.org/ '''Earwig's Copyvio Detector'''], de The Earwig.
 
 == Códigos-fontes ==
-* [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
-* [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js]]
-* [[Usuário:Little Sunshine/Scripts/Ronda-core.js]]
-* [[Usuário:Little Sunshine/Scripts/Ronda-catalogo.js]]
-* [[Usuário:Little Sunshine/Scripts/Ronda-patrulha.js]]
-* [[Usuário:Little Sunshine/Scripts/Ronda-paginas.js]]
-* [[Usuário:Little Sunshine/Scripts/Ronda-admin.js]]
-* [[Usuário:Little Sunshine/Scripts/Ronda.css]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Ronda-loader.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js|Ronda-mensagens.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-core.js|Ronda-core.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-catalogo.js|Ronda-catalogo.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-patrulha.js|Ronda-patrulha.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-paginas.js|Ronda-paginas.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-admin.js|Ronda-admin.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda.css|Ronda.css]]
 
 {{Usuário:Little Sunshine/Scripts/Navbox}}
