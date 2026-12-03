@@ -34,6 +34,37 @@ test( 'literal: texto do usuário com $ entra como está (SEC-10)', () => {
 	assert.strictEqual( ronda.quick.summary( 'Revertidas edições de $2', 'A', 'B$1C', 1, '' ), 'Revertidas edições de B$1C' );
 } );
 
+test( 'Verificação: caso aberto pela lista da página principal e contagem das categorias de fantoches', () => {
+	const u = ronda.userInfo;
+	const principal = '= Investigações em andamento =\n{|\n'
+		+ '<!--{{Wikipédia:Pedidos a verificadores/Listar|Usuário Exemplo|~~~~~}}-->\n|-\n'
+		+ '{{Wikipédia:Pedidos a verificadores/Listar|Sssluz|06h23min de 7 de novembro de 2026 (UTC)}}\n'
+		+ '{{Wikipédia:Pedidos a verificadores/Listar|Mayra Novaes|05h08min de 29 de novembro de 2026 (UTC)  <small>(inserido por VerificaBot)<small>}}\n'
+		+ '|}\n\n= Investigações encerradas recentemente =\n{{Wikipédia:Pedidos a verificadores/Listar|Antigo|1 de janeiro de 2026}}\n';
+	const t = u.sockTitles( 'mayra_Novaes' );
+
+	assert.deepStrictEqual( u.openCases( principal ), { Sssluz: '7 de novembro de 2026', 'Mayra Novaes': '29 de novembro de 2026' } );
+	assert.strictEqual( t.confirmed, 'Categoria:!Fantoches de Mayra Novaes' );
+	assert.strictEqual( t.suspected, 'Categoria:!Fantoches suspeitos de Mayra Novaes' );
+
+	const paginas = [
+		{ title: 'Wikipédia:Pedidos a verificadores/Caso/Mayra Novaes' },
+		{ title: 'Categoria:!Fantoches de Mayra Novaes', categoryinfo: { pages: 46 } },
+		// Categoria sem página, mas com membros: a contagem vale
+		{ title: 'Categoria:!Fantoches suspeitos de Mayra Novaes', missing: true, categoryinfo: { pages: 7 } }
+	];
+	assert.deepStrictEqual( u.sockInfo( 'Mayra Novaes', paginas, principal ),
+		{ 'case': { title: 'Wikipédia:Pedidos a verificadores/Caso/Mayra Novaes', open: true, since: '29 de novembro de 2026' }, confirmed: 46, suspected: 7 } );
+	// Caso fora de "em andamento": encerrado; sem a página principal: não se sabe
+	assert.strictEqual( u.sockInfo( 'Mayra Novaes', paginas, '= Investigações em andamento =\n' ).case.open, false );
+	assert.strictEqual( u.sockInfo( 'Mayra Novaes', paginas, null ).case.open, null );
+	// Sem caso nem categorias
+	assert.deepStrictEqual( u.sockInfo( 'Outro', [ { title: 'Wikipédia:Pedidos a verificadores/Caso/Outro', missing: true } ], principal ),
+		{ 'case': null, confirmed: 0, suspected: 0 } );
+	// "Usuário Exemplo" só aparece em comentário; "Antigo" está nas encerradas
+	assert.ok( !( 'Usuário Exemplo' in u.openCases( principal ) ) && !( 'Antigo' in u.openCases( principal ) ) );
+} );
+
 test( 'durationText: durações do registro em português', () => {
 	const d = ronda.userInfo.durationText;
 

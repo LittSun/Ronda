@@ -109,6 +109,7 @@ Nas contribuições, {{Usuário:Little Sunshine/Ronda/Botão|Informações}} mos
 * bloqueios locais e globais, a situação global da conta e os bloqueios em outras wikis;
 * registro, edições, grupos e as datas de atribuição de direitos;
 * bloqueios anteriores, o último com duração e motivo;
+* verificação: o caso em [[Wikipédia:Pedidos a verificadores]], aberto (com a data, quando está em "Investigações em andamento") ou encerrado, e quantas páginas estão em "!Fantoches de …" e "!Fantoches suspeitos de …";
 * ocorrências no [[Especial:Registro de abusos|registro do filtro de abusos]] nos últimos 30 dias e edições ocultadas;
 * reversões entre as cem contribuições mais recentes, páginas criadas ou eliminadas e a atividade recente;
 * avisos dos últimos 30 dias.
