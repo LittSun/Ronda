@@ -2610,7 +2610,7 @@ function expiredEsr( subcats ) {
 	var expired = subcats.map( function ( c ) {
 		return { title: c.title, esr: ronda.esr.status( c.title ) };
 	} ).filter( function ( c ) {
-		return c.esr && c.esr.daysLeft < 0;
+		return c.esr && c.esr.expired;
 	} ).sort( function ( a, b ) {
 		return a.esr.tagged - b.esr.tagged;
 	} ).slice( 0, 10 );
