@@ -91,7 +91,8 @@ var uid = 0,
 				// Pedidos sem resposta em WP:Pedidos/Proteção, /Restauro e /Notificações de vandalismo
 				protection: true,
 				undelete: true,
-				vandalism: true
+				vandalism: true,
+				incident: true
 			},
 			// Atalhos de teclado no diff (Alt+Shift, como os do MediaWiki; '' = sem atalho).
 			// Letras e números que o MediaWiki não usa: A, B e os dígitos.
@@ -2439,6 +2440,7 @@ ronda.PREFS = [
 	[ 'adminQueues.protection', ronda.msg( 'core-fila-pedidos-protecao' ), 'check' ],
 	[ 'adminQueues.undelete', ronda.msg( 'core-fila-pedidos-restauro' ), 'check' ],
 	[ 'adminQueues.vandalism', ronda.msg( 'core-fila-pedidos-vandalismo' ), 'check' ],
+	[ 'adminQueues.incidents', ronda.msg( 'core-fila-pedidos-incidentes' ), 'check' ],
 	[ 'abuseLog.filters', ronda.msg( 'core-fila-abusos-filtros' ), 'list' ],
 	[ 'abuseLog.alert', ronda.msg( 'core-fila-abusos-alerta' ), 'list' ],
 	[ 'abuseLog', ronda.msg( 'core-fila-abusos-escolher' ), 'afpicker' ],
