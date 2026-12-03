@@ -58,7 +58,7 @@ var uid = 0,
 			tag: 'Ronda',
 			// Acrescentado ao fim de todo resumo de edição e motivo (eliminação, bloqueio,
 			// proteção, moção). '' = nada.
-			summarySuffix: ' (via [[User:Little Sunshine/Ronda|script]] #Ronda)',
+			summarySuffix: '',
 
 			icon: 'UserScript Ronda Icon.svg',
 			// Tema visual (ronda.THEMES); '' = padrão. O CSS do tema vem de
