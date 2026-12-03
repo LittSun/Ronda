@@ -567,13 +567,18 @@ ronda.catalog.requests = [
  *   id      id da fila (Filas)        right    direito para ver a fila
  *   config  chave em config.adminQueues (desligável nas preferências)
  */
+
+const wpPedidosP = 'Wikipédia:Pedidos/';
+	
 ronda.catalog.requestQueues = [
-	{ id: 'PPROT', page: 'Wikipédia:Pedidos/Proteção', right: 'protect', config: 'protection',
+	{ id: 'PPROT', page: wpPedidosP + 'Proteção', right: 'protect', config: 'protection',
 		label: 'Pedidos de proteção', title: 'Pedidos de proteção ainda sem resposta, os mais antigos primeiro' },
-	{ id: 'PREST', page: 'Wikipédia:Pedidos/Restauro', right: 'undelete', config: 'undelete',
+	{ id: 'PREST', page: wpPedidosP + 'Restauro', right: 'undelete', config: 'undelete',
 		label: 'Pedidos de restauro', title: 'Pedidos de restauro ainda sem resposta, os mais antigos primeiro' },
-	{ id: 'PVAND', page: 'Wikipédia:Pedidos/Notificações de vandalismo', right: 'block', config: 'vandalism',
-		label: 'Notificações de vandalismo', title: 'Notificações de vandalismo ainda sem resposta, as mais antigas primeiro' }
+	{ id: 'PVAND', page: wpPedidosP + 'Notificações de vandalismo', right: 'block', config: 'vandalism',
+		label: 'Notificações de vandalismo', title: 'Notificações de vandalismo ainda sem resposta, as mais antigas primeiro' },
+	{ id: 'PINCI', page: wpPedidosP + 'Notificação de incidentes', right: 'block', config: 'incident',
+	 	label: "Notificações de incidentes', title: 'Notificações de incidentes ainda sem resposta, as mais antigas primeiro' }
 ];
 
 /** Predefinições que marcam um pedido como respondido (sem o "Predefinição:") */
