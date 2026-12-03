@@ -97,9 +97,18 @@ As predefinições e os avisos são os mesmos da comunidade; os critérios para 
 == Transparência ==
 Os resumos de edição do Ronda trazem o tipo da ação e o detalhe, como <code><nowiki>Marcação: {{[[Pre:Sem-fontes|Sem-fontes]]}}</nowiki></code>, <code>Eliminação rápida: proposta pela regra R1</code> ou <code>Pedido: proteção — [[Página]]</code>. Os avisos a usuários mantêm o formato de sempre ("Aviso sobre…", "Segundo aviso sobre…"), que o Ronda e outras ferramentas usam para reconhecer o nível dos avisos anteriores.
 
-Toda edição ou ação feita pelo Ronda é acompanhada por uma [[Especial:Etiquetas|etiqueta]] que permite acompanhar as ações através das [https://pt.wikipedia.org/w/index.php?tagfilter=Ronda&title=Especial%3AMudanças_recentes mudanças recentes] ou [https://pt.wikipedia.org/wiki/Especial:Registo?tagfilter=Ronda registros].
+Toda edição ou ação feita pelo Ronda é acompanhada por uma [[Especial:Etiquetas|etiqueta]] que permite acompanhar as ações através das [https://pt.wikipedia.org/wiki/Especial:Mudan%C3%A7as_recentes?tagfilter=Ronda&limit=500&days=30&damaging__likelybad_color=c4&damaging__verylikelybad_color=c5&hidepatrolled=0&hideliu=0&hideanons=0&urlversion=2 mudanças recentes] ou [https://pt.wikipedia.org/w/index.php?title=Especial:Registo&limit=500&tagfilter=Ronda registros].
 
 Antes do dia 4 de dezembro de 2026, terminava com <code><nowiki>(via [[User:Little Sunshine/Ronda|script]] #Ronda)</nowiki></code>. Esse texto era fixo, não pode ser alterado nas preferências, e permitia acompanhar as ações pela [https://hashtags.wmcloud.org/?query=Ronda&project=pt.wikipedia.org&startdate=&enddate=&search_type=or&user= ferramenta de hashtags].
+=== Mudanças recentes com Ronda ===
+<span style="display:block; max-height:400px; overflow:auto;">
+{{Especial:Mudanças recentes/500|tagfilter=Ronda|days=30|hidepatrolled=0|hidebots=0|hideminor=0|hideliu=0|hideanons=0|hidemyself=0|hidecategorization=0|hidelog=0}}
+</span>
+
+=== Registros recentes com Ronda ===
+<span style="display:block; max-height:400px; overflow:auto;">
+{{Especial:Registo|tagfilter=Ronda|limit=500}}
+</span>
 
 == Opinião e erros ==
 Para relatar um erro, use '''Informar erro''' no meta-painel: ele publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]], com as informações técnicas que você escolher.<!-- Para dar a sua opinião sobre a ferramenta, responda ao [[U:LS/RQ|questionário]].-->
