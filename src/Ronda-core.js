@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.16.2',
+		version: '0.16.3',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2057,6 +2057,15 @@ ronda.renderToolbar = function ( place ) {
 		return null;
 	}
 
+	/**
+	 * Rótulo do "Mais"/"Menos". A seta fica num <span> com altura de linha zero: o ▾ vem
+	 * de outra fonte, mais alta, e sozinho no texto deixava o botão mais alto que os outros.
+	 */
+	function moreLabel( open ) {
+		return [ document.createTextNode( ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) + ' ' ),
+			$( '<span class="ronda-caret" aria-hidden="true"></span>' ).text( open ? '▴' : '▾' )[ 0 ] ];
+	}
+
 	/** Guardado no menu "Mais" (Preferências › Barra) */
 	function inMore( mod ) {
 		return more.indexOf( ronda.moduleKey( mod ) ) !== -1;
@@ -2089,13 +2098,15 @@ ronda.renderToolbar = function ( place ) {
 	// Botão "Mais": mostra ou esconde os botões guardados, nos dois grupos
 	if ( available.some( inMore ) ) {
 		$more = $( '<button type="button" class="ronda-btn ronda-btn-mais"></button>' )
-			.text( ronda.msg( 'core-barra-mais' ) )
+			.append( moreLabel( false ) )
 			.attr( { title: ronda.msg( 'core-barra-mais-dica' ), 'aria-expanded': 'false' } )
 			.on( 'click', function () {
-				var open = $more.attr( 'aria-expanded' ) !== 'true';
+				var open = $more.attr( 'aria-expanded' ) !== 'true',
+					// jQuery UI antigo põe o texto num <span class="ui-button-text">; o novo, no próprio botão
+					$label = $more.children( '.ui-button-text' );
 
 				$more.attr( 'aria-expanded', String( open ) );
-				$more.button( 'option', 'label', ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) );
+				( $label.length ? $label : $more ).empty().append( moreLabel( open ) );
 				// A barra em que o botão está agora (refreshToolbar move os grupos para a barra montada)
 				$more.closest( '#ronda-toolbar' ).find( '.ronda-btn-mais-item' ).toggle( open );
 			} );
@@ -3409,6 +3420,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.16.3', 'O botão Mais da barra fica com a mesma altura dos outros' ],
 	[ '0.16.2', 'ER: o aviso ao criador passa a ser obrigatório nas regras em geral; nas técnicas é opcional (marcado em C1, D1, D2, P1 e R1); G4 vem desmarcado e G7 não avisa' ],
 	[ '0.16.1', 'Informações: o motivo da eliminação anterior, na linha Recriação, vem com as ligações clicáveis' ],
 	[ '0.16.0', 'Integração com o Atalaia (patrulha de mudanças recentes em tempo real): com os dois instalados, a barra ganha o botão Atalaia, que abre a fila logo abaixo dela' ],
