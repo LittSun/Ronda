@@ -4229,8 +4229,11 @@ function renderInfo( $panel, ctx, data ) {
 		$recreated.append( $( '<span></span>' ).text( ronda.msg( 'paginas-info-recriada', formatDateTime( rec.timestamp ) ) ) );
 	}
 	if ( rec ) {
-		if ( rec.comment ) {
-			addTo( $recreated, $( '<span class="ronda-feed-muted"></span>' ).text( rec.comment.replace( /<[^>]+>/g, '' ) ) );
+		// Motivo da eliminação com as ligações clicáveis (parsedcomment já vem saneado pelo MediaWiki)
+		if ( rec.parsedcomment || rec.comment ) {
+			addTo( $recreated, rec.parsedcomment
+				? $( '<span class="ronda-feed-muted"></span>' ).html( rec.parsedcomment )
+				: $( '<span class="ronda-feed-muted"></span>' ).text( rec.comment ) );
 		}
 		addTo( $recreated, a( mw.util.getUrl( 'Special:Log/delete', { page: ctx.page } ), ronda.msg( 'paginas-info-registro' ) ) );
 		if ( ronda.can( 'protect' ) && recreationAlert( data, ctx.page ) ) {

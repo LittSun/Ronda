@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.16.1 — 03/12/2026
+- **Informações › Recriação**: o motivo da eliminação anterior aparecia em wikitexto cru (com `[[WP:ESR|…]]` e os colchetes). Agora vem como na Situação: com as ligações clicáveis, como o MediaWiki mostra no registro.
+
 ## 0.16.0 — 02/12/2026
 - **Integração com o [Atalaia](https://github.com/eduardogott/Atalaia)**, a patrulha de mudanças recentes em tempo real (no estilo do Huggle e do RTRC). Cada ferramenta continua funcionando sozinha; com as duas instaladas:
   - a barra do Ronda ganha o botão **Atalaia**, que abre a fila de edições numa faixa logo abaixo da barra, em qualquer página;
