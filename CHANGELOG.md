@@ -3,6 +3,14 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.16.0 — 02/12/2026
+- **Integração com o [Atalaia](https://github.com/eduardogott/Atalaia)**, a patrulha de mudanças recentes em tempo real (no estilo do Huggle e do RTRC). Cada ferramenta continua funcionando sozinha; com as duas instaladas:
+  - a barra do Ronda ganha o botão **Atalaia**, que abre a fila de edições numa faixa logo abaixo da barra, em qualquer página;
+  - na tela do Atalaia (Especial:Página em branco/Atalaia), os botões do Ronda valem para a edição em análise (página, versões e usuário, como num diff): como ícones na barra do Atalaia, escolhidos e ordenados lá, ou com a própria barra do Ronda;
+  - o Avisar do Ronda pode substituir o diálogo de avisos do Atalaia. Os níveis de aviso são reconhecidos entre as duas ferramentas, que usam os mesmos resumos e a mesma marca oculta;
+  - o que é revertido ou avisado pelos botões do Ronda na tela do Atalaia entra na sessão, nas estatísticas e na sugestão de proteção do Atalaia.
+- Para desenvolvedores: `ronda.mountToolbar( $container, ctx )` monta a barra dentro de outra ferramenta, para o contexto de `ronda.contextFor( { page, ns, oldId, newId, user } )`; `ronda.useContext( ctx )` troca o contexto dos módulos; um módulo registrado depois que a barra ficou pronta aparece sem recarregar a página (`ronda.refreshToolbar()`, chamado por `registerModule`); em `ronda.HOST_PAGES` (hoje, Especial:Página em branco/Atalaia) a barra não vai para o topo; toda edição ou reversão gravada dispara o hook `ronda.saved`. `ronda.renderToolbar( place )` aceita onde pôr a barra; nas demais páginas, nada muda.
+
 ## 0.15.4 — 03/12/2026
 - **ESR vencidas**: a fila deixava de fora a subcategoria do dia. Com "3 de dezembro", as páginas só entravam no dia 4, como se ainda fosse dia 2. O prazo se esgota à 00:00 UTC do dia da subcategoria, e a partir daí as páginas entram na fila. No Brasil, isso acontece às 21h (horário de Brasília) do dia anterior. No Informações e no Impugnar, esse dia aparece como "vencida hoje (03/12)".
 

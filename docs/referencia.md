@@ -405,7 +405,23 @@ Para atualizar os motivos, use o botão ⟳ ao lado do menu. Para atualizar os n
 
 ## Para desenvolvedores
 
-O gadget expõe `window.ronda` e dispara o hook `ronda.ready` com ele.
+O gadget expõe `window.ronda` e dispara o hook `ronda.ready` com ele, e `ronda.saved` a cada edição ou reversão gravada (veja [Integração com outras ferramentas](#integração-com-outras-ferramentas-atalaia)).
+
+### Integração com outras ferramentas (Atalaia)
+
+O [Atalaia](https://github.com/eduardogott/Atalaia) (patrulha de mudanças recentes em tempo real) usa o Ronda quando ele está instalado; nenhum dos dois depende do outro.
+
+| API | Para quê |
+|---|---|
+| `ronda.contextFor( { page, ns, oldId, newId, user } )` | Contexto de diff para uma edição de qualquer página |
+| `ronda.mountToolbar( $container, ctx )` | Monta a barra dentro de outra ferramenta, para esse contexto. Só existe uma barra por página: montar de novo substitui a anterior (e fecha os painéis) |
+| `ronda.useContext( ctx )` | Troca o contexto usado pelos módulos (mantém os direitos) |
+| `ronda.refreshToolbar()` | Remonta os botões, sem tocar no nome, nos selos e nos painéis. `registerModule` chama sozinho quando a barra já está pronta (`ronda.barReady`), como no botão **Atalaia**, registrado pelo carregador do Atalaia no hook `ronda.ready` |
+| `ronda.HOST_PAGES`, `ronda.isHostPage()` | Subpáginas de Especial:Página em branco em que a barra não vai para o topo, porque a ferramenta a monta (hoje, `Atalaia`) |
+| `ronda.renderToolbar( place )` | `place( $bar )` diz onde pôr a barra (padrão: acima do título) |
+| `mw.hook( 'ronda.saved' )` | Cada edição ou reversão gravada pela API do Ronda: `{ action: 'edit' \| 'rollback', title, newrevid, oldrevid, summary, undo, user, created, undoing }` (`undoing`: gravada pelo Desfazer do próprio Ronda) |
+
+Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.useContext` + `mod.open( ctx )`), ou a barra do Ronda é montada no lugar dos ícones. O Atalaia tem um catálogo de avisos menor, com os mesmos ids, resumos e marcas ocultas (`<!-- ronda-aviso:… -->`), e pode abrir o Avisar do Ronda (`ctx.preselect`) no lugar do diálogo dele.
 
 ### Criar um módulo
 

@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.15.4',
+		version: '0.16.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -353,6 +353,11 @@ ronda.registerModule = function ( mod ) {
 		}( mod.open ) );
 	}
 	ronda.modules.push( mod );
+	// Registrado depois que a barra foi montada (ex.: por outra ferramenta, como o
+	// Atalaia, que carrega depois): a barra ganha o botão novo sem recarregar
+	if ( ronda.barReady ) {
+		ronda.refreshToolbar();
+	}
 };
 
 /* ---------------- Prazo da eliminação semirrápida ---------------- */
@@ -2021,7 +2026,12 @@ ronda.toolbarSort = function ( mods, order ) {
 	} );
 };
 
-ronda.renderToolbar = function () {
+/**
+ * Monta a barra para ronda.ctx.
+ * @param {Function} [place] function ( $bar ): onde pôr a barra (padrão: acima do título)
+ * @return {jQuery|null} null se nenhum módulo estiver disponível
+ */
+ronda.renderToolbar = function ( place ) {
 	var $group, $adminGroup, $bar, $more, $firstMore,
 		ctx = ronda.ctx,
 		tb = ronda.config.toolbar || {},
@@ -2086,7 +2096,8 @@ ronda.renderToolbar = function () {
 
 				$more.attr( 'aria-expanded', String( open ) );
 				$more.button( 'option', 'label', ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) );
-				$bar.find( '.ronda-btn-mais-item' ).toggle( open );
+				// A barra em que o botão está agora (refreshToolbar move os grupos para a barra montada)
+				$more.closest( '#ronda-toolbar' ).find( '.ronda-btn-mais-item' ).toggle( open );
 			} );
 		$firstMore = $group.children( '.ronda-btn-mais-item' ).first();
 		if ( $firstMore.length ) {
@@ -2104,13 +2115,159 @@ ronda.renderToolbar = function () {
 			$bar.append( $g );
 		}
 	} );
-	placeToolbar( $bar );
+	( place || placeToolbar )( $bar );
 	$bar.children( '.ronda-toolbar-group' ).buttonset();
 	// No celular as dicas ficariam presas ao toque
 	if ( !ronda.isMobile() ) {
 		$bar.tooltip( { tooltipClass: 'ronda-tooltip' } );
 	}
 
+	return $bar;
+};
+
+/* ------------------------------------------------------------------ *
+ * Integração com outras ferramentas (ex.: Atalaia)
+ *
+ * Uma ferramenta que mostra edições de outras páginas (como a fila do Atalaia)
+ * pode montar a barra do Ronda dentro dela, com o contexto da edição em análise:
+ *   var ctx = ronda.contextFor( { page, ns, oldId, newId, user } );
+ *   ronda.mountToolbar( $container, ctx );
+ * Os módulos abrem para aquela página e aquele usuário, como num diff. Só existe
+ * uma barra por página: montar de novo substitui a anterior (e fecha os painéis).
+ * Nas páginas de ronda.HOST_PAGES a barra não é montada no topo: fica a cargo
+ * da ferramenta hospedeira. Edições e reversões gravadas disparam o hook
+ * ronda.saved (veja o Desfazer, mais abaixo).
+ * ------------------------------------------------------------------ */
+
+/** Subpáginas de Especial:Página em branco em que outra ferramenta monta a barra */
+ronda.HOST_PAGES = [ 'Atalaia' ];
+
+ronda.isHostPage = function () {
+	var title = String( mw.config.get( 'wgTitle' ) || '' );
+
+	return mw.config.get( 'wgCanonicalSpecialPageName' ) === 'Blankpage' && ronda.HOST_PAGES.some( function ( name ) {
+		return title.slice( -( name.length + 1 ) ) === '/' + name;
+	} );
+};
+
+/**
+ * Contexto de diff para uma edição de qualquer página.
+ * @param {Object} o { page, ns, oldId, newId, user, exists, isRedirect }
+ * @return {Object} ctx
+ */
+ronda.contextFor = function ( o ) {
+	var page = String( o.page || '' ).replace( /_/g, ' ' ),
+		ns = Number( o.ns ) || 0;
+
+	return {
+		type: 'diff',
+		isRevision: false,
+		ns: ns,
+		action: 'view',
+		special: false,
+		page: page,
+		title: ns && page.indexOf( ':' ) > 0 ? page.slice( page.indexOf( ':' ) + 1 ) : page,
+		exists: o.exists !== false,
+		isRedirect: !!o.isRedirect,
+		isMainPage: page === String( mw.config.get( 'wgMainPageTitle' ) || '' ).replace( /_/g, ' ' ),
+		oldId: o.oldId || null,
+		newId: o.newId || null,
+		targetUser: o.user || null,
+		rights: ronda.ctx ? ronda.ctx.rights : []
+	};
+};
+
+/** Troca o contexto usado pelos módulos (mantém os direitos se o novo não os trouxer) */
+ronda.useContext = function ( ctx ) {
+	ronda.ctx = $.extend( { rights: ronda.ctx ? ronda.ctx.rights : [] }, ctx );
+	return ronda.ctx;
+};
+
+/** Selos da barra: simulação e modo móvel */
+function addBadges( $bar ) {
+	if ( ronda.config.dryRun ) {
+		$bar.find( '.ronda-brand' ).after(
+			$( '<span class="ui-state-highlight ui-corner-all ronda-dry"></span>' )
+				.text( ronda.msg( 'core-simulacao' ) )
+				.attr( 'title', ronda.msg( 'core-nada-e-gravado-na-wiki-as' ) )
+		);
+	}
+	if ( ronda.isMobile() ) {
+		$bar.addClass( 'ronda-mobile' );
+	}
+}
+
+var $mountedIn = null;
+
+/**
+ * Monta a barra dentro de um contêiner, para um contexto.
+ * @param {jQuery} $container
+ * @param {Object} ctx ronda.contextFor( … )
+ * @return {jQuery|null}
+ */
+ronda.mountToolbar = function ( $container, ctx ) {
+	var $bar;
+
+	$( '#ronda-toolbar' ).remove();
+	panels = {};
+	ronda.useContext( ctx );
+	$mountedIn = $container;
+	$bar = ronda.renderToolbar( function ( $b ) {
+		$container.empty().append( $b );
+	} );
+	if ( !$bar ) {
+		$container.empty();
+		return null;
+	}
+	addBadges( $bar );
+	$bar.addClass( 'ronda-mounted' );
+	pressable( $bar.find( '.ronda-brand' ).addClass( 'ronda-brand-toggle' )
+		.attr( 'title', ronda.msg( 'core-meta-dica', ronda.version ) ), function () {
+		ronda.openMeta();
+	} );
+	return $bar;
+};
+
+/**
+ * Remonta os botões da barra (ex.: depois de um módulo registrado tarde), sem
+ * mexer no nome, nos selos nem nos painéis abertos.
+ * @return {jQuery|null}
+ */
+ronda.refreshToolbar = function () {
+	var $bar = $( '#ronda-toolbar' ),
+		$novo, groups, $anchor;
+
+	if ( !ronda.ctx ) {
+		return null;
+	}
+	if ( $mountedIn && $.contains( document.documentElement, $mountedIn[ 0 ] ) ) {
+		return ronda.mountToolbar( $mountedIn, ronda.ctx );
+	}
+	if ( !$bar.length ) {
+		// A página ainda não tinha barra (nenhum módulo disponível): monta agora
+		if ( ronda.isHostPage() || mw.util.getParamValue( 'printable' ) === 'yes' ) {
+			return null;
+		}
+		$bar = ronda.renderToolbar();
+		if ( $bar ) {
+			addBadges( $bar );
+			addControls( $bar );
+		}
+		return $bar;
+	}
+	// Barra nova fora da página; os grupos dela vão para a barra que já está lá
+	$novo = ronda.renderToolbar( function () {} );
+	if ( !$novo ) {
+		return $bar;
+	}
+	groups = $novo.children( '.ronda-toolbar-group' ).detach();
+	$bar.children( '.ronda-toolbar-group' ).remove();
+	$anchor = $bar.children( '.ronda-userpanel' ).first();
+	if ( $anchor.length ) {
+		$anchor.before( groups );
+	} else {
+		$bar.append( groups );
+	}
 	return $bar;
 };
 
@@ -2950,13 +3107,57 @@ ronda.undo = {
 	}
 };
 
-/** Toda edição bem-sucedida pela API entra no grupo de Desfazer */
+/**
+ * Toda edição bem-sucedida pela API entra no grupo de Desfazer. Edições e reversões
+ * gravadas também disparam o hook ronda.saved, para outras ferramentas (o Atalaia
+ * conta na sessão dele o que foi feito pelos botões do Ronda):
+ *   { action: 'edit' | 'rollback', title, newrevid, oldrevid, summary, undo, user, created, undoing }
+ */
 ( function () {
 	var post = api.postWithToken;
 
-	api.postWithToken = function ( type, params ) {
-		var req = post.apply( this, arguments );
+	function saved( params, res, undoing ) {
+		var e = res && res.edit,
+			r = res && res.rollback,
+			d = null;
 
+		if ( params.action === 'edit' && e && e.result === 'Success' && e.nochange === undefined ) {
+			d = {
+				action: 'edit',
+				title: e.title || params.title,
+				newrevid: e.newrevid || null,
+				oldrevid: e.oldrevid || null,
+				undo: params.undo || null,
+				created: e[ 'new' ] === true || e[ 'new' ] === ''
+			};
+		} else if ( params.action === 'rollback' && r ) {
+			d = {
+				action: 'rollback',
+				title: r.title || params.title,
+				newrevid: r.revid || null,
+				oldrevid: r.last_revid || null,
+				undo: null,
+				created: false
+			};
+		}
+		if ( d ) {
+			mw.hook( 'ronda.saved' ).fire( $.extend( d, {
+				summary: params.summary || '',
+				user: params.user || null,
+				undoing: undoing
+			} ) );
+		}
+	}
+
+	api.postWithToken = function ( type, params ) {
+		var req = post.apply( this, arguments ),
+			undoing = undoPaused;
+
+		if ( params && ( params.action === 'edit' || params.action === 'rollback' ) ) {
+			req.then( function ( res ) {
+				saved( params, res, undoing ); // undoing: o estado de quando o pedido saiu
+			} );
+		}
 		if ( !undoPaused && params && params.action === 'edit' ) {
 			req.then( function ( res ) {
 				var e = res && res.edit;
@@ -3207,24 +3408,10 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * O meta-painel as mostra por versão; a faixa que se abre sozinha mostra só as das
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
-ronda.news = [
-	[ '0.15.4', 'ESR vencidas: a subcategoria do dia entra na fila a partir da 00:00 UTC desse dia' ],
-	[ '0.15.3', 'Informações: quando a página ainda não registrou o item do Wikidata, o Ronda confere no próprio Wikidata e oferece purgar' ],
-	[ '0.15.2', 'O meta-painel mostra só as novidades da série atual (0.15.x); as anteriores ficam no histórico de versões' ],
-	[ '0.15.1', 'Prazo da ESR corrigido: a data da subcategoria é o dia em que o prazo vence (não o da marcação)' ],
-	[ '0.15.0', 'Próxima: depois de abrir um item das Filas, um botão leva ao seguinte, com a posição (3/10)' ],
-	[ '0.15.0', 'Reverter várias: nas contribuições (e no "reverter todas no topo" do Informações), escolha as páginas e reverta de uma vez' ],
-	[ '0.15.0', 'Links rápidos pedem confirmação antes de reverter uma conta experiente (muitas edições ou com o direito de reverter)' ],
-	[ '0.15.0', 'Avisar mostra no topo quando o usuário já recebeu o terceiro aviso, com Bloquear ou a notificação de vandalismo' ],
-	[ '0.15.0', 'Prazo da ESR no Informações e no Impugnar, e a fila ESR vencidas para quem pode eliminar' ],
-	[ '0.15.0', 'Rascunho automático em Consenso, ESR, Pedido, Impugnar e Informar erro: o texto volta se a janela fechar' ],
-	[ '0.15.0', 'Impugnar também no formulário de edição, e com a opção de avisar quem endossou a proposta' ],
-	[ '0.15.0', 'Links rápidos também nas contribuições de IP e nas contribuições globais (só as linhas deste wiki)' ],
-	[ '0.15.0', 'Diagnóstico no meta-painel: o que carregou, o que falhou e se a versão em uso é a publicada' ],
-	[ '0.15.0', 'Novidades agrupadas por versão; a faixa mostra só as versões que você ainda não viu' ],
-	[ '0.14.2', 'Atualizar o Ronda (meta-painel e Ctrl+K): baixa de novo os arquivos, sem o cache do navegador, e recarrega a página dizendo se a versão mudou' ],
-	[ '0.14.1', 'Reversão rápida nas contribuições (inclusive de contas temporárias): a página é identificada pela revisão da linha, não pelo texto do link' ],
-	[ '0.14.0', 'Impugnar ER/ESR: em páginas marcadas, um botão tira a marcação com a justificativa no resumo e, se quiser, avisa quem propôs e publica na discussão do artigo; quem propôs vê "Retirar"' ]
+	ronda.news = [
+	[ '0.16.0', 'Integração com o Atalaia (patrulha de mudanças recentes em tempo real): com os dois instalados, a barra ganha o botão Atalaia, que abre a fila logo abaixo dela' ],
+	[ '0.16.0', 'Na tela do Atalaia, os botões do Ronda valem para a edição em análise, como ícones ou com a própria barra do Ronda' ],
+	[ '0.16.0', 'O que você reverte ou avisa pelo Ronda na tela do Atalaia entra na sessão e nas estatísticas dele' ]
 ];
 
 /** Compara versões "a.b.c": negativo se a < b */
@@ -4006,17 +4193,12 @@ ronda.start = function () {
 
 		ronda.applyTheme( ronda.config.theme );
 
-		$bar = ronda.renderToolbar();
+		// Numa página hospedeira (ex.: Especial:Página em branco/Atalaia), a barra é
+		// montada pela ferramenta, com ronda.mountToolbar
+		$bar = ronda.isHostPage() ? null : ronda.renderToolbar();
 
-		if ( $bar && ronda.config.dryRun ) {
-			$bar.find( '.ronda-brand' ).after(
-				$( '<span class="ui-state-highlight ui-corner-all ronda-dry"></span>' )
-					.text( ronda.msg( 'core-simulacao' ) )
-					.attr( 'title', ronda.msg( 'core-nada-e-gravado-na-wiki-as' ) )
-			);
-		}
-		if ( $bar && ronda.isMobile() ) {
-			$bar.addClass( 'ronda-mobile' );
+		if ( $bar ) {
+			addBadges( $bar );
 		}
 
 		addControls( $bar );
@@ -4033,6 +4215,7 @@ ronda.start = function () {
 			schedulePrefetch( ctx );
 		}
 
+		ronda.barReady = true;
 		mw.hook( 'ronda.ready' ).fire( ronda );
 	} );
 };
