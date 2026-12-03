@@ -61,7 +61,16 @@ Numa página marcada para eliminação rápida ou semirrápida, aparece {{Usuár
 * Quem fez a proposta vê '''Retirar''', com motivo opcional.
 * Se a marcação vier de uma predefinição incluída na página, e não do texto dela, o Ronda avisa e não altera nada.
 
+=== Recusar ER ===
+Para quem pode eliminar, numa página marcada para eliminação rápida, {{Usuário:Little Sunshine/Ronda/Botão|Recusar ER|tipo=admin}} retira a marcação com o motivo no resumo (obrigatório). O diálogo mostra a regra, quem marcou e quando, e oferece:
+* '''avisar quem marcou''', marcado por padrão, com o motivo;
+* '''depois''': só recusar, ou abrir em seguida a proposta de '''eliminação semirrápida''' ou '''por consenso''' para a mesma página.
+No formulário de edição, a marcação sai da caixa de texto, e o aviso só é enviado quando você publicar.
+
+=== Minhas propostas ===
+As propostas de eliminação feitas pelo Ronda ficam registradas na sua conta. A fila '''Minhas propostas''', em {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, mostra o desfecho de cada uma; veja [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Filas]].
+
 == Buscas e pedidos ==
 * {{Usuário:Little Sunshine/Ronda/Botão|Busca}}: pesquisa o título no Google, Google Notícias, Google Livros, Google Acadêmico, Google Brasil, Google Portugal e Bing.
 * {{Usuário:Little Sunshine/Ronda/Botão|PetScan}}: abre no [https://petscan.wmcloud.org/ PetScan] consultas prontas na categoria, em quatro grupos: '''Manutenção''' (sem fontes, revisão, wikificação), '''Tamanho''' (pequenas e muito pequenas), '''Wikidata e imagem''' (sem item no Wikidata, sem imagem) e '''Criação e edição''' (criadas nos últimos 7 ou 30 dias, sem edição há mais de 1 ou 5 anos). No alto do painel, escolha até quantos níveis de subcategorias entram, os domínios (artigos, artigos e anexos, categorias ou todos) e se os redirecionamentos entram; os links se refazem na hora.
-* {{Usuário:Little Sunshine/Ronda/Botão|Pedido}}: prepara pedidos de vandalismo, desproteção, edição, histórico, proteção, restauro, ocultação, nome impróprio, incidente e outros casos, com o alvo e o modelo da página de pedidos preenchidos. Está disponível em todas as páginas.
+* {{Usuário:Little Sunshine/Ronda/Botão|Pedido}}: prepara pedidos de vandalismo, desproteção, edição, histórico, proteção, restauro, ocultação, nome impróprio, incidente e outros casos, com o alvo e o modelo da página de pedidos preenchidos. Está disponível em todas as páginas. No pedido de vandalismo, as edições do usuário revertidas nos últimos 7 dias entram no texto como diffs (opção marcada por padrão).

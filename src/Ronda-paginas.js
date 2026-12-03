@@ -1118,7 +1118,27 @@ function loadPage( ctx ) {
 	} );
 }
 
-function tagPage( page, code, summary, hatnotes ) {
+/**
+ * Registro pessoal da proposta (Filas › Minhas propostas). No formulário de edição,
+ * só quando a edição for publicada.
+ */
+function recordProposal( res, title, kind, rule ) {
+	if ( !ronda.proposals ) {
+		return res;
+	}
+	if ( res && res.form ) {
+		ronda.ui.onSave( 'registro-proposta', { title: title, kind: kind, rule: rule } );
+	} else {
+		ronda.proposals.record( title, kind, rule );
+	}
+	return res;
+}
+
+ronda.pending.register( 'registro-proposta', function ( a ) {
+	return ronda.proposals.record( a.title, a.kind, a.rule );
+} );
+
+function tagPage( page, code, summary, hatnotes, record ) {
 	return ronda.editPage( page.title, function ( revision ) {
 		if ( hasTag( revision.content ) ) {
 			return $.Deferred().reject( 'ronda-already-tagged' ).promise();
@@ -1131,6 +1151,8 @@ function tagPage( page, code, summary, hatnotes ) {
 			watchlist: ronda.config.watchlist,
 			watchlistexpiry: ronda.watchExpiry( 'deletion' )
 		} );
+	} ).then( function ( res ) {
+		return record ? recordProposal( res, page.title, record.kind, record.rule ) : res;
 	} );
 }
 
@@ -1439,7 +1461,7 @@ function showSpeedy( ctx, page ) {
 
 		tasks = tasksFor( page, function () {
 			return tagPage( page, buildER( r.rule, obs ),
-				'Eliminação rápida: proposta pela regra [[WP:' + r.rule + '|' + r.rule + ']]', false );
+				'Eliminação rápida: proposta pela regra [[WP:' + r.rule + '|' + r.rule + ']]', false, { kind: 'er', rule: r.rule } );
 		}, warnMode( r ) !== 'none' && warnType ? ( warnType === 'er'
 			? 'Aviso-ER|' + page.title + '|' + r.rule + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
 			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ) );
@@ -1559,7 +1581,7 @@ function showSemi( ctx, page ) {
 				text: text,
 				matrad: matrad,
 				language: lang
-			} ), 'Eliminação semirrápida: página proposta', true );
+			} ), 'Eliminação semirrápida: página proposta', true, { kind: 'esr', rule: matrad ? 'matrad' : ( subject && subject.label ) || '' } );
 		}, cbWarn.isChecked() ? 'Aviso-ESR|' + page.title : null );
 
 		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-semirrapida' ), draft );
@@ -1959,6 +1981,11 @@ function tagPage( page, master, isBundle ) {
 				watchlist: ronda.config.watchlist,
 				watchlistexpiry: ronda.watchExpiry( 'deletion' )
 			} );
+		} ).then( function ( res ) {
+			if ( ronda.proposals ) {
+				ronda.proposals.record( page.title, 'pe', isBundle ? 'conjunta' : '' );
+			}
+			return res;
 		} );
 	} );
 }
@@ -4524,6 +4551,8 @@ function openRequest( ctx, options ) {
 		$target2 = ronda.ui.text( '', ronda.msg( 'paginas-segunda-pagina' ) ),
 		$text = ronda.ui.textarea( '', '' ).attr( 'rows', 4 ),
 		cbHide = ronda.ui.checkbox( ronda.msg( 'paginas-ocultar-o-nome-no-pedido' ), false ),
+		// Notificação de vandalismo: as edições revertidas do usuário (diffs) vão junto
+		cbDiffs = ronda.ui.checkbox( ronda.msg( 'paginas-pedido-diffs' ), true ),
 		$targetRow = ronda.ui.row( ronda.msg( 'patrulha-pagina' ), $target ),
 		$target2Row = ronda.ui.row( ronda.msg( 'paginas-segunda-pagina' ), $target2 ),
 		$textRow = ronda.ui.row( ronda.msg( 'paginas-argumentacao' ), $text ),
@@ -4548,6 +4577,7 @@ function openRequest( ctx, options ) {
 		$target2Row.toggle( !!r.history );
 		$textRow.toggle( !r.noText );
 		cbHide.$element.toggle( r.target === 'user' );
+		cbDiffs.$element.toggle( r.id === 'vandalismo' && !!ronda.reverted );
 		$text.attr( 'placeholder', ronda.msg( 'paginas-nao-precisa-assinar', r.placeholder || '' ) );
 
 		// Mesmo preenchimento do FastButtons
@@ -4582,17 +4612,23 @@ function openRequest( ctx, options ) {
 		}
 
 		ronda.ui.setBusy( $dlg, true );
-		( r.target === 'free' ? $.Deferred().resolve( '' ).promise() : ronda.api.get( {
-			action: 'query',
-			titles: r.page + '/Padrão',
-			prop: 'revisions',
-			rvprop: 'content',
-			rvslots: 'main'
-		} ).then( function ( data ) {
-			var p = data.query.pages[ 0 ];
+		( r.id === 'vandalismo' && ronda.reverted && cbDiffs.isChecked() ? ronda.reverted.load( target ) : $.Deferred().resolve( [] ).promise() ).then( function ( diffs ) {
+			if ( diffs.length ) {
+				text = ( text + ' ' + ronda.reverted.text( diffs ) ).trim();
+			}
+		} ).then( function () {
+			return r.target === 'free' ? '' : ronda.api.get( {
+				action: 'query',
+				titles: r.page + '/Padrão',
+				prop: 'revisions',
+				rvprop: 'content',
+				rvslots: 'main'
+			} ).then( function ( data ) {
+				var p = data.query.pages[ 0 ];
 
-			return p.revisions ? p.revisions[ 0 ].slots.main.content : '';
-		} ) ).then( function ( model ) {
+				return p.revisions ? p.revisions[ 0 ].slots.main.content : '';
+			} );
+		} ).then( function ( model ) {
 			return ronda.post( {
 				action: 'edit',
 				title: r.page,
@@ -4616,13 +4652,124 @@ function openRequest( ctx, options ) {
 	$dlg = ronda.ui.dialog( {
 		title: ronda.msg( 'paginas-pedido' ),
 		width: 560,
-		content: $( '<div></div>' ).append( ronda.ui.row( ronda.msg( 'paginas-tipo-de-pedido' ), $type ), $targetRow, $target2Row, $textRow, cbHide.$element ),
+		content: $( '<div></div>' ).append( ronda.ui.row( ronda.msg( 'paginas-tipo-de-pedido' ), $type ), $targetRow, $target2Row, $textRow, cbHide.$element, cbDiffs.$element ),
 		buttons: [ { text: ronda.msg( 'paginas-enviar-pedido' ), 'class': 'ui-priority-primary ui-button-blue', click: submit },
 			{ text: ronda.msg( 'core-cancelar' ), click: function () {
 				ronda.ui.close( $dlg );
 			} } ]
 	} );
 }
+
+/* ---------------- Pedido de verificação (CheckUser) ---------------- */
+
+/**
+ * Texto do pedido (puro). Com a página-modelo: "Nome ou IP"/"Usuário" vira a conta
+ * principal, "Contas" a lista e "Razão" a justificativa; sem ela, um texto simples.
+ * @param {string} model
+ * @param {Object} o { main, accounts: [], text, line: modelo de linha ($1 = conta) }
+ */
+function buildCheckRequest( model, o ) {
+	var line = o.line || '* {{Usuário|$1}}',
+		list = o.accounts.map( function ( a ) {
+			return line.replace( /\$1/g, a );
+		} ).join( '\n' ),
+		value = String( model || '' ).replace( /<\/?includeonly>/g, '' ).replace( /<noinclude>[\s\S]*?<\/noinclude>/g, '' );
+
+	if ( !value.trim() ) {
+		return ';' + ronda.msg( 'paginas-cu-contas' ) + '\n' + list + '\n;' + ronda.msg( 'paginas-cu-justificativa' ) + '\n' + o.text + ' ' + SIG;
+	}
+	return value
+		.replace( /(Nome ou IP|Usuário)/, ronda.literal( o.main ) )
+		.replace( /Contas/, ronda.literal( list ) )
+		.replace( /Razão/i, ronda.literal( o.text ) );
+}
+
+function openCheckRequest( accounts ) {
+	var c = ronda.catalog.checkuserCase || {},
+		$main = $( '<select></select>' ),
+		$accounts = ronda.ui.textarea( ( accounts || [] ).join( '\n' ), ronda.msg( 'paginas-cu-uma-por-linha' ) ).attr( 'rows', 4 ),
+		$text = ronda.ui.textarea( '', ronda.msg( 'paginas-nao-precisa-assinar', ronda.msg( 'paginas-cu-justificativa-dica' ) ) ).attr( 'rows', 4 ),
+		draft, $dlg;
+
+	function list() {
+		return $accounts.val().split( '\n' ).map( function ( a ) {
+			return a.trim();
+		} ).filter( function ( a, i, all ) {
+			return a && all.indexOf( a ) === i;
+		} );
+	}
+
+	function fillMain() {
+		var cur = $main.val();
+
+		$main.empty();
+		list().forEach( function ( a ) {
+			$( '<option></option>' ).val( a ).text( a ).appendTo( $main );
+		} );
+		if ( cur && list().indexOf( cur ) !== -1 ) {
+			$main.val( cur );
+		}
+		ronda.ui.refreshSelect( $main );
+	}
+
+	function submit() {
+		var all = list(),
+			main = $main.val(),
+			text = $text.val().trim(),
+			title = ( c.prefix || 'Wikipédia:Pedidos a verificadores/Caso/' ) + main,
+			ok = ronda.ui.require( $accounts, all.length > 0 );
+
+		ok = ronda.ui.require( $text, !!text ) && ok;
+		if ( !ok || !main ) {
+			return;
+		}
+		ronda.ui.setBusy( $dlg, true );
+		( c.model ? ronda.api.get( { action: 'query', titles: c.model, prop: 'revisions', rvprop: 'content', rvslots: 'main' } ).then( function ( d ) {
+			var p = d.query.pages[ 0 ];
+
+			return p.revisions ? p.revisions[ 0 ].slots.main.content : '';
+		}, function () {
+			return '';
+		} ) : $.Deferred().resolve( '' ).promise() ).then( function ( model ) {
+			var body = buildCheckRequest( model, { main: main, accounts: all, text: text, line: c.account } ),
+				summary = ronda.msg( 'paginas-cu-resumo', main );
+
+			// Caso novo; se já existir, o pedido entra como seção nova
+			return ronda.post( { action: 'edit', title: title, text: body, createonly: true, summary: summary,
+				watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'request' ) } ).then( null, function ( code, data ) {
+				if ( code !== 'articleexists' ) {
+					return $.Deferred().reject( code, data ).promise();
+				}
+				return ronda.post( { action: 'edit', title: title, section: 'new', sectiontitle: ronda.msg( 'paginas-cu-nova-secao', ronda.util.formatDate( new Date().toISOString() ) ),
+					text: body, summary: summary, watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'request' ) } );
+			} );
+		} ).then( function () {
+			draft.clear();
+			mw.notify( ronda.msg( 'paginas-pedido-enviado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			location.href = mw.util.getUrl( title );
+		}, function ( code, data ) {
+			ronda.ui.setBusy( $dlg, false );
+			ronda.fail( code, data );
+		} );
+	}
+
+	$accounts.on( 'input', fillMain );
+	fillMain();
+	draft = ronda.ui.draft( 'verificacao', { justificativa: $text } );
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'paginas-cu-titulo' ),
+		width: 560,
+		content: $( '<div></div>' ).append( ronda.ui.row( ronda.msg( 'paginas-cu-contas' ), $accounts ),
+			ronda.ui.row( ronda.msg( 'paginas-cu-principal' ), $main ),
+			ronda.ui.row( ronda.msg( 'paginas-cu-justificativa' ), $text ) ),
+		buttons: [ { text: ronda.msg( 'paginas-enviar-pedido' ), 'class': 'ui-priority-primary ui-button-blue', click: submit },
+			{ text: ronda.msg( 'core-cancelar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+	} );
+}
+
+ronda.checkRequest = { open: openCheckRequest, build: buildCheckRequest };
 
 /* ---------------- Não assinou (formulário de edição) ---------------- */
 
@@ -5009,6 +5156,126 @@ ronda.pending.register( 'impugnar', function ( a ) {
 	return impugnFollowUps( a );
 } );
 
+/*
+ * Recusar ER (quem pode eliminar): retira a marcação de eliminação rápida, com o motivo,
+ * avisa quem marcou (opcional) e, se for o caso, abre em seguida a ESR ou o consenso
+ * para a mesma página.
+ */
+function openDecline( ctx ) {
+	findProposer( ctx.page, 'er' ).then( function ( info ) {
+		var me = mw.config.get( 'wgUserName' ),
+			inForm = ronda.inEditForm(),
+			content = inForm ? $( '#wpTextbox1' ).val() : info.content,
+			tags = deletionTemplates( content, 'er' ),
+			rule = tags.length ? reasonOf( tags[ 0 ] ) : '',
+			$why = ronda.ui.textarea( '', ronda.msg( 'paginas-rec-motivo-dica' ) ).attr( 'rows', 3 ),
+			next = ronda.ui.radios( [
+				[ '', ronda.msg( 'paginas-rec-so-recusar' ) ],
+				[ 'semirrapida', ronda.msg( 'paginas-rec-esr' ) ],
+				[ 'consenso', ronda.msg( 'paginas-rec-consenso' ) ]
+			].filter( function ( o ) {
+				var m = o[ 0 ] && ronda.getModule( o[ 0 ] );
+
+				return !o[ 0 ] || ( m && !ronda.lockedFor( m, ctx ) );
+			} ), '' ),
+			cbNotify = ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar', info.user || '' ), true ),
+			$head = $( '<div class="ronda-imp-marcacao"></div>' ),
+			$dlg;
+
+		if ( !tags.length ) {
+			mw.notify( ronda.msg( 'paginas-imp-nao-esta-no-texto', 'ER' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+			return;
+		}
+
+		$head.append( $( '<strong></strong>' ).text( 'ER' ), rule ? ' — ' + rule.slice( 0, 300 ) : '' );
+		if ( info.user ) {
+			$head.append( $( '<div></div>' ).append(
+				ronda.msg( 'paginas-imp-marcada-por' ) + ' ',
+				$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contribs/' + info.user ) ).text( info.user ),
+				' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + info.revid ) ).text( ronda.util.formatDate( info.timestamp ) ) ) );
+		}
+
+		function submit() {
+			var why = $why.val().trim().replace( /\s*\n\s*/g, ' ' ),
+				then = next.value(),
+				notify = info.user && info.user !== me && cbNotify.isChecked() ? info.user : null;
+
+			if ( !ronda.ui.require( $why, !!why ) ) {
+				return;
+			}
+			ronda.ui.setBusy( $dlg, true );
+			ronda.editPage( ctx.page, function ( rev ) {
+				if ( !deletionTemplates( rev.content, 'er' ).length ) {
+					return $.Deferred().reject( 'ronda-imp-sem-marcacao' ).promise();
+				}
+				return ronda.params( {
+					text: removeDeletionTags( rev.content, 'er' ),
+					summary: ronda.msg( 'paginas-rec-resumo', rule ) + ': ' + why,
+					nocreate: true,
+					watchlist: ronda.config.watchlist,
+					watchlistexpiry: ronda.watchExpiry( 'deletion' )
+				} );
+			} ).then( function ( res ) {
+				var follow = { page: ctx.page, rule: rule, why: why, notify: notify };
+
+				if ( !notify ) {
+					return;
+				}
+				if ( res && res.form ) {
+					ronda.ui.onSave( 'recusar-er', follow );
+					return;
+				}
+				return declineFollowUps( follow );
+			} ).then( function () {
+				var mod = then && ronda.getModule( then );
+
+				mw.notify( inForm ? ronda.msg( 'paginas-imp-no-texto', 'ER' ) : ronda.msg( 'paginas-rec-feita' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+				ronda.ui.close( $dlg );
+				// Em seguida, a proposta de ESR ou de consenso para a mesma página
+				if ( mod ) {
+					mod.open( ctx );
+				} else if ( !inForm ) {
+					location.reload();
+				}
+			}, function ( code, data ) {
+				ronda.ui.setBusy( $dlg, false );
+				if ( code === 'ronda-imp-sem-marcacao' ) {
+					mw.notify( ronda.msg( 'paginas-imp-nao-esta-no-texto', 'ER' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				} else {
+					ronda.fail( code, data );
+				}
+			} );
+		}
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'paginas-rec-titulo', ctx.page ),
+			width: 560,
+			content: $( '<div></div>' ).append( $head, ronda.ui.row( ronda.msg( 'paginas-imp-motivo' ), $why ),
+				ronda.ui.row( ronda.msg( 'paginas-rec-depois' ), next.$element ),
+				info.user && info.user !== me ? cbNotify.$element : $() ),
+			buttons: [ { text: ronda.msg( 'paginas-rec-botao' ), 'class': 'ui-priority-primary ui-button-red', click: submit },
+				{ text: ronda.msg( 'core-previa-botao' ), click: function () {
+					ronda.ui.previewEdit( ctx.page, removeDeletionTags( inForm ? $( '#wpTextbox1' ).val() : info.content, 'er' ) );
+				} },
+				{ text: ronda.msg( 'core-cancelar' ), click: function () {
+					ronda.ui.close( $dlg );
+				} } ]
+		} );
+		$why.trigger( 'focus' );
+	}, ronda.fail );
+}
+
+/** Aviso a quem marcou a ER recusada (também depois de publicar, pelo sessionStorage) */
+function declineFollowUps( a ) {
+	return ronda.util.soft( ronda.notifyUser( a.notify, ronda.msg( 'paginas-rec-titulo-aviso', a.page ),
+		ronda.msg( 'paginas-rec-texto-aviso', a.notify, a.page, a.rule || '—' ) + ': ' + a.why + '. ~~' + '~~',
+		ronda.msg( 'paginas-rec-resumo-aviso', a.page ) ) );
+}
+
+ronda.pending.register( 'recusar-er', function ( a ) {
+	return declineFollowUps( a );
+} );
+
 /**
  * Item do Wikidata ligado a uma página deste wiki, consultado no próprio Wikidata
  * (ligação do item para a página). Resolve com o Q ou null; falhas resolvem null.
@@ -5065,6 +5332,20 @@ ronda.registerModule( {
 			ctx.exists && !!deletionKind( ctx ) && ronda.can( 'edit' );
 	},
 	open: openImpugn
+} );
+
+ronda.registerModule( {
+	id: 'recusar-er',
+	admin: true,
+	rights: [ 'delete' ],
+	label: ronda.msg( 'paginas-rec-rotulo' ),
+	title: ronda.msg( 'paginas-rec-dica' ),
+	order: 28,
+	isAvailable: function ( ctx ) {
+		return ( ctx.type === 'view' || ctx.type === 'diff' || ( ctx.type === 'edit' && ronda.inEditForm() ) ) &&
+			ctx.exists && deletionKind( ctx ) === 'er' && ronda.can( 'delete' ) && ronda.can( 'edit' );
+	},
+	open: openDecline
 } );
 
 ronda.registerModule( {

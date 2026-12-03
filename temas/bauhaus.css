@@ -329,6 +329,22 @@ html.ronda-tema-bauhaus .ronda-dialog .ronda-many-list {
 	border: 3px solid #111 !important;
 }
 
+/* ---- Interface da 0.17: sugestões de duração, opções, estatutos, fila ER, propostas ---- */
+html.ronda-tema-bauhaus .ronda-dialog .ronda-radios label,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-estatutos label {
+	color: #111 !important;
+}
+
+html.ronda-tema-bauhaus .ronda-dialog .ronda-block-sugestao,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-protect-sugestao,
+html.ronda-tema-bauhaus .ronda-dialog .ronda-estatutos-log {
+	color: #1e4fa3 !important;
+}
+
+html.ronda-tema-bauhaus #ronda-toolbar .ronda-investigacao .ronda-feed-muted {
+	color: #1e4fa3 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-bauhaus #ronda-toolbar .ronda-brand { text-transform: lowercase; letter-spacing: 0.05em; font-weight: bold; position: relative; padding-right: 2.2em; }
 html.ronda-tema-bauhaus #ronda-toolbar .ronda-brand::after { content: ''; position: absolute; right: 0.6em; top: 50%; width: 0.9em; height: 0.9em; margin-top: -0.45em; background: #f9c80e; border-radius: 50%; }
