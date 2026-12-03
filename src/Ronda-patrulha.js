@@ -1824,7 +1824,87 @@ function hiddenEdits( contribs ) {
 	};
 }
 
+/*
+ * Verificação (CheckUser): o caso em Wikipédia:Pedidos a verificadores/Caso/<nome> e as
+ * categorias "!Fantoches de <nome>" e "!Fantoches suspeitos de <nome>". O caso aberto não
+ * vem marcado na própria página: está na lista "Investigações em andamento" da página
+ * principal, numa linha {{Wikipédia:Pedidos a verificadores/Listar|<nome>|<data>}}.
+ */
+var CU_REQUESTS = 'Pedidos a verificadores';
+
+/** Nome como título: espaços no lugar de "_", sem espaços sobrando, inicial maiúscula */
+function titleName( s ) {
+	s = String( s || '' ).replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+	return s.charAt( 0 ).toUpperCase() + s.slice( 1 );
+}
+
+/** Títulos consultados para um usuário: { case, confirmed, suspected } */
+function sockTitles( user ) {
+	var ns = mw.config.get( 'wgFormattedNamespaces' ),
+		name = titleName( user );
+
+	return {
+		'case': ns[ 4 ] + ':' + CU_REQUESTS + '/Caso/' + name,
+		confirmed: ns[ 14 ] + ':!Fantoches de ' + name,
+		suspected: ns[ 14 ] + ':!Fantoches suspeitos de ' + name
+	};
+}
+
+/** Casos em andamento na página principal: { nome: 'data de abertura' ('' se não der para ler) } */
+function openCases( text ) {
+	var open = String( text || '' ).replace( /<!--[\s\S]*?-->/g, '' ).split( /^=\s*Investigações encerradas/m )[ 0 ],
+		re = /\{\{\s*[^{}|]*Pedidos a verificadores\/Listar\s*\|([^{}|]*)(?:\|([^{}]*))?\}\}/g,
+		out = {},
+		m, date;
+
+	while ( ( m = re.exec( open ) ) ) {
+		date = /\d{1,2} de [a-zç]+ de \d{4}/i.exec( m[ 2 ] || '' );
+		if ( titleName( m[ 1 ] ) ) {
+			out[ titleName( m[ 1 ] ) ] = date ? date[ 0 ] : '';
+		}
+	}
+	return out;
+}
+
+/**
+ * Situação de verificação, pelas páginas da consulta (prop=info|categoryinfo dos
+ * sockTitles) e pelo texto da página principal: { case: { title, open, since } | null,
+ * confirmed, suspected } (contagens de páginas nas categorias; 0 se vazias ou ausentes).
+ * Sem o texto da página principal (mainText null), open é null: não se sabe.
+ */
+function sockInfo( user, pages, mainText ) {
+	var t = sockTitles( user ),
+		byTitle = {},
+		open = mainText === null ? null : openCases( mainText ),
+		name = titleName( user ),
+		c;
+
+	( pages || [] ).forEach( function ( p ) {
+		byTitle[ titleName( p.title ) ] = p;
+	} );
+	c = byTitle[ titleName( t[ 'case' ] ) ];
+
+	function count( title ) {
+		var p = byTitle[ titleName( title ) ];
+
+		return p && p.categoryinfo ? p.categoryinfo.pages || 0 : 0;
+	}
+
+	return {
+		'case': c && !c.missing && !c.invalid ? {
+			title: c.title,
+			open: open ? Object.prototype.hasOwnProperty.call( open, name ) : null,
+			since: open && open[ name ] || ''
+		} : null,
+		confirmed: count( t.confirmed ),
+		suspected: count( t.suspected )
+	};
+}
+
 ronda.userInfo = {
+	sockTitles: sockTitles,
+	openCases: openCases,
+	sockInfo: sockInfo,
 	durationText: durationText,
 	abuseSummary: abuseSummary,
 	otherWikiBlocks: otherWikiBlocks,
@@ -1918,8 +1998,16 @@ function loadExtra( user, isIP ) {
 		isRange ? null : soft( ronda.api.get( { action: 'query', list: 'abuselog', afluser: user, afllimit: 50,
 			aflend: new Date( Date.now() - abuseDays * 864e5 ).toISOString(),
 			aflprop: 'ids|filter|title|action|result|timestamp|hidden' } ) ),
-		isIP ? null : soft( ronda.api.get( { action: 'query', meta: 'globaluserinfo', guiuser: user, guiprop: 'merged' } ) )
-	).then( function ( uc, blk, created, deleted, rights, gb, afl, gui ) {
+		isIP ? null : soft( ronda.api.get( { action: 'query', meta: 'globaluserinfo', guiuser: user, guiprop: 'merged' } ) ),
+		// Verificação: caso e categorias de fantoches; a página principal diz se o caso está aberto
+		isRange ? null : soft( ronda.api.get( { action: 'query', prop: 'info|categoryinfo', titles: $.map( sockTitles( user ), function ( t ) {
+			return t;
+		} ).join( '|' ) } ) ),
+		isRange ? null : soft( ronda.api.get( { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main',
+			titles: mw.config.get( 'wgFormattedNamespaces' )[ 4 ] + ':' + CU_REQUESTS } ) )
+	).then( function ( uc, blk, created, deleted, rights, gb, afl, gui, socks, cuMain ) {
+		var cuRev = cuMain && cuMain.query && ( ( cuMain.query.pages || [] )[ 0 ] || {} ).revisions;
+
 		var titles = ( created && created.query.logevents || [] ).map( function ( e ) {
 				return e.title;
 			} ).filter( function ( t, i, a ) {
@@ -1942,7 +2030,9 @@ function loadExtra( user, isIP ) {
 				} ) : null,
 				otherBlocks: gui && gui.query && gui.query.globaluserinfo ?
 					otherWikiBlocks( gui.query.globaluserinfo.merged, mw.config.get( 'wgDBname' ) ) : null,
-				hidden: uc ? hiddenEdits( uc.query.usercontribs ) : null
+				hidden: uc ? hiddenEdits( uc.query.usercontribs ) : null,
+				socks: socks && socks.query ? sockInfo( user, socks.query.pages,
+					cuRev && cuRev[ 0 ] ? ( cuRev[ 0 ].slots ? cuRev[ 0 ].slots.main.content : cuRev[ 0 ].content ) : null ) : null
 			};
 
 		if ( !titles.length ) {
@@ -2092,6 +2182,7 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	$facts = L.row( ronda.msg( 'patrulha-up-conta' ) );
 	L.$blocks = L.row( ronda.msg( 'patrulha-up-bloqueios' ) );
 	L.$otherWikis = L.row( ronda.msg( 'patrulha-up-outras-wikis' ) );
+	L.$socks = L.row( ronda.msg( 'patrulha-up-verificacao' ) );
 	L.$contribs = L.row( ronda.msg( 'patrulha-up-contribuicoes' ) );
 	L.$act = L.row( ronda.msg( 'patrulha-up-atividade' ) );
 	$warn = L.row( ronda.msg( 'patrulha-up-avisos', days ) );
@@ -2270,6 +2361,27 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 					extra.blocks.last.duration ? ', ' + durationText( extra.blocks.last.duration, extra.blocks.last.expiry ) : '',
 					extra.blocks.last.reason ? ' — ' + plain( extra.blocks.last.reason ) : '' ) ) );
 		}
+	}
+
+	// Verificação: caso em Pedidos a verificadores (aberto ou encerrado) e categorias de fantoches
+	if ( extra.socks ) {
+		( function ( s, t ) {
+			if ( s[ 'case' ] ) {
+				addTo( L.$socks, link( s[ 'case' ].title, s[ 'case' ].open === null ? ronda.msg( 'patrulha-caso' )
+					: !s[ 'case' ].open ? ronda.msg( 'patrulha-caso-encerrado' )
+						: s[ 'case' ].since ? ronda.msg( 'patrulha-caso-aberto-desde', s[ 'case' ].since ) : ronda.msg( 'patrulha-caso-aberto' ) )
+					.addClass( s[ 'case' ].open ? 'ronda-up-hot' : '' )
+					.attr( 'title', s[ 'case' ].title ) );
+			}
+			if ( s.confirmed ) {
+				addTo( L.$socks, [ document.createTextNode( ronda.msg( 'patrulha-fantoches' ) ),
+					link( t.confirmed, String( s.confirmed ) ).addClass( 'ronda-up-hot' ) ] );
+			}
+			if ( s.suspected ) {
+				addTo( L.$socks, [ document.createTextNode( ronda.msg( 'patrulha-fantoches-suspeitos' ) ),
+					link( t.suspected, String( s.suspected ) ) ] );
+			}
+		}( extra.socks, sockTitles( user ) ) );
 	}
 
 	// Edições revertidas
