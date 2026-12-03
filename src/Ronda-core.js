@@ -49,13 +49,13 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.2',
+		version: '0.17.3',
 		api: api,
 		modules: [],
 		ctx: null,
 		config: {
 			// Etiqueta de alteração; precisa existir em Especial:Etiquetas. null = sem etiqueta.
-			tag: null,
+			tag: 'Ronda',
 			// Acrescentado ao fim de todo resumo de edição e motivo (eliminação, bloqueio,
 			// proteção, moção). '' = nada.
 			summarySuffix: ' (via [[User:Little Sunshine/Ronda|script]] #Ronda)',
@@ -3487,6 +3487,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.17.3', 'As edições do Ronda agora acompanham a etiqueta de edições "Ronda"' ],
 	[ '0.17.2', 'Informações do usuário: linha Verificação, com o caso em Pedidos a verificadores (aberto ou encerrado) e as categorias de fantoches' ],
 	[ '0.17.2', 'Informações pela paleta (Ctrl+K): pedir outro usuário com um painel aberto mostra o novo, em vez de fechar' ],
 	[ '0.17.1', 'Filas de pedidos: aberto ou respondido como no AssistenteEncerramentos ({{Respondido}} no começo da seção); nova fila Notificações de incidentes' ],
