@@ -41,7 +41,9 @@ function ambienteInfo( o ) {
 						templates: [ { title: 'Predefinição:Sem-fontes' } ], langlinks: [ {}, {} ],
 						pageprops: o.semItem ? {} : { wikibase_item: 'Q1' }, categories: [ { title: 'Categoria:X' } ] },
 					{ title: 'Wikipédia:Páginas para eliminar/Teste', missing: true } ],
-					logevents: [], backlinks: [] } };
+					logevents: o.del ? [ { action: 'delete', type: 'delete', timestamp: '2022-08-16T03:01:00Z', user: 'Admin',
+						comment: 'ESR - [[WP:ESR|Eliminação semirrápida]]', parsedcomment: 'ESR - <a href="/wiki/WP:ESR" title="WP:ESR">Eliminação semirrápida</a>' } ] : [],
+					backlinks: [] } };
 			}
 		}
 	} );
@@ -221,4 +223,16 @@ test( 'Informações: sem o item nas propriedades da página, confere no Wikidat
 	await a.esperar();
 	t = a.$( '#ronda-toolbar' ).text();
 	assert.match( t, /sem item ligado no Wikidata \(procurar\)/ );
+} );
+
+test( 'Informações: o motivo da eliminação anterior, na recriação, vem com as ligações', async () => {
+	const a = ambienteInfo( { del: true } );
+
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'info' ).open( a.ronda.ctx );
+	const links = () => a.$( '#ronda-toolbar a' ).filter( ( i, el ) => a.$( el ).text() === 'Eliminação semirrápida' ).length;
+	await a.ate( () => links() >= 1 );
+	const $a = a.$( '#ronda-toolbar a' ).filter( ( i, el ) => a.$( el ).text() === 'Eliminação semirrápida' );
+	assert.strictEqual( $a.attr( 'href' ), '/wiki/WP:ESR' );
+	assert.doesNotMatch( a.$( '#ronda-toolbar' ).text(), /\[\[WP:ESR/ );
 } );
