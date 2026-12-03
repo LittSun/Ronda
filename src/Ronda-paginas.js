@@ -4506,7 +4506,7 @@ function openInfo( ctx ) {
 			}
 			ronda.userPanel.fill( $( '<div class="ronda-info-part"></div>' ).appendTo( $panel ), ctx );
 		}
-	} );
+	}, ( parts.page ? ctx.page : '' ) + '|' + ( parts.user ? ctx.targetUser : '' ) );
 }
 
 /** Selo de alerta no botão Informações quando a página é uma recriação */

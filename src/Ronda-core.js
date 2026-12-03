@@ -1803,7 +1803,12 @@ ronda.ui.alignPanels = function () {
 	} );
 }() );
 
-ronda.ui.togglePanel = function ( id, build ) {
+/**
+ * Abre ou fecha o painel `id`. Com `key` (o alvo: página, usuário), um painel já montado
+ * para outro alvo é refeito e mostrado, em vez de só alternar (ex.: Informações de outro
+ * usuário pela paleta de comandos, com o painel do primeiro ainda montado).
+ */
+ronda.ui.togglePanel = function ( id, build, key ) {
 	var $panel = panels[ id ];
 
 	$.each( panels, function ( k, $p ) {
@@ -1812,10 +1817,12 @@ ronda.ui.togglePanel = function ( id, build ) {
 		}
 	} );
 
-	if ( $panel ) {
+	key = key === undefined ? null : String( key );
+	if ( $panel && $panel.data( 'rondaKey' ) === key ) {
 		$panel.toggle();
 	} else {
-		$panel = panels[ id ] = $( '<div class="ronda-userpanel"></div>' ).appendTo( '#ronda-toolbar' );
+		$panel = $panel ? $panel.empty().show() : panels[ id ] = $( '<div class="ronda-userpanel"></div>' ).appendTo( '#ronda-toolbar' );
+		$panel.data( 'rondaKey', key );
 		build( $panel );
 	}
 	// O botão do painel aberto fica marcado
@@ -3481,6 +3488,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  */
 	ronda.news = [
 	[ '0.17.2', 'Informações do usuário: linha Verificação, com o caso em Pedidos a verificadores (aberto ou encerrado) e as categorias de fantoches' ],
+	[ '0.17.2', 'Informações pela paleta (Ctrl+K): pedir outro usuário com um painel aberto mostra o novo, em vez de fechar' ],
 	[ '0.17.1', 'Filas de pedidos: aberto ou respondido como no AssistenteEncerramentos ({{Respondido}} no começo da seção); nova fila Notificações de incidentes' ],
 	[ '0.17.0', 'Atalhos no diff (Alt+Shift): 1 reverter, 2 vandalismo, A avisar, B bloquear, 3 Informações, 4 próxima da fila; mudam nas Preferências › Barra' ],
 	[ '0.17.0', 'Reverter e links rápidos: se outra pessoa já reverteu, o Ronda avisa quem e quando, em vez de reverter de novo' ],

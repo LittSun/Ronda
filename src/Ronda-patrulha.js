@@ -2638,7 +2638,7 @@ function toggle( ctx ) {
 		}, function () {
 			$panel.text( ronda.msg( 'patrulha-nao-foi-possivel-obter-as-informacoes', user ) );
 		} );
-	} );
+	}, user );
 }
 
 /*
