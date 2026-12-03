@@ -157,6 +157,7 @@ window.rondaMessages = {
 	'core-fila-pedidos-protecao': 'Mostrar a fila Pedidos de proteção (para quem pode proteger)',
 	'core-fila-pedidos-restauro': 'Mostrar a fila Pedidos de restauro (para quem pode restaurar)',
 	'core-fila-pedidos-vandalismo': 'Mostrar a fila Notificações de vandalismo (para quem pode bloquear)',
+	'core-fila-pedidos-incidentes': 'Mostrar a fila Notificações de incidentes (para quem pode bloquear)',
 	'core-fila-abusos-alerta': 'Filtros com alerta (números; nenhum = sem alertas)',
 	'core-fila-abusos-escolher': 'Escolher filtros pela descrição…',
 	'core-fila-pequenas-bytes': 'Páginas novas pequenas: páginas com menos de (bytes)',
