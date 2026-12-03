@@ -578,7 +578,7 @@ ronda.catalog.requestQueues = [
 	{ id: 'PVAND', page: wpPedidosP + 'Notificações de vandalismo', right: 'block', config: 'vandalism',
 		label: 'Notificações de vandalismo', title: 'Notificações de vandalismo ainda sem resposta, as mais antigas primeiro' },
 	{ id: 'PINCI', page: wpPedidosP + 'Notificação de incidentes', right: 'block', config: 'incident',
-	 	label: "Notificações de incidentes', title: 'Notificações de incidentes ainda sem resposta, as mais antigas primeiro' }
+	 	label: 'Notificações de incidentes', title: 'Notificações de incidentes ainda sem resposta, as mais antigas primeiro' }
 ];
 
 /** Predefinições que marcam um pedido como respondido (sem o "Predefinição:") */
