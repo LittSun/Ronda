@@ -78,6 +78,8 @@ A paleta também entende o que você digita como alvo:
 
 Dentro de campos de texto e editores, o atalho não abre a paleta, porque lá o Ctrl+K insere uma ligação. O atalho pode ser trocado (por exemplo, Ctrl+/ ou Alt+K) ou desligado em '''Preferências › Barra'''. Sem teclado, como no celular, a paleta fica no meta-painel, em '''Comandos…'''.
 
+Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) ficam na mesma aba; veja [[Usuário:Little Sunshine/Ronda/Patrulha#Atalhos de teclado|Atalhos de teclado]].
+
 == Desfazer, histórico e rascunhos ==
 '''Desfazer.''' Depois de cada ação que edita páginas (marcar, avisar, propor eliminação, fazer um pedido…), uma notificação mostra o que o Ronda gravou e oferece '''Desfazer'''. Edições com menos de 30 segundos de intervalo contam como uma ação só. Se a página recarregar, a notificação volta uma vez; o Desfazer fica disponível por 10 minutos. Cada edição é desfeita como no histórico, da última para a primeira. Se alguém editou a página depois, aquela edição não é desfeita e o Ronda avisa. Páginas criadas pela ação (como uma discussão de eliminação) são eliminadas por quem tem esse direito; para os demais, ficam listadas para pedir a eliminação. Ações administrativas (eliminar, bloquear, proteger, mover) não entram no Desfazer.
 

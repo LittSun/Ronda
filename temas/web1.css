@@ -329,6 +329,22 @@ html.ronda-tema-web1 .ronda-dialog .ronda-many-list {
 	border: 3px outset #e0e0e0 !important;
 }
 
+/* ---- Interface da 0.17: sugestões de duração, opções, estatutos, fila ER, propostas ---- */
+html.ronda-tema-web1 .ronda-dialog .ronda-radios label,
+html.ronda-tema-web1 .ronda-dialog .ronda-estatutos label {
+	color: #000 !important;
+}
+
+html.ronda-tema-web1 .ronda-dialog .ronda-block-sugestao,
+html.ronda-tema-web1 .ronda-dialog .ronda-protect-sugestao,
+html.ronda-tema-web1 .ronda-dialog .ronda-estatutos-log {
+	color: #800080 !important;
+}
+
+html.ronda-tema-web1 #ronda-toolbar .ronda-investigacao .ronda-feed-muted {
+	color: #800080 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-web1 #ronda-toolbar .ronda-btn .ui-button-text { text-decoration: underline; font-size: 1.05em; }
 html.ronda-tema-web1 #ronda-toolbar .ronda-toolbar-group .ronda-btn + .ronda-btn .ui-button-text::before { content: '| '; color: #000; text-decoration: none; display: inline-block; margin-right: 0.3em; }

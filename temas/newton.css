@@ -329,6 +329,22 @@ html.ronda-tema-newton .ronda-dialog .ronda-many-list {
 	border: 1px solid rgba( 0, 0, 0, 0.12 ) !important;
 }
 
+/* ---- Interface da 0.17: sugestões de duração, opções, estatutos, fila ER, propostas ---- */
+html.ronda-tema-newton .ronda-dialog .ronda-radios label,
+html.ronda-tema-newton .ronda-dialog .ronda-estatutos label {
+	color: #1d1d1f !important;
+}
+
+html.ronda-tema-newton .ronda-dialog .ronda-block-sugestao,
+html.ronda-tema-newton .ronda-dialog .ronda-protect-sugestao,
+html.ronda-tema-newton .ronda-dialog .ronda-estatutos-log {
+	color: #6e6e73 !important;
+}
+
+html.ronda-tema-newton #ronda-toolbar .ronda-investigacao .ronda-feed-muted {
+	color: #6e6e73 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-newton #ronda-toolbar { padding: 0.35em 0.5em !important; gap: 0.5em !important; align-items: center !important; backdrop-filter: blur( 12px ); }
 html.ronda-tema-newton #ronda-toolbar .ronda-brand::before { content: ''; display: inline-block; width: 3.4em; height: 0.85em; margin-right: 0.8em;

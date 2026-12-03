@@ -17,9 +17,15 @@ Esta página descreve as ferramentas administrativas do Ronda. Elas ficam à dir
 | {{Usuário:Little Sunshine/Ronda/Botão|Bloquear|tipo=admin}} || bloquear || Administradores e, com limites, reversores
 |-
 | {{Usuário:Little Sunshine/Ronda/Botão|Lote|tipo=admin}} || eliminar, restaurar ou proteger || Eliminadores e administradores, só com as ações que cada um pode fazer
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Ocultar|tipo=admin}} || ocultar revisões (suprimir, para supressores) || Administradores e supressores
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Recusar ER|tipo=admin}} || eliminar páginas || Eliminadores e administradores
+|-
+| '''estatutos''' (painel do usuário) || atribuir ou remover algum grupo || Administradores, burocratas
 |}
 
-Também dependem de direitos: as filas '''ESR vencidas''' (eliminar) e '''Pedidos de desbloqueio''' (bloquear), descritas em [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Filas]]; a eliminação do destino ao mover, em [[Usuário:Little Sunshine/Ronda/Páginas#Mover|Mover]]; e os atalhos '''eliminar as criadas''' e '''bloquear''' do [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]].
+Também dependem de direitos: as filas '''ESR vencidas''' (eliminar), '''Pedidos de desbloqueio''' e '''Notificações de vandalismo''' (bloquear), '''Pedidos de proteção''' (proteger) e '''Pedidos de restauro''' (restaurar), descritas em [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Filas]]; a eliminação do destino ao mover, em [[Usuário:Little Sunshine/Ronda/Páginas#Mover|Mover]]; e os atalhos '''eliminar as criadas''' e '''bloquear''' do [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]].
 
 == Ferramentas ==
 === Eliminar ===
@@ -34,10 +40,18 @@ Remove as ligações para a página e os usos de ficheiros, uma página por vez,
 === Bloquear ===
 Permite bloqueios totais ou parciais e alterar, acrescentar ou remover bloqueios existentes. Mostra os bloqueios ativos, preenche as opções ao alterar um deles e avisa quando um IP já está abrangido por um bloqueio de intervalo. As notificações usam o [[MediaWiki:Gadget-blockNotificationButton.api.js|módulo comunitário]] quando aplicável; as de CPV e proxy são enviadas pelo Ronda.
 
+'''Duração sugerida:''' num bloqueio novo, a duração vem escolhida pelo número de bloqueios anteriores do alvo: para IPs, 31 horas, 1 semana, 1 mês, 3 meses e 1 ano; para contas, 1 dia, 1 semana, 1 mês e indefinido; para contas temporárias, 1 dia, 1 semana, 1 mês e 3 meses. A sugestão aparece abaixo do menu, com o número de bloqueios anteriores. O botão '''Prazo indeterminado''' bloqueia sem prazo sem passar pelo menu.
+
 '''Limites dos reversores:''' podem bloquear só IPs e contas não confirmadas, por vandalismo leve ou destrutivo e por até 24 horas. Não podem aplicar bloqueios parciais, impedir a criação de contas nem alterar ou remover bloqueios feitos por outros. O formulário restringe os motivos e as durações e, para contas confirmadas, oferece os pedidos de notificação de vandalismo ou de incidente. Bloqueios fora desses limites constituem abuso da ferramenta.
 
 === Proteger ===
-Define o nível e a duração para cada ação, com a opção de manter a duração atual. Edição e moção ficam vinculadas por padrão, mas podem ser configuradas separadamente.
+Define o nível e a duração para cada ação, com a opção de manter a duração atual. Edição e moção ficam vinculadas por padrão, mas podem ser configuradas separadamente. Sem proteção de edição em vigor, o nível (o último usado na página ou, sem histórico, o primeiro acima de "todos") e a duração (1 semana, 1 mês, 3 meses, 1 ano ou indefinida, pelo número de proteções anteriores) vêm sugeridos.
+
+=== Ocultar ===
+Nas diferenças, oculta da versão nova o conteúdo, o resumo da edição ou o nome de quem editou, com os motivos de [[MediaWiki:Revdelete-reason-dropdown]]. Supressores podem também suprimir (ocultar dos administradores).
+
+=== Estatutos ===
+No [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]], quem pode atribuir ou remover algum grupo vê '''estatutos'''. O diálogo mostra só os grupos que a sua conta pode alterar, com os atuais marcados; os que você não pode atribuir ou remover ficam travados. Antes de gravar, o Ronda confere se os estatutos mudaram desde que o diálogo abriu. Ao atribuir, deixa na discussão a mensagem do estatuto ({{tl|Novo reversor}}, {{tl|Novo autorrevisor}}, {{tl|Novo eliminador}}…); se só a mensagem falhar, os estatutos ficam e aparece um aviso.
 
 === Lote ===
 Elimina, restaura ou protege páginas a partir de ligações, categorias, criações de um usuário, prefixos ou listas digitadas. Permite filtrar por domínio, texto, expressão regular ou comparação com outra lista, e usa os motivos oficiais, reunindo os dos domínios carregados quando necessário.

@@ -329,6 +329,22 @@ html.ronda-tema-synthwave .ronda-dialog .ronda-many-list {
 	border: 1px solid #ff2a6d !important;
 }
 
+/* ---- Interface da 0.17: sugestões de duração, opções, estatutos, fila ER, propostas ---- */
+html.ronda-tema-synthwave .ronda-dialog .ronda-radios label,
+html.ronda-tema-synthwave .ronda-dialog .ronda-estatutos label {
+	color: #f6e8ff !important;
+}
+
+html.ronda-tema-synthwave .ronda-dialog .ronda-block-sugestao,
+html.ronda-tema-synthwave .ronda-dialog .ronda-protect-sugestao,
+html.ronda-tema-synthwave .ronda-dialog .ronda-estatutos-log {
+	color: #b48ad6 !important;
+}
+
+html.ronda-tema-synthwave #ronda-toolbar .ronda-investigacao .ronda-feed-muted {
+	color: #b48ad6 !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-synthwave #ronda-toolbar .ronda-brand {
 	text-transform: uppercase; letter-spacing: 0.45em; font-weight: bold;

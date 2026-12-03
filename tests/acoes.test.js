@@ -72,7 +72,7 @@ test( 'Fila Eliminação rápida: mais antigas primeiro, com a regra e a idade; 
 
 	abrirFila( a, 'ER' );
 	await a.ate( () => a.$( '.ronda-feed li' ).length === 1 );
-	assert.match( a.$( '.ronda-feed li' ).text(), /^Alfa · A4 · há 3 h$/ );
+	assert.match( a.$( '.ronda-feed li' ).text(), /^Alfa · A4 · há 3 h · sem aviso ao criador$/ );
 	const q = a.consultas.find( ( p ) => p.cmdir === 'asc' );
 	assert.strictEqual( q.cmsort, 'timestamp' );
 
