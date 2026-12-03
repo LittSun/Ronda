@@ -71,12 +71,16 @@ test( 'Barra personalizada: ordem, escondidos e o menu "Mais" que abre e fecha',
 	assert.strictEqual( $mais.length, 1 );
 	assert.strictEqual( $mais.attr( 'aria-expanded' ), 'false' );
 	assert.ok( $mais.next().hasClass( 'ronda-btn-mais-item' ), 'o "Mais" vem antes dos guardados' );
+	// A seta fica num <span> próprio (altura de linha zero), para não aumentar o botão
+	assert.strictEqual( $mais.text().replace( /\s+/g, ' ' ).trim(), 'Mais ▾' );
+	assert.strictEqual( $mais.find( '.ronda-caret' ).text(), '▾' );
 
 	$mais.trigger( 'click' );
 	rotulos = visiveis( a );
 	assert.ok( rotulos.includes( 'Mover' ) && rotulos.includes( 'Fusão' ) );
 	assert.strictEqual( $mais.attr( 'aria-expanded' ), 'true' );
-	assert.match( $mais.text(), /Menos/ );
+	assert.strictEqual( $mais.text().replace( /\s+/g, ' ' ).trim(), 'Menos ▴' );
+	assert.strictEqual( $mais.find( '.ronda-caret' ).length, 1, 'uma seta só' );
 
 	$mais.trigger( 'click' );
 	assert.ok( !visiveis( a ).includes( 'Mover' ) );

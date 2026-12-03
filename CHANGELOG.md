@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.16.3 — 03/12/2026
+- **Botão Mais**: ficava cerca de 1 px mais alto que os outros botões da barra. A seta ▾ vem de outra fonte, mais alta, e aumentava a linha do texto. Agora a seta fica num elemento próprio, com altura de linha zero, e o botão tem a mesma altura dos demais. Ao abrir e fechar, só o texto muda ("Mais ▾" / "Menos ▴").
+
 ## 0.16.2 — 03/12/2026
 - **Aviso ao criador na ER**, por regra:
   - **obrigatório** nas regras que já avisavam (A2–A6, U1, U2, P2, F1, G2, G3, G5 e G6): só se escolhe o modelo ({{Aviso-ER}} ou {{Aviso-não remova}}), sem "Não avisar";
