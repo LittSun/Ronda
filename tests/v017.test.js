@@ -1,7 +1,7 @@
 /**
  * 0.17.0: já revertido, atalhos, diffs na notificação de vandalismo, sinais na fila ER,
  * Recusar ER, filas de pedidos, minhas propostas, sugestões de bloqueio e proteção,
- * ocultar revisão, estatutos, investigação e pedido de verificação.
+ * ocultar revisão, estatutos e investigação.
  */
 'use strict';
 
@@ -378,7 +378,7 @@ test( 'Estatutos: só o que a conta pode mudar; mensagem de boas-vindas ao estat
 	assert.match( a.escritas( 'edit' )[ 0 ].appendtext, /\{\{subst:Novo reversor\}\}/ );
 } );
 
-/* ---------------- Investigação e pedido de verificação ---------------- */
+/* ---------------- Investigação ---------------- */
 
 test( 'Investigação: contas marcadas uma a uma; link da Especial:Investigate sem justificativa', () => {
 	const a = criar();
@@ -390,28 +390,4 @@ test( 'Investigação: contas marcadas uma a uma; link da Especial:Investigate s
 	assert.deepStrictEqual( Array.from( I.toggle( l, 'A' ) ), [ 'B' ] );
 	assert.strictEqual( I.toggle( Array.from( { length: 10 }, ( x, i ) => 'U' + i ), 'Z' ).length, 10 );
 	assert.strictEqual( I.url( [ 'Theo1525', 'Thales1525' ] ), '/wiki/Special%3AInvestigate?targets=Theo1525%0AThales1525' );
-} );
-
-test( 'Pedido de verificação: texto pela página-modelo ou, sem ela, um texto simples', () => {
-	const a = criar();
-	const b = a.ronda.checkRequest.build;
-
-	assert.strictEqual( b( '', { main: 'A', accounts: [ 'A', 'B' ], text: 'Mesmo padrão.' } ),
-		';Contas\n* {{Usuário|A}}\n* {{Usuário|B}}\n;Justificativa\nMesmo padrão. ~~~~' );
-	assert.strictEqual( b( '<noinclude>doc</noinclude>{{Caso|1=Usuário|2=Contas|3=Razão}}', { main: 'A', accounts: [ 'A' ], text: 'X', line: '$1' } ),
-		'{{Caso|1=A|2=A|3=X}}' );
-} );
-
-test( 'Pedido de verificação: cria o caso; se já existir, acrescenta uma seção', async () => {
-	const a = criar( { onPost: ( p ) => ( p.createonly ? { error: { code: 'articleexists' } } : undefined ) } );
-
-	a.ronda.checkRequest.open( [ 'Theo1525', 'Thales1525' ] );
-	a.$( '.ronda-dialog textarea' ).last().val( 'Mesmos artigos.' );
-	a.$( '.ui-dialog .ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.ate( () => a.escritas( 'edit' ).length === 2 );
-	const ed = a.escritas( 'edit' );
-
-	assert.strictEqual( ed[ 0 ].title, 'Wikipédia:Pedidos a verificadores/Caso/Theo1525' );
-	assert.strictEqual( ed[ 1 ].section, 'new' );
-	assert.match( ed[ 1 ].text, /\{\{Usuário\|Thales1525\}\}/ );
 } );

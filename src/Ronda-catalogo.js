@@ -595,18 +595,6 @@ ronda.catalog.groupMessages = {
 };
 
 /* ================================================================== *
- * Pedido de verificação (CheckUser): uma subpágina por caso, com o nome da
- * conta principal. Se existir a página-modelo (model), o texto vem dela:
- * "Nome ou IP" vira a conta principal, "Contas" a lista e "Razão" a justificativa.
- * ================================================================== */
-
-ronda.catalog.checkuserCase = {
-	prefix: 'Wikipédia:Pedidos a verificadores/Caso/',
-	model: 'Wikipédia:Pedidos a verificadores/Caso/Padrão',
-	account: '* {{Usuário|$1}}'
-};
-
-/* ================================================================== *
  * Sugestões de duração: bloqueio (pelo número de bloqueios anteriores) e
  * proteção (pelo número de proteções anteriores). A última vale para os demais.
  * ================================================================== */

@@ -595,10 +595,9 @@ window.rondaMessages = {
 	'patrulha-up-estatutos-dica': 'Atribuir ou remover estatutos (os que a sua conta pode alterar)',
 	'patrulha-cu-adicionar': 'adicionar à investigação',
 	'patrulha-cu-retirar': 'retirar da investigação',
-	'patrulha-cu-adicionar-dica': 'Guarda a conta neste navegador para abrir uma investigação ou pedir a verificação de várias contas juntas (até $1)',
+	'patrulha-cu-adicionar-dica': 'Guarda a conta neste navegador para abrir uma investigação com várias contas juntas (até $1)',
 	'patrulha-cu-contas': 'investigação: {{PLURAL:$1|1 conta|$1 contas}}',
 	'patrulha-cu-abrir': 'abrir',
-	'patrulha-cu-pedir': 'pedir verificação',
 	'patrulha-cu-limpar': 'limpar',
 
 	// Páginas: Manutenção, ER, ESR, Consenso, Mover, #R, Esboço, Fusão, Busca, PetScan, Informações, Pedido e Não assinou
@@ -968,14 +967,6 @@ window.rondaMessages = {
 	'paginas-rec-titulo-aviso': 'Eliminação rápida recusada: $1',
 	'paginas-rec-texto-aviso': 'Olá, $1. A proposta de eliminação rápida de [[$2]] (regra $3) foi recusada',
 	'paginas-rec-resumo-aviso': 'Aviso: eliminação rápida de [[$1]] recusada',
-	'paginas-cu-titulo': 'Pedido de verificação',
-	'paginas-cu-contas': 'Contas',
-	'paginas-cu-uma-por-linha': 'Uma conta por linha',
-	'paginas-cu-principal': 'Conta principal (nome do caso)',
-	'paginas-cu-justificativa': 'Justificativa',
-	'paginas-cu-justificativa-dica': 'Por que as contas parecem ser da mesma pessoa (diffs, padrões).',
-	'paginas-cu-resumo': 'Pedido de verificação: [[Special:Contributions/$1|$1]]',
-	'paginas-cu-nova-secao': 'Novo pedido ($1)',
 
 	// Administração: Eliminar, Desligar, Proteger, Bloquear, Restaurar e Lote
 	'admin-marcada-para-eliminacao-rapida-pela-regra': 'Marcada para eliminação rápida pela regra $1.$2',

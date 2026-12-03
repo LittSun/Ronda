@@ -22,11 +22,11 @@ Nova série, a partir do mapa de histórias por cargo.
 - **Proteger**: sem proteção de edição em vigor, o nível (o último usado, ou o primeiro acima de "todos") e a duração (pela escada de proteções anteriores) vêm sugeridos.
 - **Ocultar** (quem pode ocultar revisões, no diff): oculta o conteúdo, o resumo ou o nome da versão nova; supressores também podem suprimir. Motivos de MediaWiki:Revdelete-reason-dropdown.
 
-**Verificação e estatutos** (painel Informações do usuário)
+**Estatutos e investigação** (painel Informações do usuário)
 - **Estatutos**: quem pode atribuir ou remover algum grupo vê "estatutos" nas ações. O diálogo mostra só os grupos que a sua conta pode alterar (os outros, travados), confere antes de gravar se os estatutos mudaram desde que abriu e deixa a mensagem de boas-vindas ao estatuto na discussão ({{Novo reversor}}, {{Novo autorrevisor}}…). Se só a mensagem falhar, os estatutos ficam e aparece um aviso. Mesmo modelo do AssistenteDeEstatutos.
-- **Investigação**: "adicionar à investigação" guarda a conta neste navegador (até 10). Com contas guardadas, verificadores abrem a Especial:Investigate já com elas (sem justificativa), e qualquer pessoa pode **pedir verificação**: o caso é criado em Wikipédia:Pedidos a verificadores/Caso/<conta principal>, com as contas e a justificativa (pela página-modelo, se existir). Se o caso já existir, o pedido entra como seção nova.
+- **Investigação** (verificadores): "adicionar à investigação" guarda a conta neste navegador (até 10). Com contas guardadas, **abrir** leva à Especial:Investigate já com elas, sem justificativa.
 
-**Para desenvolvedores**: `ronda.shortcuts`, `ronda.proposals`, `ronda.reverted`, `ronda.revert.alreadyReverted`, `ronda.blockSuggest`, `ronda.protectSuggest`, `ronda.rights`, `ronda.investigation`, `ronda.checkRequest`, `ronda.ui.radios` e `ronda.saveOption`; catálogo: `requestQueues`, `requestClosed`, `groupMessages`, `checkuserCase`, `blockLadder`, `protectLadder`.
+**Para desenvolvedores**: `ronda.shortcuts`, `ronda.proposals`, `ronda.reverted`, `ronda.revert.alreadyReverted`, `ronda.blockSuggest`, `ronda.protectSuggest`, `ronda.rights`, `ronda.investigation`, `ronda.ui.radios` e `ronda.saveOption`; catálogo: `requestQueues`, `requestClosed`, `groupMessages`, `blockLadder`, `protectLadder`.
 
 ## 0.16.3 — 03/12/2026
 - **Botão Mais**: ficava cerca de 1 px mais alto que os outros botões da barra. A seta ▾ vem de outra fonte, mais alta, e aumentava a linha do texto. Agora a seta fica num elemento próprio, com altura de linha zero, e o botão tem a mesma altura dos demais. Ao abrir e fechar, só o texto muda ("Mais ▾" / "Menos ▴").

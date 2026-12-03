@@ -3487,7 +3487,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 	[ '0.17.0', 'Filas de pedidos sem resposta: proteção, restauro e notificações de vandalismo' ],
 	[ '0.17.0', 'Bloquear: duração sugerida pelos bloqueios anteriores e botão de prazo indeterminado; Proteger: nível e duração sugeridos' ],
 	[ '0.17.0', 'Ocultar: ocultar (ou suprimir) a versão direto no diff' ],
-	[ '0.17.0', 'Informações do usuário: estatutos (para quem pode alterar), contas marcadas para uma investigação e pedido de verificação preenchido' ]
+	[ '0.17.0', 'Informações do usuário: estatutos (para quem pode alterar) e, para verificadores, contas marcadas uma a uma para abrir uma investigação' ]
 ];
 
 /** Compara versões "a.b.c": negativo se a < b */

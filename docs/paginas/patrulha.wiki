@@ -115,9 +115,6 @@ Nas contribuições, {{Usuário:Little Sunshine/Ronda/Botão|Informações}} mos
 
 Para IPs, o painel inclui as faixas /24 ou /64, WHOIS, localização, proxies, Spur e contribuições globais. As informações da ferramenta de IP da Wikipédia só são consultadas ao clicar, porque o acesso fica registrado. Há links para os registros e ferramentas pertinentes, inclusive verificações para quem tem a permissão, e atalhos para avisar, bloquear, '''reverter todas no topo''' (veja [[#Reverter várias|Reverter várias]]), '''eliminar as criadas''', que abre o [[Usuário:Little Sunshine/Ronda/Administração#Lote|Lote]], e '''estatutos''' (veja [[Usuário:Little Sunshine/Ronda/Administração#Estatutos|Estatutos]]).
 
-'''Investigação.''' Na linha CheckUser, '''adicionar à investigação''' guarda a conta neste navegador (até 10), de painel em painel. Com contas guardadas, a linha mostra quantas são e:
-* '''abrir''' (verificadores): a [[Especial:Investigate]] já com as contas, sem justificativa;
-* '''pedir verificação''': cria o caso em Wikipédia:Pedidos a verificadores/Caso/''conta principal'', com as contas e a justificativa escritas no diálogo. Se o caso já existir, o pedido entra como seção nova;
-* '''limpar''': esvazia a lista.
+'''Investigação''' (verificadores). Na linha CheckUser, '''adicionar à investigação''' guarda a conta neste navegador (até 10), de painel em painel. Com contas guardadas, a linha mostra quantas são, '''abrir''' (a [[Especial:Investigate]] já com as contas, sem justificativa) e '''limpar'''.
 
 Os dados da página, no mesmo botão, estão descritos em [[Usuário:Little Sunshine/Ronda/Páginas#Informações da página|Informações da página]].

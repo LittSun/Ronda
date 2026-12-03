@@ -2338,7 +2338,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 		addTo( L.$cu, link( 'Special:Investigate', 'investigar' ) );
 	}
 	// Investigação montada aos poucos: contas marcadas uma a uma, de painel em painel
-	if ( !isIP || ronda.can( 'checkuser' ) ) {
+	if ( ronda.can( 'checkuser' ) ) {
 		renderBasket( L.$cu, user );
 	}
 	if ( ronda.can( 'checkuser-log' ) ) {
@@ -2383,7 +2383,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 
 /*
  * Contas guardadas neste navegador (mw.storage), marcadas uma a uma nos painéis.
- * Quem é verificador abre a Especial:Investigate com elas; quem não é, pede a verificação.
+ * Quem é verificador abre a Especial:Investigate com elas.
  */
 var BASKET_KEY = 'ronda-investigacao',
 	BASKET_MAX = 10;
@@ -2432,12 +2432,6 @@ function renderBasket( $row, user ) {
 		$box.append( sep(), $( '<span class="ronda-feed-muted"></span>' ).text( ronda.msg( 'patrulha-cu-contas', list.length ) ).attr( 'title', list.join( ', ' ) ) );
 		if ( ronda.can( 'checkuser' ) ) {
 			$box.append( ' ', $( '<a></a>' ).attr( 'href', investigateUrl( list ) ).text( ronda.msg( 'patrulha-cu-abrir' ) ) );
-		}
-		if ( ronda.checkRequest && ronda.can( 'edit' ) ) {
-			$box.append( ' · ', $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'patrulha-cu-pedir' ) ).on( 'click', function ( e ) {
-				e.preventDefault();
-				ronda.checkRequest.open( basket() );
-			} ) );
 		}
 		$box.append( ' · ', $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'patrulha-cu-limpar' ) ).on( 'click', function ( e ) {
 			e.preventDefault();
