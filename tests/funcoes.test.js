@@ -36,6 +36,8 @@ test( 'literal: texto do usuário com $ entra como está (SEC-10)', () => {
 
 test( 'Verificação: caso aberto pela lista da página principal e contagem das categorias de fantoches', () => {
 	const u = ronda.userInfo;
+	// Objetos criados na janela do jsdom têm outro protótipo: compara como objetos comuns
+	const comum = ( o ) => JSON.parse( JSON.stringify( o ) );
 	const principal = '= Investigações em andamento =\n{|\n'
 		+ '<!--{{Wikipédia:Pedidos a verificadores/Listar|Usuário Exemplo|~~~~~}}-->\n|-\n'
 		+ '{{Wikipédia:Pedidos a verificadores/Listar|Sssluz|06h23min de 7 de novembro de 2026 (UTC)}}\n'
@@ -43,7 +45,7 @@ test( 'Verificação: caso aberto pela lista da página principal e contagem das
 		+ '|}\n\n= Investigações encerradas recentemente =\n{{Wikipédia:Pedidos a verificadores/Listar|Antigo|1 de janeiro de 2026}}\n';
 	const t = u.sockTitles( 'mayra_Novaes' );
 
-	assert.deepStrictEqual( u.openCases( principal ), { Sssluz: '7 de novembro de 2026', 'Mayra Novaes': '29 de novembro de 2026' } );
+	assert.deepStrictEqual( comum( u.openCases( principal ) ), { Sssluz: '7 de novembro de 2026', 'Mayra Novaes': '29 de novembro de 2026' } );
 	assert.strictEqual( t.confirmed, 'Categoria:!Fantoches de Mayra Novaes' );
 	assert.strictEqual( t.suspected, 'Categoria:!Fantoches suspeitos de Mayra Novaes' );
 
@@ -53,13 +55,13 @@ test( 'Verificação: caso aberto pela lista da página principal e contagem das
 		// Categoria sem página, mas com membros: a contagem vale
 		{ title: 'Categoria:!Fantoches suspeitos de Mayra Novaes', missing: true, categoryinfo: { pages: 7 } }
 	];
-	assert.deepStrictEqual( u.sockInfo( 'Mayra Novaes', paginas, principal ),
+	assert.deepStrictEqual( comum( u.sockInfo( 'Mayra Novaes', paginas, principal ) ),
 		{ 'case': { title: 'Wikipédia:Pedidos a verificadores/Caso/Mayra Novaes', open: true, since: '29 de novembro de 2026' }, confirmed: 46, suspected: 7 } );
 	// Caso fora de "em andamento": encerrado; sem a página principal: não se sabe
 	assert.strictEqual( u.sockInfo( 'Mayra Novaes', paginas, '= Investigações em andamento =\n' ).case.open, false );
 	assert.strictEqual( u.sockInfo( 'Mayra Novaes', paginas, null ).case.open, null );
 	// Sem caso nem categorias
-	assert.deepStrictEqual( u.sockInfo( 'Outro', [ { title: 'Wikipédia:Pedidos a verificadores/Caso/Outro', missing: true } ], principal ),
+	assert.deepStrictEqual( comum( u.sockInfo( 'Outro', [ { title: 'Wikipédia:Pedidos a verificadores/Caso/Outro', missing: true } ], principal ) ),
 		{ 'case': null, confirmed: 0, suspected: 0 } );
 	// "Usuário Exemplo" só aparece em comentário; "Antigo" está nas encerradas
 	assert.ok( !( 'Usuário Exemplo' in u.openCases( principal ) ) && !( 'Antigo' in u.openCases( principal ) ) );
