@@ -400,6 +400,24 @@ ronda.esr = {
 			daysLeft: days, expired: days <= 0 };
 	},
 
+	/**
+	 * Títulos das subcategorias diárias de hoje e dos `back` dias anteriores, em datas UTC
+	 * (a mais recente primeiro). As diárias não ficam direto em CATEGORY: estão nas mensais
+	 * ("…indicadas para eliminação semirrápida em dezembro"), e existem para todos os dias do ano.
+	 */
+	dailyTitles: function ( now, back ) {
+		var today = new Date( now || Date.now() ),
+			base = Date.UTC( today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() ),
+			titles = [],
+			i, d;
+
+		for ( i = 0; i <= back; i++ ) {
+			d = new Date( base - i * 864e5 );
+			titles.push( ronda.esr.CATEGORY + '/' + d.getUTCDate() + ' de ' + ronda.esr.MONTHS[ d.getUTCMonth() ] );
+		}
+		return titles;
+	},
+
 	/** Situação da ESR da página atual, pelas categorias dela; null se não houver */
 	current: function ( now ) {
 		var cat = ( mw.config.get( 'wgCategories' ) || [] ).filter( function ( c ) {

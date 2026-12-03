@@ -42,9 +42,10 @@ test( 'Fila ESR vencidas: só subcategorias vencidas, as mais antigas primeiro, 
 		return d.getUTCDate() + ' de ' + [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ][ d.getUTCMonth() ];
 	};
 	const sub = ( n ) => 'Categoria:!Páginas para eliminação semirrápida/' + dia( n );
+	let vazias = 0;
 	const a = criar( { rights: [ 'edit', 'delete' ], responder: ( p ) => {
-		if ( p.list === 'categorymembers' && p.cmtype === 'subcat' ) {
-			return { query: { categorymembers: [ { title: sub( -1 ) }, { title: sub( 0 ) }, { title: sub( 9 ) }, { title: sub( 12 ) } ] } };
+		if ( p.list === 'categorymembers' && ( p.cmtitle === sub( 5 ) || p.cmtitle === sub( 7 ) ) ) {
+			vazias++;
 		}
 		if ( p.list === 'categorymembers' && p.cmtitle === sub( 0 ) ) {
 			return { query: { categorymembers: [ { title: 'Hoje', timestamp: '2026-01-01T00:00:00Z' } ] } };
@@ -63,6 +64,17 @@ test( 'Fila ESR vencidas: só subcategorias vencidas, as mais antigas primeiro, 
 	assert.deepStrictEqual( Array.from( itens, ( i ) => i.title ), [ 'Doze', 'Nove', 'Hoje' ] );
 	assert.strictEqual( itens[ 0 ].origin, dia( 12 ) );
 	assert.match( a.ronda.esr.label( itens[ 0 ].esr ), /^vencida em/ );
+
+	// A consulta da fila: títulos das diárias (ficam nas mensais, não na raiz), de hoje para trás, em UTC
+	const t = a.ronda.esr.dailyTitles( Date.parse( '2026-12-03T00:30:00Z' ), 30 );
+	assert.strictEqual( t.length, 31 );
+	assert.strictEqual( t[ 0 ], 'Categoria:!Páginas para eliminação semirrápida/3 de dezembro' );
+	assert.strictEqual( t[ 30 ], 'Categoria:!Páginas para eliminação semirrápida/3 de novembro' );
+	// Com o categoryinfo, vazias e inexistentes ficam de fora (sem consulta)
+	const comInfo = await new Promise( ( res ) => a.ronda.lists.expiredEsr( [
+		{ title: sub( 0 ), categoryinfo: { pages: 1 } }, { title: sub( 5 ), categoryinfo: { pages: 0 } }, { title: sub( 7 ), missing: true } ] ).then( res ) );
+	assert.deepStrictEqual( Array.from( comInfo, ( i ) => i.title ), [ 'Hoje' ] );
+	assert.strictEqual( vazias, 0, 'vazias e inexistentes não são consultadas' );
 
 	const b = criar( { rights: [ 'edit' ] } );
 	assert.ok( !b.ronda.lists.available().some( ( q ) => q.id === 'ESRV' ), 'sem o direito, sem a fila' );
