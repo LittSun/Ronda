@@ -2,8 +2,8 @@
 {{Info/Script de usuário
 |nome               = Ronda
 |descrição          = Barra de patrulha, manutenção e administração,<br/>com sugestões de marcação e Desfazer
-|logo               = UserScript Ronda Icon.svg
-|tamanho-logo       = 50px
+|logo               = Ronda word logo.svg
+|tamanho-logo       = 150px
 |captura            = Userscript Ronda screenshot.png
 |autor              = [[User:Little Sunshine|Little Sunshine]]
 |estado             = beta
