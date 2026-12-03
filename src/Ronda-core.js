@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.16.1',
+		version: '0.16.2',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3409,6 +3409,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.16.2', 'ER: o aviso ao criador passa a ser obrigatório nas regras em geral; nas técnicas é opcional (marcado em C1, D1, D2, P1 e R1); G4 vem desmarcado e G7 não avisa' ],
 	[ '0.16.1', 'Informações: o motivo da eliminação anterior, na linha Recriação, vem com as ligações clicáveis' ],
 	[ '0.16.0', 'Integração com o Atalaia (patrulha de mudanças recentes em tempo real): com os dois instalados, a barra ganha o botão Atalaia, que abre a fila logo abaixo dela' ],
 	[ '0.16.0', 'Na tela do Atalaia, os botões do Ronda valem para a edição em análise, como ícones ou com a própria barra do Ronda' ],

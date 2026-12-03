@@ -147,3 +147,35 @@ test( 'Verificar cópia: sem nenhuma fonte comparada, não diz "0% — sem indí
 	assert.doesNotMatch( $w.text(), /0% — sem indício/ );
 	assert.match( $w.text(), /nenhuma fonte comparada: a ferramenta não conseguiu ler nenhum link externo da página — buscar na web/ );
 } );
+
+test( 'ER: aviso ao criador obrigatório nas regras comuns; opcional nas técnicas (marcado ou não); nenhum na G7', async () => {
+	const a = ambiente( {} );
+
+	a.ronda.getModule( 'rapida' ).open( a.ronda.ctx );
+	await a.ate( () => a.$( '.ronda-dialog select' ).length > 0 );
+	const $d = a.$( '.ronda-dialog' ).last();
+	const $regra = $d.find( 'select' ).first();
+	const $aviso = $d.find( 'select' ).eq( 1 );
+	const escolher = ( r ) => $regra.val( r ).trigger( 'change' );
+	const nenhum = () => $aviso.find( 'option[value=""]' );
+
+	escolher( 'A4' );
+	assert.notStrictEqual( $aviso.closest( 'div' ).css( 'display' ), 'none', 'linha do aviso visível' );
+	assert.strictEqual( $aviso.val(), 'er' );
+	assert.strictEqual( nenhum().prop( 'disabled' ), true, 'obrigatório: sem "Não avisar"' );
+
+	escolher( 'G4' );
+	assert.strictEqual( $aviso.val(), '', 'G4: opcional, desmarcado' );
+	assert.strictEqual( nenhum().prop( 'disabled' ), false );
+
+	escolher( 'G1' );
+	assert.strictEqual( $aviso.val(), '', 'G1: opcional, desmarcado' );
+
+	escolher( 'G7' );
+	assert.strictEqual( $aviso.closest( 'div' ).css( 'display' ), 'none', 'G7: sem aviso' );
+
+	// As demais técnicas, pelo catálogo (dependem do domínio da página)
+	const modo = ( r ) => ( a.ronda.catalog.speedy.find( ( x ) => x.rule === r ).warn || 'required' );
+	assert.deepStrictEqual( [ 'C1', 'D1', 'D2', 'P1', 'R1' ].map( modo ), [ 'on', 'on', 'on', 'on', 'on' ] );
+	assert.deepStrictEqual( [ 'R2', 'G1', 'G4', 'G7', 'U2' ].map( modo ), [ 'off', 'off', 'off', 'none', 'required' ] );
+} );
