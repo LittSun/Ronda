@@ -577,7 +577,7 @@ ronda.catalog.requestQueues = [
 ];
 
 /** Predefinições que marcam um pedido como respondido (sem o "Predefinição:") */
-ronda.catalog.requestClosed = [ 'Feito', 'Não feito', 'Respondido', 'Resolvido', 'Recusado', 'Negado', 'Rejeitado',
+ronda.catalog.requestClosed = [ 'Feito', 'Não feito', 'Respondido', 'Respondido2', 'Resolvido', 'Recusado', 'Negado', 'Rejeitado',
 	'Concluído', 'Fechado', 'Arquivado', 'Sem efeito', 'Atendido', 'Parcialmente feito', 'Já feito', 'Não é necessário' ];
 
 /* ================================================================== *
