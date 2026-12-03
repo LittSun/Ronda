@@ -55,7 +55,7 @@ var uid = 0,
 		ctx: null,
 		config: {
 			// Etiqueta de alteração; precisa existir em Especial:Etiquetas. null = sem etiqueta.
-			tag: null,
+			tag: 'Ronda',
 			// Acrescentado ao fim de todo resumo de edição e motivo (eliminação, bloqueio,
 			// proteção, moção). '' = nada.
 			summarySuffix: ' (via [[User:Little Sunshine/Ronda|script]] #Ronda)',
