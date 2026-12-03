@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.1 — 03/12/2026
+- **Filas de pedidos**: a detecção de pedido aberto ou respondido passa a ser a do AssistenteEncerramentos. Cada pedido é uma seção de nível 2; está respondido quando, logo depois do título (sem contar comentários), começa por {{Respondido|…}} ou {{Respondido2|…}}. Títulos dentro de comentários, `<nowiki>`, `<pre>` e `<syntaxhighlight>` não contam, e subseções (===) ficam dentro do pedido. A lista de predefinições de resposta (`ronda.catalog.requestClosed`) sai. Pedidos sem assinatura também entram, no fim da fila. A data vem da primeira assinatura, nos dois formatos da pt.wiki ("10h00min de 2 de março de 2026 (UTC)" e "10:00, 2 mar. 2026 (UTC)"), e títulos com {{u|Fulano}} aparecem como "Fulano".
+- **Nova fila Notificações de incidentes** (quem pode bloquear), desligável em Preferências › Filas. A caixa das preferências gravava `adminQueues.incidents`, que a fila não lê; agora grava `adminQueues.incident`.
+
 ## 0.17.0 — 03/12/2026
 Nova série, a partir do mapa de histórias por cargo.
 

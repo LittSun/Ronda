@@ -192,20 +192,22 @@ test( 'Recusar ER: só para quem elimina; retira a marcação, avisa quem marcou
 
 /* ---------------- Filas de pedidos ---------------- */
 
-test( 'Pedidos sem resposta: seções com assinatura e sem predefinição de resposta, as mais antigas primeiro', () => {
+test( 'Pedidos sem resposta: seções de nível 2 que não começam por {{Respondido}}, as mais antigas primeiro', () => {
 	const a = criar();
 	const L = a.ronda.lists;
-	const texto = 'Intro\n== [[Alfa]] ==\nProteger. Fulano 10h00min de 2 de março de 2026 (UTC)\n' +
-		'== Beta ==\nProteger. Sicrano 09h30min de 1 de março de 2026 (UTC)\n{{Feito}} Admin\n' +
-		'== Gama ==\nProteger. Beltrano 08h00min de 1 de março de 2026 (UTC)\n' +
-		'== Delta ==\n{{não feito|motivo}} 08h00min de 1 de março de 2026 (UTC)\n' +
-		'== Março ==\n';
+	const texto = '{{Cabeçalho}}\n<!--\n== Modelo ==\n-->\n' +
+		'== [[Alfa]] ==\n<!-- {{Respondido2|feito|texto= -->\nProteger. Fulano 10h00min de 2 de março de 2026 (UTC)\n' +
+		'== Beta ==\n{{Respondido2|feito|texto=\nProteger. Sicrano 09h30min de 1 de março de 2026 (UTC)\n:{{Subst:Feito}}. ~~~~}}\n' +
+		'== {{u|Gama}} ==\nVândalo. Beltrano 08:00, 1 mar. 2026 (UTC)\n' +
+		'=== Comentário ===\n{{Feito}} Admin\n' +
+		'== Delta ==\n<!-- nota -->\n{{respondido|negado|texto=\nx}}\n' +
+		'== Sem data ==\nAlgo.\n';
 
 	assert.strictEqual( L.firstSignature( 'x 03h36min de 9 de abril de 2018 (UTC)' ), '2018-04-09T03:36:00.000Z' );
-	assert.ok( L.isAnswered( '{{Não feito}}', [ 'Não feito' ] ) );
-	assert.ok( L.isAnswered( '{{feito|x}}', [ 'Feito' ] ) );
-	assert.ok( !L.isAnswered( '{{Feitorama}}', [ 'Feito' ] ) );
-	assert.deepStrictEqual( Array.from( L.openRequests( texto, a.ronda.catalog.requestClosed ) ).map( ( r ) => r.title ), [ 'Gama', 'Alfa' ] );
+	assert.strictEqual( L.firstSignature( 'x 03:36, 9 abr. 2018 (UTC)' ), '2018-04-09T03:36:00.000Z' );
+	assert.ok( L.isAnswered( '== X ==\n<!-- c -->\n {{Respondido|feito|texto=' ) );
+	assert.ok( !L.isAnswered( '== X ==\nTexto\n{{Respondido|feito|texto=' ), 'só no começo da seção' );
+	assert.deepStrictEqual( Array.from( L.openRequests( texto ) ).map( ( r ) => r.title ), [ 'Gama', 'Alfa', 'Sem data' ] );
 } );
 
 test( 'Fila Pedidos de proteção: só para quem protege; liga para a seção; desligável', async () => {

@@ -90,7 +90,7 @@ A janela usada para sugerir os níveis, a marca oculta deixada depois de cada av
 |-
 | Minhas propostas || As páginas que você propôs pelo Ronda para eliminação rápida, semirrápida ou por consenso, com a regra, a data e o desfecho (eliminada, em análise, mantida), com filtro por desfecho. O registro fica na sua conta: até 100 propostas dos últimos 180 dias. Só aparece depois da primeira proposta. || Todos
 |-
-| Pedidos de proteção, Pedidos de restauro, Notificações de vandalismo || Os pedidos ainda sem resposta (sem {{tl|Feito}}, {{tl|Não feito}}, {{tl|Respondido}} ou outra predefinição de resposta), os mais antigos primeiro, com o link para a seção. || Quem pode proteger, restaurar ou bloquear
+| Pedidos de proteção, Pedidos de restauro, Notificações de vandalismo, Notificações de incidentes || Os pedidos ainda sem resposta (seções que não começam por {{tl|Respondido}} ou {{tl|Respondido2}}, como no AssistenteEncerramentos), os mais antigos primeiro, com o link para a seção. || Quem pode proteger, restaurar ou bloquear
 |}
 
 Nas filas de páginas novas, quem pode patrulhar vê só as ainda não patrulhadas, que abrem com o link de patrulha. Os limites de bytes, dias e edições e a escolha das filas administrativas (Eliminação rápida, ESR vencidas, Pedidos de desbloqueio e as de pedidos) ficam em '''Preferências › Filas'''.

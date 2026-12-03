@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.0',
+		version: '0.17.1',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2440,7 +2440,7 @@ ronda.PREFS = [
 	[ 'adminQueues.protection', ronda.msg( 'core-fila-pedidos-protecao' ), 'check' ],
 	[ 'adminQueues.undelete', ronda.msg( 'core-fila-pedidos-restauro' ), 'check' ],
 	[ 'adminQueues.vandalism', ronda.msg( 'core-fila-pedidos-vandalismo' ), 'check' ],
-	[ 'adminQueues.incidents', ronda.msg( 'core-fila-pedidos-incidentes' ), 'check' ],
+	[ 'adminQueues.incident', ronda.msg( 'core-fila-pedidos-incidentes' ), 'check' ],
 	[ 'abuseLog.filters', ronda.msg( 'core-fila-abusos-filtros' ), 'list' ],
 	[ 'abuseLog.alert', ronda.msg( 'core-fila-abusos-alerta' ), 'list' ],
 	[ 'abuseLog', ronda.msg( 'core-fila-abusos-escolher' ), 'afpicker' ],
@@ -3480,6 +3480,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.17.1', 'Filas de pedidos: aberto ou respondido como no AssistenteEncerramentos ({{Respondido}} no começo da seção); nova fila Notificações de incidentes' ],
 	[ '0.17.0', 'Atalhos no diff (Alt+Shift): 1 reverter, 2 vandalismo, A avisar, B bloquear, 3 Informações, 4 próxima da fila; mudam nas Preferências › Barra' ],
 	[ '0.17.0', 'Reverter e links rápidos: se outra pessoa já reverteu, o Ronda avisa quem e quando, em vez de reverter de novo' ],
 	[ '0.17.0', 'Notificação de vandalismo (no Avisar e no Pedido) com os diffs das edições revertidas do usuário' ],

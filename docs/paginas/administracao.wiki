@@ -25,7 +25,7 @@ Esta página descreve as ferramentas administrativas do Ronda. Elas ficam à dir
 | '''estatutos''' (painel do usuário) || atribuir ou remover algum grupo || Administradores, burocratas
 |}
 
-Também dependem de direitos: as filas '''ESR vencidas''' (eliminar), '''Pedidos de desbloqueio''' e '''Notificações de vandalismo''' (bloquear), '''Pedidos de proteção''' (proteger) e '''Pedidos de restauro''' (restaurar), descritas em [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Filas]]; a eliminação do destino ao mover, em [[Usuário:Little Sunshine/Ronda/Páginas#Mover|Mover]]; e os atalhos '''eliminar as criadas''' e '''bloquear''' do [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]].
+Também dependem de direitos: as filas '''ESR vencidas''' (eliminar), '''Pedidos de desbloqueio''', '''Notificações de vandalismo''' e '''Notificações de incidentes''' (bloquear), '''Pedidos de proteção''' (proteger) e '''Pedidos de restauro''' (restaurar), descritas em [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Filas]]; a eliminação do destino ao mover, em [[Usuário:Little Sunshine/Ronda/Páginas#Mover|Mover]]; e os atalhos '''eliminar as criadas''' e '''bloquear''' do [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]].
 
 == Ferramentas ==
 === Eliminar ===

@@ -563,7 +563,8 @@ ronda.catalog.requests = [
 
 /*
  * Filas de pedidos (administração): seções das páginas de pedidos ainda sem resposta.
- * Uma seção está respondida quando tem uma das predefinições de resposta (closed).
+ * Como no AssistenteEncerramentos: cada pedido é uma seção de nível 2, e está
+ * respondido quando, logo depois do título, começa por {{Respondido|…}} ou {{Respondido2|…}}.
  *   id      id da fila (Filas)        right    direito para ver a fila
  *   config  chave em config.adminQueues (desligável nas preferências)
  */
@@ -580,10 +581,6 @@ ronda.catalog.requestQueues = [
 	{ id: 'PINCI', page: wpPedidosP + 'Notificação de incidentes', right: 'block', config: 'incident',
 	 	label: 'Notificações de incidentes', title: 'Notificações de incidentes ainda sem resposta, as mais antigas primeiro' }
 ];
-
-/** Predefinições que marcam um pedido como respondido (sem o "Predefinição:") */
-ronda.catalog.requestClosed = [ 'Feito', 'Não feito', 'Respondido', 'Respondido2', 'Resolvido', 'Recusado', 'Negado', 'Rejeitado',
-	'Concluído', 'Fechado', 'Arquivado', 'Sem efeito', 'Atendido', 'Parcialmente feito', 'Já feito', 'Não é necessário' ];
 
 /* ================================================================== *
  * Estatutos (concessão pelo painel Informações do usuário), como no

@@ -2783,7 +2783,7 @@ var MAX = 10,
 			var rev = ( ( pages[ 0 ] || {} ).revisions || [] )[ 0 ],
 				text = rev && rev.slots ? rev.slots.main.content : '';
 
-			return openRequests( text || '', ronda.catalog.requestClosed || [] ).map( function ( r ) {
+			return openRequests( text || '' ).map( function ( r ) {
 				return $.extend( r, { href: mw.util.getUrl( q.page ) + '#' + mw.util.escapeIdForLink( r.heading ) } );
 			} );
 		}, note: function ( item ) {
@@ -2826,45 +2826,74 @@ function expiredEsr( subcats ) {
 
 var MONTHS = [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ];
 
-/** Primeira assinatura do texto ("03h36min de 9 de abril de 2018 (UTC)") → ISO, ou null */
+/**
+ * Primeira assinatura do texto → ISO, ou null. Os dois formatos da pt.wiki:
+ * "03h36min de 9 de abril de 2018 (UTC)" e "03:36, 9 abr. 2018 (UTC)".
+ */
 function firstSignature( text ) {
-	var m = /(\d{1,2})h(\d{2})min de (\d{1,2}) de ([a-zç]+) de (\d{4}) \(UTC\)/i.exec( text || '' ),
-		month = m ? MONTHS.indexOf( m[ 4 ].toLowerCase() ) : -1;
+	var m = /(\d{1,2})h(\d{2})min de (\d{1,2}) de ([a-zç]+) de (\d{4}) \(UTC\)|(\d{1,2}):(\d{2}), (\d{1,2}) ([a-zç]+)\.? (\d{4}) \(UTC\)/i.exec( text || '' ),
+		v = m ? ( m[ 1 ] ? m.slice( 1, 6 ) : m.slice( 6, 11 ) ) : null,
+		month = v ? MONTHS.map( function ( n ) {
+			return n.slice( 0, 3 );
+		} ).indexOf( v[ 3 ].toLowerCase().slice( 0, 3 ) ) : -1;
 
-	return month === -1 ? null : new Date( Date.UTC( Number( m[ 5 ] ), month, Number( m[ 3 ] ), Number( m[ 1 ] ), Number( m[ 2 ] ) ) ).toISOString();
-}
-
-/** A seção tem uma predefinição de resposta ({{Feito}}, {{Não feito|…}}…)? */
-function isAnswered( body, closed ) {
-	return ( closed || [] ).some( function ( name ) {
-		var first = name.charAt( 0 ),
-			rest = name.slice( 1 ).replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ).replace( / /g, '[ _]' );
-
-		return new RegExp( '\\{\\{\\s*(?:Predefinição:|Template:)?[' + first.toUpperCase() + first.toLowerCase() + ']' + rest + '\\s*(\\||\\}\\})' ).test( body );
-	} );
+	return month === -1 ? null : new Date( Date.UTC( Number( v[ 4 ] ), month, Number( v[ 2 ] ), Number( v[ 0 ] ), Number( v[ 1 ] ) ) ).toISOString();
 }
 
 /**
- * Pedidos sem resposta numa página de pedidos: as seções (de qualquer nível) com uma
- * assinatura e sem predefinição de resposta, das mais antigas para as mais novas.
+ * Encerrado, como no AssistenteEncerramentos: logo depois do título (sem contar
+ * comentários), a seção começa por {{Respondido|…}} ou {{Respondido2|…}}.
+ * @param {string} section A seção inteira, com a linha do título
+ */
+function isAnswered( section ) {
+	var nl = String( section || '' ).indexOf( '\n' ),
+		body = ( nl === -1 ? '' : section.slice( nl + 1 ) ).replace( /<!--[\s\S]*?-->/g, '' );
+
+	return /^\s*\{\{\s*[Rr]espondido2?\s*\|/.test( body );
+}
+
+/** Nome do título de um pedido: {{u|Fulano}} → Fulano; [[A|b]] → b; sem negrito/itálico */
+function requestHeading( line ) {
+	var m = /^==\s*(.+?)\s*==\s*$/.exec( line ),
+		h = m ? m[ 1 ] : '',
+		u = /^\{\{\s*[Uu]\s*\|\s*([^{}|]+?)\s*\}\}$/.exec( h );
+
+	h = u ? u[ 1 ] : h.replace( /\{\{\s*[Uu]\s*\|/, '' ).replace( '}}', '' );
+	return ronda.util.plainLinks( h ).replace( /'{2,}/g, '' ).trim();
+}
+
+/**
+ * Pedidos sem resposta numa página de pedidos: as seções de nível 2 (títulos dentro de
+ * comentários, nowiki, pre e syntaxhighlight não contam) que não começam por
+ * {{Respondido}}, das mais antigas para as mais novas; as sem assinatura, no fim.
  * @return {Object[]} [ { title, heading, timestamp } ]
  */
-function openRequests( text, closed ) {
-	var parts = String( text || '' ).split( /^(={2,6})[ \t]*(.+?)[ \t]*\1[ \t]*$/m ),
+function openRequests( text ) {
+	var src = String( text || '' ),
+		// Mesmo comprimento, sem o que não é texto da página: as posições valem para o original
+		masked = src.replace( /<!--[\s\S]*?-->|<nowiki>[\s\S]*?<\/nowiki>|<pre[\s\S]*?<\/pre>|<syntaxhighlight[\s\S]*?<\/syntaxhighlight>/gi, function ( x ) {
+			return x.replace( /[^\n]/g, ' ' );
+		} ),
+		re = /^={1,2}(?!=)[^\n]*=[ \t]*$/gm,
+		starts = [],
 		out = [],
-		i, heading, body, ts;
+		m, i, section, heading;
 
-	// parts: [ antes, nível, título, corpo, nível, título, corpo, … ]
-	for ( i = 1; i + 2 < parts.length + 1; i += 3 ) {
-		heading = ronda.util.plainLinks( String( parts[ i + 1 ] || '' ) ).replace( /'{2,}/g, '' ).trim();
-		body = parts[ i + 2 ] || '';
-		ts = firstSignature( body );
-		if ( heading && ts && !isAnswered( body, closed ) ) {
-			out.push( { title: heading, heading: heading, timestamp: ts } );
+	while ( ( m = re.exec( masked ) ) ) {
+		starts.push( m.index );
+	}
+	for ( i = 0; i < starts.length; i++ ) {
+		section = src.slice( starts[ i ], i + 1 < starts.length ? starts[ i + 1 ] : src.length ).replace( /\s+$/, '' );
+		if ( !/^==[^=]/.test( section ) || isAnswered( section ) ) {
+			continue;
+		}
+		heading = requestHeading( section.split( '\n', 1 )[ 0 ] );
+		if ( heading ) {
+			out.push( { title: heading, heading: heading, timestamp: firstSignature( section ) } );
 		}
 	}
 	return out.sort( function ( a, b ) {
-		return Date.parse( a.timestamp ) - Date.parse( b.timestamp );
+		return ( a.timestamp ? Date.parse( a.timestamp ) : Infinity ) - ( b.timestamp ? Date.parse( b.timestamp ) : Infinity );
 	} );
 }
 
@@ -3188,7 +3217,7 @@ function sizeDiff( item ) {
 }
 
 ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob, speedyRules: speedyRules, expiredEsr: expiredEsr, age: age,
-	erSignalsFor: erSignalsFor, speedySignals: speedySignals, openRequests: openRequests, isAnswered: isAnswered,
+	erSignalsFor: erSignalsFor, speedySignals: speedySignals, openRequests: openRequests, isAnswered: isAnswered, requestHeading: requestHeading,
 	firstSignature: firstSignature, proposalStatus: proposalStatus, proposalItems: proposalItems };
 
 /** O texto tem alguma tag <ref> (inclusive <ref name="…"/>)? Comentários não contam */
