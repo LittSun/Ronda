@@ -1,0 +1,56 @@
+{{Usuário:Little Sunshine/Ronda/Navegação}}
+Esta página descreve as ferramentas administrativas do Ronda. Elas ficam à direita da barra, em vermelho, e só aparecem para quem tem os direitos correspondentes.
+[[File:Userscript Ronda Batch screenshot.png|thumb|Ações em lote do Ronda]]
+
+== Quem vê cada ferramenta ==
+{| class="wikitable"
+! Ferramenta !! Direito exigido !! Na prática
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}} || eliminar páginas || Eliminadores e administradores
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Desligar|tipo=admin}} || eliminar páginas (configurável) || Eliminadores e administradores
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Restaurar|tipo=admin}} || restaurar páginas || Administradores
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Proteger|tipo=admin}} || proteger páginas || Administradores
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Bloquear|tipo=admin}} || bloquear || Administradores e, com limites, reversores
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Lote|tipo=admin}} || eliminar, restaurar ou proteger || Eliminadores e administradores, só com as ações que cada um pode fazer
+|}
+
+Também dependem de direitos: as filas '''ESR vencidas''' (eliminar) e '''Pedidos de desbloqueio''' (bloquear), descritas em [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Filas]]; a eliminação do destino ao mover, em [[Usuário:Little Sunshine/Ronda/Páginas#Mover|Mover]]; e os atalhos '''eliminar as criadas''' e '''bloquear''' do [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]].
+
+== Ferramentas ==
+=== Eliminar ===
+Usa os motivos dos formulários oficiais e sugere a regra de ER já presente na página. Completa motivos ausentes para certos domínios, inclusive discussões, e prioriza os motivos próprios de ficheiros. Pode eliminar a discussão e os redirecionamentos que apontam para a página, e abrir o Desligar em seguida. Numa página de usuário, a discussão do usuário só é eliminada se essa opção for marcada.
+
+=== Restaurar ===
+Mostra as edições eliminadas e o último registro, e permite restaurar também a discussão.
+
+=== Desligar ===
+Remove as ligações para a página e os usos de ficheiros, uma página por vez, registrando o resultado de cada uma. Por padrão, só nas páginas do domínio principal e do domínio da própria página; os domínios ficam em '''Preferências › Eliminação e outros'''. Não aparece em categorias, porque categorização não é ligação.
+
+=== Bloquear ===
+Permite bloqueios totais ou parciais e alterar, acrescentar ou remover bloqueios existentes. Mostra os bloqueios ativos, preenche as opções ao alterar um deles e avisa quando um IP já está abrangido por um bloqueio de intervalo. As notificações usam o [[MediaWiki:Gadget-blockNotificationButton.api.js|módulo comunitário]] quando aplicável; as de CPV e proxy são enviadas pelo Ronda.
+
+'''Limites dos reversores:''' podem bloquear só IPs e contas não confirmadas, por vandalismo leve ou destrutivo e por até 24 horas. Não podem aplicar bloqueios parciais, impedir a criação de contas nem alterar ou remover bloqueios feitos por outros. O formulário restringe os motivos e as durações e, para contas confirmadas, oferece os pedidos de notificação de vandalismo ou de incidente. Bloqueios fora desses limites constituem abuso da ferramenta.
+
+=== Proteger ===
+Define o nível e a duração para cada ação, com a opção de manter a duração atual. Edição e moção ficam vinculadas por padrão, mas podem ser configuradas separadamente.
+
+=== Lote ===
+Elimina, restaura ou protege páginas a partir de ligações, categorias, criações de um usuário, prefixos ou listas digitadas. Permite filtrar por domínio, texto, expressão regular ou comparação com outra lista, e usa os motivos oficiais, reunindo os dos domínios carregados quando necessário.
+* Ao eliminar páginas de usuário, as discussões de usuário só são eliminadas com uma opção própria, desmarcada por padrão.
+* Para proteger, o nível precisa ser escolhido; remover a proteção é uma opção à parte.
+* Toda ação pede confirmação, com o número de páginas.
+
+== Páginas blindadas ==
+Na página principal da Wikipédia, e em outras páginas definidas pela própria ferramenta, não aparecem {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} (nem as propostas rápida, semirrápida e por consenso), {{Usuário:Little Sunshine/Ronda/Botão|Mover}}, {{Usuário:Little Sunshine/Ronda/Botão|Redirecionar}} e {{Usuário:Little Sunshine/Ronda/Botão|Desligar|tipo=admin}}. Mesmo por outro caminho, como o Lote, o Ronda não elimina nem move essas páginas. A lista não é alterável nas preferências nem pelo common.js; para incluir uma página, peça na [[Usuário Discussão:Little Sunshine/Ronda|discussão do Ronda]].
+
+== Motivos e cuidados ==
+* Os motivos de eliminação, restauro, bloqueio, proteção e moção vêm das mensagens usadas nos formulários oficiais e ficam guardados por uma semana. O botão de atualização ao lado do menu busca os mais recentes.
+* O campo de detalhes também busca motivos padrão: o escolhido é acrescentado aos detalhes quando já há um motivo no menu, sem substituí-lo, ou ocupa o menu quando ele está vazio. O botão abaixo do campo o limpa de uma vez.
+* As alterações de texto são calculadas sobre a versão atual, com detecção de conflitos. Confira especialmente os resultados do Desligar e do Lote.
+* Ações com várias etapas mostram o progresso e o resultado de cada etapa.
+* Ações administrativas (eliminar, restaurar, bloquear, proteger, mover) não entram no [[Usuário:Little Sunshine/Ronda/Interface#Desfazer, histórico e rascunhos|Desfazer]], mas ficam no histórico de ações.

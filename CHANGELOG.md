@@ -11,6 +11,34 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
   - o que é revertido ou avisado pelos botões do Ronda na tela do Atalaia entra na sessão, nas estatísticas e na sugestão de proteção do Atalaia.
 - Para desenvolvedores: `ronda.mountToolbar( $container, ctx )` monta a barra dentro de outra ferramenta, para o contexto de `ronda.contextFor( { page, ns, oldId, newId, user } )`; `ronda.useContext( ctx )` troca o contexto dos módulos; um módulo registrado depois que a barra ficou pronta aparece sem recarregar a página (`ronda.refreshToolbar()`, chamado por `registerModule`); em `ronda.HOST_PAGES` (hoje, Especial:Página em branco/Atalaia) a barra não vai para o topo; toda edição ou reversão gravada dispara o hook `ronda.saved`. `ronda.renderToolbar( place )` aceita onde pôr a barra; nas demais páginas, nada muda.
 
+## 0.15.4 — 03/12/2026
+- **ESR vencidas**: a fila deixava de fora a subcategoria do dia. Com "3 de dezembro", as páginas só entravam no dia 4, como se ainda fosse dia 2. O prazo se esgota à 00:00 UTC do dia da subcategoria, e a partir daí as páginas entram na fila. No Brasil, isso acontece às 21h (horário de Brasília) do dia anterior. No Informações e no Impugnar, esse dia aparece como "vencida hoje (03/12)".
+
+## 0.15.3 — 02/12/2026
+- **Informações › Ligações**: o painel dizia "sem item no Wikidata" para páginas que têm item. Ele lia só as propriedades da página na wiki, que só registram o item quando a página é reprocessada. Agora, sem o item ali, o Ronda confere no próprio Wikidata qual item está ligado à página. Se houver, mostra o item com "a página ainda não registrou o item; purgar". Se não houver, mostra "sem item ligado no Wikidata (procurar)", com uma busca no Wikidata para achar um item que exista sem a ligação.
+
+## 0.15.2 — 02/12/2026
+- **Novidades no meta-painel**: só as da série atual (hoje, 0.15.x), com um link para o histórico de versões quando há séries anteriores. Ao sair a 0.16.0, as da 0.15 saem do meta-painel sozinhas. A faixa automática continua mostrando todas as versões ainda não vistas.
+
+## 0.15.1 — 02/12/2026
+- **Prazo da ESR**: a data da subcategoria (como "!Páginas para eliminação semirrápida/3 de dezembro") é o dia em que o prazo vence, não o da marcação. O Ronda somava mais 7 dias: uma ESR marcada em 26/11 aparecia como "vence em 10/12" em vez de 03/12. A fila **ESR vencidas** usa a data corrigida.
+- **Impugnar ESR**: o topo do diálogo não mostra mais a data do prazo (o parâmetro `1=3 de dezembro` da predefinição) como se fosse a justificativa.
+
+## 0.15.0 — 02/12/2026
+- **Próxima**: ao abrir um item das Filas, a fila fica guardada na aba; na página do item, o botão **Próxima (3/10) ›** leva ao seguinte. Em outra página o botão some, e ele vale por 2 horas.
+- **Reverter várias**: nas contribuições de um usuário, um botão lista as edições dele que ainda são a versão atual, todas marcadas, para escolher e reverter de uma vez (tipo "reverter" ou "vandalismo", comentário opcional), com progresso. O **reverter todas no topo** do Informações passou a abrir este mesmo diálogo e agora vale para qualquer um que possa editar; antes era só reversão rápida, para reversores.
+- **Conta experiente**: os links rápidos pedem confirmação antes de reverter quem tem 1000 edições ou mais, ou o direito de reverter (*Preferências › Patrulha*; 0 desliga).
+- **Escalonamento**: se o usuário já recebeu o terceiro aviso de alguma série na janela, o Avisar mostra no topo uma faixa com **Bloquear** (quem pode) ou a ligação para notificar o vandalismo.
+- **Prazo da ESR**: no Informações (Situação) e no Impugnar, "vence em 08/12 (faltam 3 dias)" ou "vencida há 2 dias", pela subcategoria datada e um prazo de 7 dias. Para quem pode eliminar, a fila **ESR vencidas** traz as páginas das subcategorias com o prazo esgotado, as mais antigas primeiro, com filtro por data (desligável em *Preferências › Filas*).
+- **Rascunho automático** em Consenso, ESR, Pedido, Impugnar e Informar erro: o texto fica guardado no navegador por 7 dias enquanto você digita e volta se a janela fechar ou a página recarregar. Some ao concluir; há **Descartar** na notificação.
+- **Impugnar ER/ESR**:
+  - funciona também no formulário de edição: tira a marcação da caixa de texto, junta o resumo, e o aviso e o tópico só saem depois de publicar;
+  - quem mudou o texto da marcação depois dela (por exemplo, para endossá-la) aparece com a opção de ser avisado (desmarcada).
+- **Links rápidos** também em *Especial:Contribuições de IP* (contas temporárias de um IP, com o autor de cada linha) e em *Especial:Contribuições globais* (só as linhas deste wiki).
+- **Diagnóstico** (meta-painel e Ctrl+K): como o Ronda foi carregado, os arquivos executados e os que falharam (com o erro), módulos registrados e disponíveis, erros recentes, simulação e a versão publicada (pelo resumo da última edição de Ronda-core.js), com **Forçar atualização** quando a sua estiver atrás. O **Informar erro** passa a levar o estado do carregamento e a versão publicada.
+- **Novidades por versão**: cada novidade tem a versão; o meta-painel as agrupa, com as não lidas destacadas, e a faixa automática mostra só as versões que você ainda não viu.
+- Temas atualizados para os novos elementos.
+
 ## 0.14.2 — 02/12/2026
 - **Atualizar o Ronda**, no meta-painel e na paleta (Ctrl+K): baixa de novo todos os arquivos do Ronda, sem o cache do navegador e nos mesmos endereços que o carregador usa, e recarrega a página. Depois avisa se a versão mudou (por exemplo "0.14.1 → 0.14.2") ou se continua a mesma, lembrando que uma versão recém-publicada pode levar alguns minutos para passar pelos servidores de cache da Wikimedia.
 

@@ -17,7 +17,7 @@ Como o repositório está organizado e como gerar, testar e publicar o Ronda. Pa
 | `ferramentas/` | Scripts em Node: verificar, gerar os arquivos da wiki, gerar o pacote de console, publicar na wiki e carregar no console a partir de um servidor local |
 | `wiki/` | **Gerado.** Conteúdo exato de cada página em `Usuário:Little Sunshine/Scripts/` (sem comentários, com o cabeçalho) e `Ronda-Versao.wiki` |
 | `dist/Ronda-console.js` | **Gerado.** Pacote único para colar no console |
-| `docs/` | Referência técnica, roteiro, a página de documentação da wiki (`documentacao.wiki`) e o questionário (`questionario.wiki`) |
+| `docs/` | Referência técnica, roteiro, a página principal da documentação na wiki (`documentacao.wiki`), as subpáginas dela (`paginas/`) e o questionário (`questionario.wiki`) |
 
 Edite só `src/`, `ferramentas/` e `docs/`. As pastas `wiki/` e `dist/` são geradas (`npm run construir`) e não ficam no `main`: a cada construção do `main`, o GitHub Actions as grava no branch [`gerados`](https://github.com/LittSun/Ronda/tree/gerados) e as publica na wiki.
 
@@ -78,7 +78,7 @@ O workflow [`.github/workflows/construir.yml`](../.github/workflows/construir.ym
 | Quando | O que faz |
 |---|---|
 | Pull request | Verifica e gera; os arquivos ficam para download na aba *Actions* |
-| Push no `main` que mexa em `src/`, `ferramentas/`, `package*.json`, `CHANGELOG.md` ou `docs/documentacao.wiki` | Verifica, gera, grava `wiki/` e `dist/` num único commit do robô (se mudaram) e publica na wiki |
+| Push no `main` que mexa em `src/`, `ferramentas/`, `package*.json`, `CHANGELOG.md`, `docs/documentacao.wiki` ou `docs/paginas/` | Verifica, gera, grava `wiki/` e `dist/` num único commit do robô (se mudaram) e publica na wiki |
 | *Run workflow* | O mesmo, sob demanda; com **Só simular**, mostra o que mudaria na wiki, sem editar |
 | Tag `v*` | Anexa os arquivos gerados à versão |
 
@@ -94,10 +94,25 @@ Além do código, o workflow publica:
 |---|---|---|
 | [CHANGELOG.md](../CHANGELOG.md) | `Usuário:Little Sunshine/Ronda/Changelog` | Convertido em wikitexto; cada versão tem âncora com o número (`#0.7.15`). Seções que não são versões (ex.: "Repositório") ficam de fora |
 | [docs/documentacao.wiki](documentacao.wiki) | `Usuário:Little Sunshine/Ronda` | Como está, com a versão da infobox atualizada |
+| [docs/paginas/](paginas/) | `Usuário:Little Sunshine/Ronda/<subpágina>` | Como estão; a lista arquivo → subpágina fica em [paginas.json](paginas/paginas.json) |
 
-**Documentação:** é para quem usa a ferramenta, não para quem a desenvolve. Registre nela só o que muda o uso (botões, opções, comportamentos que a pessoa nota), em linguagem simples; detalhes internos e correções pequenas ficam só no CHANGELOG.
+**Documentação:** é para quem usa a ferramenta, não para quem a desenvolve. Registre nela só o que muda o uso (botões, opções, comportamentos que a pessoa nota), em linguagem simples; detalhes internos e correções pequenas ficam só no CHANGELOG e na [referência técnica](referencia.md).
 
-**Edições feitas na wiki:** a documentação e o histórico só são substituídos se a última edição foi da própria publicação (resumo "Atualização do Ronda…"). Se alguém editou na wiki, a página é pulada com um aviso no Actions: leve a mudança para o arquivo do repositório e rode o workflow com **Substituir a documentação mesmo se editada na wiki**.
+Cada assunto tem uma página certa, e as outras só apontam para ela:
+
+| Página | Responsabilidade |
+|---|---|
+| `documentacao.wiki` (principal) | Porta de entrada: o que é, para que serve, quem pode usar, instalação, primeiros passos, índice das subpáginas, migração, transparência e créditos. Não detalha botões nem opções |
+| `paginas/patrulha.wiki` (/Patrulha) | Reversão (links rápidos, Reverter, Reverter várias), Avisar, Filas (todas as filas, Próxima, alertas do filtro de abusos) e o painel do usuário |
+| `paginas/paginas.wiki` (/Páginas) | Painel da página, Manutenção e os botões de edição, Mover, propostas de eliminação, VDA, Impugnar, Busca, PetScan e Pedido |
+| `paginas/administracao.wiki` (/Administração) | Quem vê cada ferramenta, Eliminar, Restaurar, Desligar, Bloquear, Proteger, Lote, páginas blindadas, motivos e cuidados |
+| `paginas/interface.wiki` (/Interface) | Barra e índice dos botões, meta-painel, novidades, paleta, Desfazer, histórico, rascunhos, preferências (por aba), vigilância, simulação, temas e `window.rondaConfig` |
+| `paginas/problemas.wiki` (/Problemas) | Sintoma → solução, perguntas frequentes e como relatar erros |
+| `paginas/navegacao.wiki` (/Navegação) | Caixa de navegação (estilos do AutoWikiBrowser) no topo de cada subpágina e na seção Documentação da principal; `%RONDA_VERSAO%` vira a versão na publicação |
+
+Para uma função nova: descreva-a na subpágina do assunto (e, se for um botão, acrescente-o ao índice de /Interface); a página principal só muda se a função alterar o que o Ronda é, quem pode usá-lo ou como começar. Uma opção nova entra na tabela de abas de /Interface e, se puder ser definida pelo common.js, na tabela de `window.rondaConfig`. Uma subpágina nova precisa entrar em `paginas.json` e na navegação (que também é o índice da página principal).
+
+**Edições feitas na wiki:** a documentação (principal e subpáginas) e o histórico só são substituídos se a última edição foi da própria publicação (resumo "Atualização do Ronda…"). Se alguém editou na wiki, a página é pulada com um aviso no Actions: leve a mudança para o arquivo do repositório e rode o workflow com **Substituir a documentação mesmo se editada na wiki**.
 
 O workflow publica as páginas que mudaram em `Usuário:Little Sunshine/Scripts/` com uma senha de robô. O carregador vai por último, para que só peça arquivos já atualizados.
 

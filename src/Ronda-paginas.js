@@ -4071,6 +4071,27 @@ function renderInfo( $panel, ctx, data ) {
 		maintenance, wikidata, langs, refs, $catLinks = $( '#mw-normal-catlinks a' ).not( ':first' ),
 		$status, $recreated, $similar, $protect, $creation, $edits, $reverts, $content, $maint, $links, $patrol, $audience, $actions, $view, rec, esrNow;
 
+	/**
+	 * Sem item nas propriedades da página: confere no próprio Wikidata, porque a página
+	 * só registra o item depois de reprocessada (purgar). Se o Wikidata tiver o item
+	 * ligado a ela, mostra o item e o link para purgar; se não, "sem item ligado" e
+	 * um link para procurar um item que exista sem a ligação.
+	 */
+	function wikidataFallback( title ) {
+		var $s = $( '<span></span>' ).append(
+			$( '<span class="ronda-bad"></span>' ).text( ronda.msg( 'paginas-info-sem-wikidata' ) ), ' (',
+			a( 'https://www.wikidata.org/w/index.php?' + $.param( { search: title } ), ronda.msg( 'paginas-info-procurar-wikidata' ), true ), ')' );
+
+		ronda.wikidataItem( title ).then( function ( q ) {
+			if ( q ) {
+				$s.empty().append( a( 'https://www.wikidata.org/wiki/' + q, q, true ), ' (',
+					$( '<span></span>' ).text( ronda.msg( 'paginas-info-wikidata-nao-registrado' ) ), ' ',
+					a( mw.util.getUrl( title, { action: 'purge' } ), ronda.msg( 'paginas-info-purgar' ) ), ')' );
+			}
+		} );
+		return $s;
+	}
+
 	function flag( ok, what, href ) {
 		var $c = ok && href ? $( '<a></a>' ).attr( 'href', href ) : $( '<span></span>' );
 
@@ -4343,7 +4364,7 @@ function renderInfo( $panel, ctx, data ) {
 			addTo( $links, langs ? $( '<span></span>' ).text( ronda.msg( 'paginas-info-linguas', langs ) ) : flag( false, ronda.msg( 'paginas-info-interwikis' ) ) );
 			addTo( $links, wikidata
 				? a( 'https://www.wikidata.org/wiki/' + wikidata, wikidata, true )
-				: $( '<span class="ronda-bad"></span>' ).text( ronda.msg( 'paginas-info-sem-wikidata' ) ) );
+				: wikidataFallback( ctx.page ) );
 		}
 
 		// Patrulha
@@ -4975,6 +4996,27 @@ function impugnFollowUps( a ) {
 ronda.pending.register( 'impugnar', function ( a ) {
 	return impugnFollowUps( a );
 } );
+
+/**
+ * Item do Wikidata ligado a uma página deste wiki, consultado no próprio Wikidata
+ * (ligação do item para a página). Resolve com o Q ou null; falhas resolvem null.
+ */
+ronda.wikidataItem = function ( title ) {
+	return $.ajax( {
+		url: 'https://www.wikidata.org/w/api.php',
+		dataType: 'json',
+		data: { action: 'wbgetentities', sites: mw.config.get( 'wgDBname' ) || 'ptwiki', titles: title,
+			props: 'info', format: 'json', formatversion: 2, origin: '*' }
+	} ).then( function ( d ) {
+		var ids = Object.keys( ( d && d.entities ) || {} ).filter( function ( k ) {
+			return /^Q\d+$/.test( k ) && !d.entities[ k ].missing;
+		} );
+
+		return ids[ 0 ] || null;
+	}, function () {
+		return $.Deferred().resolve( null ).promise();
+	} );
+};
 
 ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags, endorsers: endorsers };
 

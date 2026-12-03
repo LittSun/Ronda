@@ -2425,6 +2425,8 @@ if ( ronda.duplicate ) {
 }
 
 var MAX = 10,
+	// ESR vencidas: quantos dias para trás (além de hoje) procurar subcategorias diárias com páginas
+	ESR_BACK = 30,
 	LISTS = [
 		{ id: 'PV', label: ronda.msg( 'patrulha-paginas-vigiadas' ), title: ronda.msg( 'patrulha-paginas-vigiadas-alteradas-recentemente' ), params: function () {
 			return { list: 'watchlist', wlprop: 'user|comment|title|sizes|ids', wlshow: '!bot', wltype: 'edit',
@@ -2572,19 +2574,20 @@ var MAX = 10,
 			}, note: function ( item ) {
 				return [ item.rule, ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ].filter( Boolean ).join( ' · ' );
 			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ) },
-		// ESR vencidas (quem pode eliminar): subcategorias datadas com o prazo esgotado, as mais antigas primeiro
+		// ESR vencidas (quem pode eliminar): subcategorias diárias com o prazo esgotado, as mais antigas primeiro.
+		// As diárias ficam dentro das mensais, não na raiz: consulta direta pelos títulos dos últimos ESR_BACK dias.
 		{ id: 'ESRV', label: ronda.msg( 'patrulha-fila-esr' ), title: ronda.msg( 'patrulha-fila-esr-dica' ), right: 'delete',
-			category: ronda.esr.CATEGORY, show: function () {
+			category: ronda.esr.CATEGORY, deep: true, show: function () {
 				return ( ronda.config.adminQueues || {} ).esr !== false;
 			}, params: function () {
-				return { list: 'categorymembers', cmtitle: ronda.esr.CATEGORY, cmtype: 'subcat', cmprop: 'title', cmlimit: 100 };
+				return { prop: 'categoryinfo', titles: ronda.esr.dailyTitles( Date.now(), ESR_BACK ).join( '|' ) };
 			}, pick: function ( list ) {
 				return expiredEsr( list );
 			}, facet: function ( item ) {
 				return item.origin;
 			}, note: function ( item ) {
 				return ronda.esr.label( item.esr );
-			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-fila-esr-vazia' ) },
+			}, key: 'pages', link: 'page', empty: ronda.msg( 'patrulha-fila-esr-vazia' ) },
 		// Pedidos de desbloqueio (quem pode bloquear): os mais antigos primeiro
 		// (com as subcategorias, como a dos usuários renomeados aguardando nova análise, cada item com a origem)
 		{ id: 'DESB', label: ronda.msg( 'patrulha-fila-desbloqueio' ), title: ronda.msg( 'patrulha-fila-desbloqueio-dica' ), right: 'block',
@@ -2603,14 +2606,17 @@ var MAX = 10,
 	runId = 0;
 
 /**
- * ESR vencidas: das subcategorias datadas, as com o prazo esgotado (até 10, as mais
- * antigas primeiro), com as páginas de cada uma.
+ * ESR vencidas: das subcategorias diárias, as com o prazo esgotado e com páginas (até 10,
+ * as mais antigas primeiro), com as páginas de cada uma. Com o categoryinfo da consulta,
+ * pula as que não existem ou estão vazias; sem ele, consulta todas.
  */
 function expiredEsr( subcats ) {
-	var expired = subcats.map( function ( c ) {
+	var expired = subcats.filter( function ( c ) {
+		return !c.missing && !( c.categoryinfo && !c.categoryinfo.pages );
+	} ).map( function ( c ) {
 		return { title: c.title, esr: ronda.esr.status( c.title ) };
 	} ).filter( function ( c ) {
-		return c.esr && c.esr.daysLeft < 0;
+		return c.esr && c.esr.expired;
 	} ).sort( function ( a, b ) {
 		return a.esr.tagged - b.esr.tagged;
 	} ).slice( 0, 10 );
@@ -2712,7 +2718,7 @@ function markFresh( def, $link ) {
 	// Com subcategorias (def.deep), a mais recente entre todas as páginas
 	req = def.deep
 		? ronda.api.get( $.extend( { action: 'query' }, def.params() ) ).then( function ( d ) {
-			return def.pick( ( d.query || {} ).categorymembers || [] );
+			return def.pick( ( d.query || {} )[ def.key ] || [] );
 		} ).then( function ( list ) {
 			return { query: { categorymembers: list.slice().reverse() } };
 		} )

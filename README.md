@@ -10,7 +10,7 @@ A barra fica acima do título de cada página, muda conforme a página aberta e 
 
 ## Usar
 
-A documentação para usuários fica na wiki: **[Usuário:Little Sunshine/Ronda](https://pt.wikipedia.org/wiki/Usuário:Little_Sunshine/Ronda)** (o texto-fonte está em [docs/documentacao.wiki](docs/documentacao.wiki)). Para instalar, acrescente à sua [common.js](https://pt.wikipedia.org/wiki/Especial:Minha_página/common.js):
+A documentação para usuários fica na wiki: **[Usuário:Little Sunshine/Ronda](https://pt.wikipedia.org/wiki/Usuário:Little_Sunshine/Ronda)** (o texto-fonte está em [docs/documentacao.wiki](docs/documentacao.wiki) e nas subpáginas de [docs/paginas/](docs/paginas/)). Para instalar, acrescente à sua [common.js](https://pt.wikipedia.org/wiki/Especial:Minha_página/common.js):
 
 ```js
 importScript( 'Usuário:Little Sunshine/Scripts/Ronda-loader.js' );
