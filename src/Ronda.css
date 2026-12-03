@@ -1379,3 +1379,45 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 	font-size: 0.85em;
 	vertical-align: middle;
 }
+
+/* 0.17.0 */
+/* Botões de opção (Recusar ER, prazo do bloqueio) */
+.ronda-radios .ronda-radio {
+	margin: 0.15em 0;
+}
+.ronda-radios .ronda-radio input {
+	margin-right: 0.4em;
+}
+
+/* Bloqueio e proteção: duração sugerida */
+.ronda-block-sugestao,
+.ronda-protect-sugestao {
+	margin-top: 0.3em;
+	font-size: 0.9em;
+	color: var( --color-subtle, #54595d );
+}
+
+/* Fila ER: sinais; Minhas propostas: desfecho */
+#ronda-toolbar .ronda-er-sinal {
+	white-space: nowrap;
+}
+#ronda-toolbar .ronda-proposta-eliminada {
+	color: var( --color-success, #14866d );
+}
+#ronda-toolbar .ronda-proposta-mantida {
+	color: var( --color-destructive, #d33 );
+}
+
+/* Estatutos: grupos que a conta não pode mudar */
+.ronda-estatutos .ronda-estatuto-travado {
+	opacity: 0.6;
+}
+.ronda-estatutos-log {
+	margin: 0.5em 0 0;
+	font-size: 0.9em;
+}
+
+/* Investigação (painel do usuário) */
+#ronda-toolbar .ronda-investigacao {
+	white-space: normal;
+}

@@ -367,7 +367,8 @@ ronda.warnings = {
 
 ronda.revert = {
 	analyze: analyzeRevert,
-	summary: revertSummary
+	summary: revertSummary,
+	alreadyReverted: alreadyReverted
 };
 
 /* ================================================================== *
@@ -468,6 +469,55 @@ function loadRecentRevisions( title ) {
 
 ronda.editWar = { counts: revertCounts, load: loadRecentRevisions, LIMIT: WAR_LIMIT };
 
+/* ---------------- Edições revertidas (para as notificações de vandalismo) ---------------- */
+
+/** Das contribuições (mais novas primeiro), as que foram revertidas (etiqueta mw-reverted), até max */
+function revertedDiffs( contribs, max ) {
+	return ( contribs || [] ).filter( function ( c ) {
+		return c.revid && ( c.tags || [] ).indexOf( 'mw-reverted' ) !== -1;
+	} ).slice( 0, max || 10 ).map( function ( c ) {
+		return { title: c.title, revid: c.revid };
+	} );
+}
+
+/** "Edições revertidas: [[Especial:Diff/1|1]], [[Especial:Diff/2|2]]." ou '' */
+function diffsText( list ) {
+	return list && list.length ? ronda.msg( 'patrulha-diffs-revertidos' ) + ' ' + list.map( function ( d, i ) {
+		return '[[Special:Diff/' + d.revid + '|' + ( i + 1 ) + ']]';
+	} ).join( ', ' ) + '.' : '';
+}
+
+/** Edições do usuário revertidas nos últimos `days` dias (padrão 7); nunca rejeita */
+function loadRevertedDiffs( user, days ) {
+	return ronda.api.get( { action: 'query', list: 'usercontribs', ucuser: user, ucprop: 'ids|title|tags|timestamp', uclimit: 100,
+		ucend: new Date( Date.now() - ( days || 7 ) * 864e5 ).toISOString() } ).then( function ( d ) {
+		return revertedDiffs( ( d.query || {} ).usercontribs, 10 );
+	}, function () {
+		return $.Deferred().resolve( [] ).promise();
+	} );
+}
+
+ronda.reverted = { diffs: revertedDiffs, text: diffsText, load: loadRevertedDiffs };
+
+/**
+ * Já revertido por outra pessoa? A edição mais recente não é do usuário, é uma reversão
+ * (etiqueta do MediaWiki) e o usuário editou antes dela.
+ * @param {Array} revs Revisões da mais nova para a mais antiga, com user, tags e timestamp
+ * @return {Object|null} { by, timestamp, revid }
+ */
+function alreadyReverted( revs, target ) {
+	var top = ( revs || [] )[ 0 ];
+
+	if ( !top || !target || top.user === target || !( top.tags || [] ).some( function ( t ) {
+		return REVERT_TAGS.indexOf( t ) !== -1;
+	} ) ) {
+		return null;
+	}
+	return revs.slice( 1 ).some( function ( r ) {
+		return r.user === target;
+	} ) ? { by: top.userhidden ? ronda.msg( 'patrulha-nome-oculto' ) : top.user, timestamp: top.timestamp, revid: top.revid } : null;
+}
+
 function loadStanding( user ) {
 	var isIP = mw.util.isIPAddress( user, true ),
 		params = isIP
@@ -492,13 +542,15 @@ function loadRevertPlan( ctx ) {
 		action: 'query',
 		titles: ctx.page,
 		prop: 'revisions',
-		rvprop: 'ids|user|timestamp',
+		rvprop: 'ids|user|timestamp|tags',
 		rvlimit: 50,
 		rvendid: ctx.oldId
 	} ).then( function ( data ) {
-		var page = data.query.pages[ 0 ];
+		var page = data.query.pages[ 0 ],
+			plan = analyzeRevert( page.revisions || [], ctx.oldId, ctx.targetUser );
 
-		return analyzeRevert( page.revisions || [], ctx.oldId, ctx.targetUser );
+		plan.reverted = alreadyReverted( page.revisions || [], ctx.targetUser );
+		return plan;
 	} );
 }
 
@@ -648,6 +700,12 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				$( '<b></b>' ).text( plan.restored.user || ronda.msg( 'patrulha-nome-oculto' ) ),
 				document.createTextNode( ' de ' + formatDate( Date.parse( plan.restored.timestamp ) ) + '.' )
 			) );
+
+			// Outra pessoa já reverteu: o mais provável é que não haja nada a fazer
+			if ( plan.reverted ) {
+				$revertBox.append( ronda.ui.message( 'error', $( '<span class="ronda-ja-revertido"></span>' ).text(
+					ronda.msg( 'patrulha-ja-revertido', plan.reverted.by, ronda.lists ? ronda.lists.age( plan.reverted.timestamp ) : formatDate( Date.parse( plan.reverted.timestamp ) ) ) ) ) );
+			}
 
 			if ( plan.others.length ) {
 				cbForce = ronda.ui.checkbox( ronda.msg( 'patrulha-reverter-mesmo-assim-desfaz-tambem-as', plan.others.join( ', ' ) ), false );
@@ -1187,12 +1245,18 @@ function reportVandal( user, c, page ) {
 		text = 'Continua depois do terceiro aviso sobre ' + c.item.label.toLowerCase()
 			+ ( page ? ' (em [[' + page + ']])' : '' ) + '.';
 
-	return ronda.api.get( {
-		action: 'query',
-		titles: title + '/Padrão',
-		prop: 'revisions',
-		rvprop: 'content',
-		rvslots: 'main'
+	// Com as edições revertidas (diffs), para quem atende não ter de procurar
+	return loadRevertedDiffs( user ).then( function ( diffs ) {
+		if ( diffs.length ) {
+			text += ' ' + diffsText( diffs );
+		}
+		return ronda.api.get( {
+			action: 'query',
+			titles: title + '/Padrão',
+			prop: 'revisions',
+			rvprop: 'content',
+			rvslots: 'main'
+		} );
 	} ).then( function ( data ) {
 		var p = data.query.pages[ 0 ],
 			model = p.revisions ? p.revisions[ 0 ].slots.main.content : '',
@@ -1760,7 +1824,87 @@ function hiddenEdits( contribs ) {
 	};
 }
 
+/*
+ * Verificação (CheckUser): o caso em Wikipédia:Pedidos a verificadores/Caso/<nome> e as
+ * categorias "!Fantoches de <nome>" e "!Fantoches suspeitos de <nome>". O caso aberto não
+ * vem marcado na própria página: está na lista "Investigações em andamento" da página
+ * principal, numa linha {{Wikipédia:Pedidos a verificadores/Listar|<nome>|<data>}}.
+ */
+var CU_REQUESTS = 'Pedidos a verificadores';
+
+/** Nome como título: espaços no lugar de "_", sem espaços sobrando, inicial maiúscula */
+function titleName( s ) {
+	s = String( s || '' ).replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+	return s.charAt( 0 ).toUpperCase() + s.slice( 1 );
+}
+
+/** Títulos consultados para um usuário: { case, confirmed, suspected } */
+function sockTitles( user ) {
+	var ns = mw.config.get( 'wgFormattedNamespaces' ),
+		name = titleName( user );
+
+	return {
+		'case': ns[ 4 ] + ':' + CU_REQUESTS + '/Caso/' + name,
+		confirmed: ns[ 14 ] + ':!Fantoches de ' + name,
+		suspected: ns[ 14 ] + ':!Fantoches suspeitos de ' + name
+	};
+}
+
+/** Casos em andamento na página principal: { nome: 'data de abertura' ('' se não der para ler) } */
+function openCases( text ) {
+	var open = String( text || '' ).replace( /<!--[\s\S]*?-->/g, '' ).split( /^=\s*Investigações encerradas/m )[ 0 ],
+		re = /\{\{\s*[^{}|]*Pedidos a verificadores\/Listar\s*\|([^{}|]*)(?:\|([^{}]*))?\}\}/g,
+		out = {},
+		m, date;
+
+	while ( ( m = re.exec( open ) ) ) {
+		date = /\d{1,2} de [a-zç]+ de \d{4}/i.exec( m[ 2 ] || '' );
+		if ( titleName( m[ 1 ] ) ) {
+			out[ titleName( m[ 1 ] ) ] = date ? date[ 0 ] : '';
+		}
+	}
+	return out;
+}
+
+/**
+ * Situação de verificação, pelas páginas da consulta (prop=info|categoryinfo dos
+ * sockTitles) e pelo texto da página principal: { case: { title, open, since } | null,
+ * confirmed, suspected } (contagens de páginas nas categorias; 0 se vazias ou ausentes).
+ * Sem o texto da página principal (mainText null), open é null: não se sabe.
+ */
+function sockInfo( user, pages, mainText ) {
+	var t = sockTitles( user ),
+		byTitle = {},
+		open = mainText === null ? null : openCases( mainText ),
+		name = titleName( user ),
+		c;
+
+	( pages || [] ).forEach( function ( p ) {
+		byTitle[ titleName( p.title ) ] = p;
+	} );
+	c = byTitle[ titleName( t[ 'case' ] ) ];
+
+	function count( title ) {
+		var p = byTitle[ titleName( title ) ];
+
+		return p && p.categoryinfo ? p.categoryinfo.pages || 0 : 0;
+	}
+
+	return {
+		'case': c && !c.missing && !c.invalid ? {
+			title: c.title,
+			open: open ? Object.prototype.hasOwnProperty.call( open, name ) : null,
+			since: open && open[ name ] || ''
+		} : null,
+		confirmed: count( t.confirmed ),
+		suspected: count( t.suspected )
+	};
+}
+
 ronda.userInfo = {
+	sockTitles: sockTitles,
+	openCases: openCases,
+	sockInfo: sockInfo,
 	durationText: durationText,
 	abuseSummary: abuseSummary,
 	otherWikiBlocks: otherWikiBlocks,
@@ -1854,8 +1998,16 @@ function loadExtra( user, isIP ) {
 		isRange ? null : soft( ronda.api.get( { action: 'query', list: 'abuselog', afluser: user, afllimit: 50,
 			aflend: new Date( Date.now() - abuseDays * 864e5 ).toISOString(),
 			aflprop: 'ids|filter|title|action|result|timestamp|hidden' } ) ),
-		isIP ? null : soft( ronda.api.get( { action: 'query', meta: 'globaluserinfo', guiuser: user, guiprop: 'merged' } ) )
-	).then( function ( uc, blk, created, deleted, rights, gb, afl, gui ) {
+		isIP ? null : soft( ronda.api.get( { action: 'query', meta: 'globaluserinfo', guiuser: user, guiprop: 'merged' } ) ),
+		// Verificação: caso e categorias de fantoches; a página principal diz se o caso está aberto
+		isRange ? null : soft( ronda.api.get( { action: 'query', prop: 'info|categoryinfo', titles: $.map( sockTitles( user ), function ( t ) {
+			return t;
+		} ).join( '|' ) } ) ),
+		isRange ? null : soft( ronda.api.get( { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main',
+			titles: mw.config.get( 'wgFormattedNamespaces' )[ 4 ] + ':' + CU_REQUESTS } ) )
+	).then( function ( uc, blk, created, deleted, rights, gb, afl, gui, socks, cuMain ) {
+		var cuRev = cuMain && cuMain.query && ( ( cuMain.query.pages || [] )[ 0 ] || {} ).revisions;
+
 		var titles = ( created && created.query.logevents || [] ).map( function ( e ) {
 				return e.title;
 			} ).filter( function ( t, i, a ) {
@@ -1878,7 +2030,9 @@ function loadExtra( user, isIP ) {
 				} ) : null,
 				otherBlocks: gui && gui.query && gui.query.globaluserinfo ?
 					otherWikiBlocks( gui.query.globaluserinfo.merged, mw.config.get( 'wgDBname' ) ) : null,
-				hidden: uc ? hiddenEdits( uc.query.usercontribs ) : null
+				hidden: uc ? hiddenEdits( uc.query.usercontribs ) : null,
+				socks: socks && socks.query ? sockInfo( user, socks.query.pages,
+					cuRev && cuRev[ 0 ] ? ( cuRev[ 0 ].slots ? cuRev[ 0 ].slots.main.content : cuRev[ 0 ].content ) : null ) : null
 			};
 
 		if ( !titles.length ) {
@@ -2028,6 +2182,7 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	$facts = L.row( ronda.msg( 'patrulha-up-conta' ) );
 	L.$blocks = L.row( ronda.msg( 'patrulha-up-bloqueios' ) );
 	L.$otherWikis = L.row( ronda.msg( 'patrulha-up-outras-wikis' ) );
+	L.$socks = L.row( ronda.msg( 'patrulha-up-verificacao' ) );
 	L.$contribs = L.row( ronda.msg( 'patrulha-up-contribuicoes' ) );
 	L.$act = L.row( ronda.msg( 'patrulha-up-atividade' ) );
 	$warn = L.row( ronda.msg( 'patrulha-up-avisos', days ) );
@@ -2099,6 +2254,19 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	}
 	if ( bloquear && bloquear.isAvailable( ctx ) ) {
 		$actions.append( $( '<div></div>' ).append( action( bloquear, ctx, info.block ? ronda.msg( 'patrulha-alterar-bloqueio' ) : 'bloquear' ).addClass( 'ronda-up-main' ) ) );
+	}
+	// Estatutos: só para quem pode atribuir ou remover algum grupo
+	if ( !isIP && ronda.rights && user !== mw.config.get( 'wgUserName' ) ) {
+		ronda.rights.changeable().then( function ( cg ) {
+			if ( cg.all.length ) {
+				$actions.append( $( '<div></div>' ).append( $( '<a href="#" role="button" class="ronda-up-action ronda-up-admin"></a>' )
+					.text( ronda.msg( 'patrulha-up-estatutos' ) ).attr( 'title', ronda.msg( 'patrulha-up-estatutos-dica' ) )
+					.on( 'click', function ( e ) {
+						e.preventDefault();
+						ronda.rights.open( ctx );
+					} ) ) );
+			}
+		} );
 	}
 
 	// Ver
@@ -2195,6 +2363,27 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 		}
 	}
 
+	// Verificação: caso em Pedidos a verificadores (aberto ou encerrado) e categorias de fantoches
+	if ( extra.socks ) {
+		( function ( s, t ) {
+			if ( s[ 'case' ] ) {
+				addTo( L.$socks, link( s[ 'case' ].title, s[ 'case' ].open === null ? ronda.msg( 'patrulha-caso' )
+					: !s[ 'case' ].open ? ronda.msg( 'patrulha-caso-encerrado' )
+						: s[ 'case' ].since ? ronda.msg( 'patrulha-caso-aberto-desde', s[ 'case' ].since ) : ronda.msg( 'patrulha-caso-aberto' ) )
+					.addClass( s[ 'case' ].open ? 'ronda-up-hot' : '' )
+					.attr( 'title', s[ 'case' ].title ) );
+			}
+			if ( s.confirmed ) {
+				addTo( L.$socks, [ document.createTextNode( ronda.msg( 'patrulha-fantoches' ) ),
+					link( t.confirmed, String( s.confirmed ) ).addClass( 'ronda-up-hot' ) ] );
+			}
+			if ( s.suspected ) {
+				addTo( L.$socks, [ document.createTextNode( ronda.msg( 'patrulha-fantoches-suspeitos' ) ),
+					link( t.suspected, String( s.suspected ) ) ] );
+			}
+		}( extra.socks, sockTitles( user ) ) );
+	}
+
 	// Edições revertidas
 	if ( act && act.sample ) {
 		addTo( L.$contribs, [ document.createTextNode( ronda.msg( 'patrulha-revertidas' ) ), $( '<b></b>' )
@@ -2260,6 +2449,10 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 		addTo( L.$cu, link( 'Special:CheckUser/' + user, 'verificar' ) );
 		addTo( L.$cu, link( 'Special:Investigate', 'investigar' ) );
 	}
+	// Investigação montada aos poucos: contas marcadas uma a uma, de painel em painel
+	if ( ronda.can( 'checkuser' ) ) {
+		renderBasket( L.$cu, user );
+	}
 	if ( ronda.can( 'checkuser-log' ) ) {
 		addTo( L.$cu, link( 'Special:CheckUserLog/' + user, ronda.msg( 'patrulha-registro-de-verificacoes' ) ) );
 	}
@@ -2297,6 +2490,73 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 			} ) );
 	}
 }
+
+/* ---------------- Investigação (CheckUser) ---------------- */
+
+/*
+ * Contas guardadas neste navegador (mw.storage), marcadas uma a uma nos painéis.
+ * Quem é verificador abre a Especial:Investigate com elas.
+ */
+var BASKET_KEY = 'ronda-investigacao',
+	BASKET_MAX = 10;
+
+function basket() {
+	var v;
+
+	try {
+		v = JSON.parse( mw.storage.get( BASKET_KEY ) || '[]' );
+	} catch ( e ) {
+		v = [];
+	}
+	return Array.isArray( v ) ? v : [];
+}
+
+/** Lista nova com a conta acrescentada ou retirada (puro); no máximo BASKET_MAX */
+function basketToggle( list, user ) {
+	return list.indexOf( user ) !== -1 ? list.filter( function ( u ) {
+		return u !== user;
+	} ) : list.concat( [ user ] ).slice( -BASKET_MAX );
+}
+
+/** Endereço da Especial:Investigate com as contas, sem justificativa */
+function investigateUrl( list ) {
+	return mw.util.getUrl( 'Special:Investigate', { targets: list.join( '\n' ) } );
+}
+
+function renderBasket( $row, user ) {
+	var $box = $( '<span class="ronda-investigacao"></span>' );
+
+	function draw() {
+		var list = basket(),
+			has = list.indexOf( user ) !== -1;
+
+		$box.empty().append( $( '<a href="#" role="button" class="ronda-up-action"></a>' )
+			.text( ronda.msg( has ? 'patrulha-cu-retirar' : 'patrulha-cu-adicionar' ) )
+			.attr( 'title', ronda.msg( 'patrulha-cu-adicionar-dica', BASKET_MAX ) )
+			.on( 'click', function ( e ) {
+				e.preventDefault();
+				mw.storage.set( BASKET_KEY, JSON.stringify( basketToggle( basket(), user ) ) );
+				draw();
+			} ) );
+		if ( !list.length ) {
+			return;
+		}
+		$box.append( sep(), $( '<span class="ronda-feed-muted"></span>' ).text( ronda.msg( 'patrulha-cu-contas', list.length ) ).attr( 'title', list.join( ', ' ) ) );
+		if ( ronda.can( 'checkuser' ) ) {
+			$box.append( ' ', $( '<a></a>' ).attr( 'href', investigateUrl( list ) ).text( ronda.msg( 'patrulha-cu-abrir' ) ) );
+		}
+		$box.append( ' · ', $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'patrulha-cu-limpar' ) ).on( 'click', function ( e ) {
+			e.preventDefault();
+			mw.storage.remove( BASKET_KEY );
+			draw();
+		} ) );
+	}
+
+	draw();
+	addTo( $row, $box );
+}
+
+ronda.investigation = { all: basket, toggle: basketToggle, url: investigateUrl, KEY: BASKET_KEY, MAX: BASKET_MAX };
 
 /** Linha do filtro de abusos: resumo e, ao clicar, as ocorrências */
 function renderAbuse( $line, user, abuse ) {
@@ -2378,7 +2638,7 @@ function toggle( ctx ) {
 		}, function () {
 			$panel.text( ronda.msg( 'patrulha-nao-foi-possivel-obter-as-informacoes', user ) );
 		} );
-	} );
+	}, user );
 }
 
 /*
@@ -2570,9 +2830,15 @@ var MAX = 10,
 			}, params: function () {
 				return { list: 'categorymembers', cmtitle: ronda.catalog.speedyCategory, cmprop: 'title|timestamp', cmsort: 'timestamp', cmdir: 'asc', cmlimit: MAX };
 			}, pick: function ( list ) {
-				return speedyRules( list );
+				return $.when( speedyRules( list ) ).then( speedySignals );
 			}, note: function ( item ) {
-				return [ item.rule, ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ].filter( Boolean ).join( ' · ' );
+				var $note = $( '<span class="ronda-feed-muted"></span>' ).text( [ item.rule, ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ].filter( Boolean ).join( ' · ' ) );
+
+				( item.signals || [] ).forEach( function ( sg ) {
+					$note.append( ' · ', $( sg.href ? '<a></a>' : '<span></span>' ).attr( sg.href ? { href: sg.href } : {} )
+						.addClass( 'ronda-er-sinal' + ( sg.hot ? ' ronda-up-hot' : '' ) ).text( sg.text ) );
+				} );
+				return $note;
 			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ) },
 		// ESR vencidas (quem pode eliminar): subcategorias diárias com o prazo esgotado, as mais antigas primeiro.
 		// As diárias ficam dentro das mensais, não na raiz: consulta direta pelos títulos dos últimos ESR_BACK dias.
@@ -2601,8 +2867,41 @@ var MAX = 10,
 				return item.origin;
 			}, note: function ( item ) {
 				return item.origin + ' · ' + ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) );
-			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-fila-desbloqueio-vazia' ) }
-	],
+			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-fila-desbloqueio-vazia' ) },
+		// Minhas propostas de eliminação (registro na conta) e o desfecho de cada uma
+		{ id: 'PROP', label: ronda.msg( 'patrulha-fila-propostas' ), title: ronda.msg( 'patrulha-fila-propostas-dica' ), right: 'edit',
+			show: function () {
+				return !!ronda.proposals && ronda.proposals.all().length > 0;
+			}, params: function () {
+				return { titles: ronda.proposals.all().slice( 0, 50 ).map( function ( e ) {
+					return e.t;
+				} ).join( '|' ), prop: 'info|categories', cllimit: 'max' };
+			}, pick: function ( pages ) {
+				return proposalItems( ronda.proposals.all().slice( 0, 50 ), pages );
+			}, facet: function ( item ) {
+				return item.status.label;
+			}, note: function ( item ) {
+				return $( '<span class="ronda-feed-muted"></span>' ).append(
+					document.createTextNode( [ item.kindLabel, item.rule, ronda.util.formatDate( item.timestamp ) ].filter( Boolean ).join( ' · ' ) + ' · ' ),
+					$( '<b></b>' ).addClass( 'ronda-proposta-' + item.status.id ).text( item.status.label ) );
+			}, key: 'pages', link: 'page', empty: ronda.msg( 'patrulha-fila-propostas-vazia' ) }
+	].concat( ( ronda.catalog.requestQueues || [] ).map( function ( q ) {
+		// Pedidos sem resposta (Proteção, Restauro, Notificações de vandalismo), os mais antigos primeiro
+		return { id: q.id, label: q.label, title: q.title, right: q.right, show: function () {
+			return ( ronda.config.adminQueues || {} )[ q.config ] !== false;
+		}, params: function () {
+			return { titles: q.page, prop: 'revisions', rvprop: 'content', rvslots: 'main' };
+		}, pick: function ( pages ) {
+			var rev = ( ( pages[ 0 ] || {} ).revisions || [] )[ 0 ],
+				text = rev && rev.slots ? rev.slots.main.content : '';
+
+			return openRequests( text || '' ).map( function ( r ) {
+				return $.extend( r, { href: mw.util.getUrl( q.page ) + '#' + mw.util.escapeIdForLink( r.heading ) } );
+			} );
+		}, note: function ( item ) {
+			return item.timestamp ? ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) : ronda.msg( 'patrulha-pedido-sem-data' );
+		}, key: 'pages', link: 'page', empty: ronda.msg( 'patrulha-fila-pedidos-vazia' ) };
+	} ) ),
 	runId = 0;
 
 /**
@@ -2632,6 +2931,111 @@ function expiredEsr( subcats ) {
 			} );
 	} ) ).then( function () {
 		return [].concat.apply( [], [].slice.call( arguments ) );
+	} );
+}
+
+/* ---------------- Pedidos sem resposta e propostas (funções puras) ---------------- */
+
+var MONTHS = [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ];
+
+/**
+ * Primeira assinatura do texto → ISO, ou null. Os dois formatos da pt.wiki:
+ * "03h36min de 9 de abril de 2018 (UTC)" e "03:36, 9 abr. 2018 (UTC)".
+ */
+function firstSignature( text ) {
+	var m = /(\d{1,2})h(\d{2})min de (\d{1,2}) de ([a-zç]+) de (\d{4}) \(UTC\)|(\d{1,2}):(\d{2}), (\d{1,2}) ([a-zç]+)\.? (\d{4}) \(UTC\)/i.exec( text || '' ),
+		v = m ? ( m[ 1 ] ? m.slice( 1, 6 ) : m.slice( 6, 11 ) ) : null,
+		month = v ? MONTHS.map( function ( n ) {
+			return n.slice( 0, 3 );
+		} ).indexOf( v[ 3 ].toLowerCase().slice( 0, 3 ) ) : -1;
+
+	return month === -1 ? null : new Date( Date.UTC( Number( v[ 4 ] ), month, Number( v[ 2 ] ), Number( v[ 0 ] ), Number( v[ 1 ] ) ) ).toISOString();
+}
+
+/**
+ * Encerrado, como no AssistenteEncerramentos: logo depois do título (sem contar
+ * comentários), a seção começa por {{Respondido|…}} ou {{Respondido2|…}}.
+ * @param {string} section A seção inteira, com a linha do título
+ */
+function isAnswered( section ) {
+	var nl = String( section || '' ).indexOf( '\n' ),
+		body = ( nl === -1 ? '' : section.slice( nl + 1 ) ).replace( /<!--[\s\S]*?-->/g, '' );
+
+	return /^\s*\{\{\s*[Rr]espondido2?\s*\|/.test( body );
+}
+
+/** Nome do título de um pedido: {{u|Fulano}} → Fulano; [[A|b]] → b; sem negrito/itálico */
+function requestHeading( line ) {
+	var m = /^==\s*(.+?)\s*==\s*$/.exec( line ),
+		h = m ? m[ 1 ] : '',
+		u = /^\{\{\s*[Uu]\s*\|\s*([^{}|]+?)\s*\}\}$/.exec( h );
+
+	h = u ? u[ 1 ] : h.replace( /\{\{\s*[Uu]\s*\|/, '' ).replace( '}}', '' );
+	return ronda.util.plainLinks( h ).replace( /'{2,}/g, '' ).trim();
+}
+
+/**
+ * Pedidos sem resposta numa página de pedidos: as seções de nível 2 (títulos dentro de
+ * comentários, nowiki, pre e syntaxhighlight não contam) que não começam por
+ * {{Respondido}}, das mais antigas para as mais novas; as sem assinatura, no fim.
+ * @return {Object[]} [ { title, heading, timestamp } ]
+ */
+function openRequests( text ) {
+	var src = String( text || '' ),
+		// Mesmo comprimento, sem o que não é texto da página: as posições valem para o original
+		masked = src.replace( /<!--[\s\S]*?-->|<nowiki>[\s\S]*?<\/nowiki>|<pre[\s\S]*?<\/pre>|<syntaxhighlight[\s\S]*?<\/syntaxhighlight>/gi, function ( x ) {
+			return x.replace( /[^\n]/g, ' ' );
+		} ),
+		re = /^={1,2}(?!=)[^\n]*=[ \t]*$/gm,
+		starts = [],
+		out = [],
+		m, i, section, heading;
+
+	while ( ( m = re.exec( masked ) ) ) {
+		starts.push( m.index );
+	}
+	for ( i = 0; i < starts.length; i++ ) {
+		section = src.slice( starts[ i ], i + 1 < starts.length ? starts[ i + 1 ] : src.length ).replace( /\s+$/, '' );
+		if ( !/^==[^=]/.test( section ) || isAnswered( section ) ) {
+			continue;
+		}
+		heading = requestHeading( section.split( '\n', 1 )[ 0 ] );
+		if ( heading ) {
+			out.push( { title: heading, heading: heading, timestamp: firstSignature( section ) } );
+		}
+	}
+	return out.sort( function ( a, b ) {
+		return ( a.timestamp ? Date.parse( a.timestamp ) : Infinity ) - ( b.timestamp ? Date.parse( b.timestamp ) : Infinity );
+	} );
+}
+
+/** Desfecho de uma proposta pelo estado atual da página (missing, categorias) */
+function proposalStatus( entry, page ) {
+	var cats = ( page && page.categories || [] ).map( function ( c ) {
+			return String( c.title || c ).replace( /^[^:]*:/, '' );
+		} ),
+		re = entry.k === 'er' ? /^!Páginas para eliminação rápida/ : entry.k === 'esr' ? /^!Páginas para eliminação semirrápida/
+			: /^!?Páginas para eliminar|eliminação por consenso/i;
+
+	if ( !page || page.missing ) {
+		return { id: 'eliminada', label: ronda.msg( 'patrulha-proposta-eliminada' ) };
+	}
+	return cats.some( function ( c ) {
+		return re.test( c );
+	} ) ? { id: 'analise', label: ronda.msg( 'patrulha-proposta-em-analise' ) } : { id: 'mantida', label: ronda.msg( 'patrulha-proposta-mantida' ) };
+}
+
+/** Itens da fila Minhas propostas, na ordem do registro (mais recentes primeiro) */
+function proposalItems( entries, pages ) {
+	var byTitle = {};
+
+	( pages || [] ).forEach( function ( p ) {
+		byTitle[ p.title ] = p;
+	} );
+	return ( entries || [] ).map( function ( e ) {
+		return { title: e.t, timestamp: e.d, rule: e.r, kind: e.k,
+			kindLabel: e.k === 'er' ? 'ER' : e.k === 'esr' ? 'ESR' : ronda.msg( 'patrulha-proposta-pe' ),
+			status: proposalStatus( e, byTitle[ e.t ] || { missing: true } ) };
 	} );
 }
 
@@ -2678,6 +3082,89 @@ function withSubcategories( list, category ) {
 		return pages.concat( more ).sort( function ( a, b ) {
 			return Date.parse( a.timestamp ) - Date.parse( b.timestamp );
 		} );
+	} );
+}
+
+/**
+ * Sinais de cada página da fila ER (puro): eliminada antes (recriação), aviso numa
+ * discussão de usuário (ligação de lá para a página), impugnação ou conversa na discussão.
+ * @param {Object} d { deletions: { título: n }, warned: { título: true }, talk: { título: texto ou '' } }
+ */
+function erSignalsFor( title, d ) {
+	var out = [],
+		n = ( d.deletions || {} )[ title ] || 0,
+		talk = ( d.talk || {} )[ title ];
+
+	if ( n ) {
+		out.push( { text: ronda.msg( 'patrulha-er-recriada', n ), hot: true,
+			href: mw.util.getUrl( 'Special:Log/delete', { page: title } ) } );
+	}
+	out.push( ( d.warned || {} )[ title ] ? { text: ronda.msg( 'patrulha-er-avisado' ) } : { text: ronda.msg( 'patrulha-er-sem-aviso' ), hot: true } );
+	if ( typeof talk === 'string' ) {
+		out.push( /impugna/i.test( talk ) ? { text: ronda.msg( 'patrulha-er-impugnacao' ), hot: true, href: mw.util.getUrl( d.talkTitles[ title ] ) }
+			: { text: ronda.msg( 'patrulha-er-discussao' ), href: mw.util.getUrl( d.talkTitles[ title ] ) } );
+	}
+	return out;
+}
+
+/** Sinais da fila ER: uma consulta para avisos e discussões e uma por página no registro de eliminação */
+function speedySignals( list ) {
+	var names = mw.config.get( 'wgFormattedNamespaces' ) || {},
+		d = { deletions: {}, warned: {}, talk: {}, talkTitles: {} },
+		titles = list.map( function ( x ) {
+			return x.title;
+		} ),
+		talks = [];
+
+	if ( !list.length ) {
+		return list;
+	}
+	titles.forEach( function ( t ) {
+		var ns = ronda.quick ? ronda.quick.nsOf( t ) : 0,
+			base = ns ? t.slice( t.indexOf( ':' ) + 1 ) : t,
+			talk = ns % 2 === 0 && names[ ns + 1 ] ? names[ ns + 1 ] + ':' + base : null;
+
+		if ( talk ) {
+			d.talkTitles[ t ] = talk;
+			talks.push( talk );
+		}
+	} );
+
+	return $.when(
+		ronda.api.get( { action: 'query', titles: titles.join( '|' ), prop: 'linkshere', lhnamespace: 3, lhprop: 'title', lhlimit: 'max' } ).then( function ( r ) {
+			( ( r.query || {} ).pages || [] ).forEach( function ( p ) {
+				if ( ( p.linkshere || [] ).length ) {
+					d.warned[ p.title ] = true;
+				}
+			} );
+		}, $.noop ),
+		talks.length ? ronda.api.get( { action: 'query', titles: talks.join( '|' ), prop: 'revisions', rvprop: 'content', rvslots: 'main' } ).then( function ( r ) {
+			var byTalk = {};
+
+			( ( r.query || {} ).pages || [] ).forEach( function ( p ) {
+				var rev = ( p.revisions || [] )[ 0 ];
+
+				if ( !p.missing && rev && rev.slots ) {
+					byTalk[ p.title ] = rev.slots.main.content || '';
+				}
+			} );
+			titles.forEach( function ( t ) {
+				if ( d.talkTitles[ t ] && byTalk[ d.talkTitles[ t ] ] !== undefined ) {
+					d.talk[ t ] = byTalk[ d.talkTitles[ t ] ];
+				}
+			} );
+		}, $.noop ) : null,
+		$.when.apply( $, titles.map( function ( t ) {
+			return ronda.api.get( { action: 'query', list: 'logevents', letype: 'delete', letitle: t, leaction: 'delete/delete', lelimit: 10, leprop: 'type' } ).then( function ( r ) {
+				d.deletions[ t ] = ( ( r.query || {} ).logevents || [] ).length;
+			}, $.noop );
+		} ) )
+	).then( function () {
+		return list.map( function ( x ) {
+			return $.extend( {}, x, { signals: erSignalsFor( x.title, d ) } );
+		} );
+	}, function () {
+		return list;
 	} );
 }
 
@@ -2841,7 +3328,9 @@ function sizeDiff( item ) {
 	return d > 0 ? '+' + d : String( d );
 }
 
-ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob, speedyRules: speedyRules, expiredEsr: expiredEsr, age: age };
+ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob, speedyRules: speedyRules, expiredEsr: expiredEsr, age: age,
+	erSignalsFor: erSignalsFor, speedySignals: speedySignals, openRequests: openRequests, isAnswered: isAnswered, requestHeading: requestHeading,
+	firstSignature: firstSignature, proposalStatus: proposalStatus, proposalItems: proposalItems };
 
 /** O texto tem alguma tag <ref> (inclusive <ref name="…"/>)? Comentários não contam */
 function hasRefTag( text ) {
@@ -3142,13 +3631,15 @@ function render( $out, def, list, only ) {
 		var params = def.link === 'diff' ? { diff: 'cur', oldid: item.old_revid || 'prev' }
 				: def.link === 'rcid' ? { redirect: 'no', rcid: item.rcid }
 					: def.link === 'revid' ? ( item.revid ? { diff: item.revid } : null ) : null,
-			$link = $( '<a></a>' ).attr( 'href', mw.util.getUrl( item.title, params ) ).text( item.title ),
+			$link = $( '<a></a>' ).attr( 'href', item.href || mw.util.getUrl( item.title, params ) ).text( item.title ),
 			$li = $( '<li></li>' ).append( $link ),
 			dano = def.scores ? prob( item, 'damaging' ) : null,
 			fe = def.scores ? prob( item, 'goodfaith' ) : null,
 			d, n, comment, note;
 
-		attachHover( $link, item, def );
+		if ( !item.href ) {
+			attachHover( $link, item, def );
+		}
 
 		if ( def.link === 'page' && def.note ) {
 			note = def.note( item );
@@ -3803,6 +4294,10 @@ function quickPlan( revs, user ) {
 		return { ok: false, reason: ronda.msg( 'patrulha-a-pagina-nao-tem-revisoes' ) };
 	}
 	if ( revs[ 0 ].user !== user ) {
+		if ( ronda.revert && ronda.revert.alreadyReverted( revs, user ) ) {
+			return { ok: false, reverted: true, reason: ronda.msg( 'patrulha-ja-revertido', revs[ 0 ].user,
+				ronda.lists ? ronda.lists.age( revs[ 0 ].timestamp ) : revs[ 0 ].timestamp ) };
+		}
 		return { ok: false, reason: ronda.msg( 'patrulha-a-ultima-edicao-e-de-nao', revs[ 0 ].user || ronda.msg( 'patrulha-nome-oculto' ), user ) };
 	}
 	while ( i < revs.length && revs[ i ].user === user ) {
@@ -3866,7 +4361,7 @@ function revertNow( title, user, mode, reason, revid ) {
 			action: 'query',
 			titles: title,
 			prop: 'revisions',
-			rvprop: 'ids|user|timestamp',
+			rvprop: 'ids|user|timestamp|tags',
 			rvlimit: 50
 		} );
 	} ).then( function ( data ) {

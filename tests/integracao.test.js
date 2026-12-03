@@ -88,6 +88,34 @@ test( 'refreshToolbar mantém o nome, os selos e os painéis abertos', () => {
 	assert.ok( $bar.children().index( $bar.children( '.ronda-toolbar-group' ).last() ) < $bar.children().index( $bar.children( '.ronda-userpanel' ) ) );
 } );
 
+test( 'togglePanel com chave: outro alvo refaz o painel em vez de fechá-lo', () => {
+	const { ronda, $ } = criar( { rights: [ 'edit' ] } );
+	const $c = $( '<div></div>' ).appendTo( 'body' );
+	const montar = ( nome ) => ( $p ) => $p.text( 'painel de ' + nome );
+
+	ronda.mountToolbar( $c, ronda.contextFor( { page: 'Brasil', ns: 0 } ) );
+	const $p = ronda.ui.togglePanel( 'info', montar( 'A' ), '|A' );
+	assert.notStrictEqual( $p.css( 'display' ), 'none' );
+	assert.strictEqual( $p.text(), 'painel de A' );
+
+	// Outro usuário (ex.: pela paleta): o mesmo painel, refeito e visível
+	ronda.ui.togglePanel( 'info', montar( 'B' ), '|B' );
+	assert.notStrictEqual( $p.css( 'display' ), 'none' );
+	assert.strictEqual( $p.text(), 'painel de B' );
+	assert.strictEqual( $( '#ronda-toolbar .ronda-userpanel' ).length, 1 );
+
+	// O mesmo alvo alterna, como antes
+	ronda.ui.togglePanel( 'info', montar( 'B' ), '|B' );
+	assert.strictEqual( $p.css( 'display' ), 'none' );
+	ronda.ui.togglePanel( 'info', montar( 'B' ), '|B' );
+	assert.notStrictEqual( $p.css( 'display' ), 'none' );
+	// Outro alvo com o painel fechado: abre já refeito
+	ronda.ui.togglePanel( 'info', montar( 'B' ), '|B' );
+	ronda.ui.togglePanel( 'info', montar( 'C' ), '|C' );
+	assert.notStrictEqual( $p.css( 'display' ), 'none' );
+	assert.strictEqual( $p.text(), 'painel de C' );
+} );
+
 test( 'página hospedeira: Especial:Página em branco/Atalaia', () => {
 	const fora = criar();
 

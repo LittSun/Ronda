@@ -329,6 +329,22 @@ html.ronda-tema-passaporte .ronda-dialog .ronda-many-list {
 	border: 1px solid #8fb3a4 !important;
 }
 
+/* ---- Interface da 0.17: sugestões de duração, opções, estatutos, fila ER, propostas ---- */
+html.ronda-tema-passaporte .ronda-dialog .ronda-radios label,
+html.ronda-tema-passaporte .ronda-dialog .ronda-estatutos label {
+	color: #1d2b25 !important;
+}
+
+html.ronda-tema-passaporte .ronda-dialog .ronda-block-sugestao,
+html.ronda-tema-passaporte .ronda-dialog .ronda-protect-sugestao,
+html.ronda-tema-passaporte .ronda-dialog .ronda-estatutos-log {
+	color: #5b7a6c !important;
+}
+
+html.ronda-tema-passaporte #ronda-toolbar .ronda-investigacao .ronda-feed-muted {
+	color: #5b7a6c !important;
+}
+
 /* Detalhes do tema */
 html.ronda-tema-passaporte #ronda-toolbar .ronda-brand { letter-spacing: 0.35em; text-transform: uppercase; font-weight: normal; }
 html.ronda-tema-passaporte #ronda-toolbar .ronda-brand::before { content: '✶\00a0\00a0'; letter-spacing: 0; }

@@ -329,6 +329,22 @@ html.ronda-tema-pregao .ronda-dialog .ronda-many-list {
 	border: 1px solid #263040 !important;
 }
 
+/* ---- Interface da 0.17: sugestões de duração, opções, estatutos, fila ER, propostas ---- */
+html.ronda-tema-pregao .ronda-dialog .ronda-radios label,
+html.ronda-tema-pregao .ronda-dialog .ronda-estatutos label {
+	color: #d6dde6 !important;
+}
+
+html.ronda-tema-pregao .ronda-dialog .ronda-block-sugestao,
+html.ronda-tema-pregao .ronda-dialog .ronda-protect-sugestao,
+html.ronda-tema-pregao .ronda-dialog .ronda-estatutos-log {
+	color: #7d8b9c !important;
+}
+
+html.ronda-tema-pregao #ronda-toolbar .ronda-investigacao .ronda-feed-muted {
+	color: #7d8b9c !important;
+}
+
 /* Detalhes do tema */
 @keyframes ronda-pregao-fita { from { transform: translateX( 0 ); } to { transform: translateX( -50% ); } }
 @keyframes ronda-pregao-pisca { 50% { opacity: 0.25; } }

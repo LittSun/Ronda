@@ -561,6 +561,54 @@ ronda.catalog.requests = [
 		title: 'Fazer um pedido sobre outro assunto', placeholder: 'Esclareça o pedido.' }
 ];
 
+/*
+ * Filas de pedidos (administração): seções das páginas de pedidos ainda sem resposta.
+ * Como no AssistenteEncerramentos: cada pedido é uma seção de nível 2, e está
+ * respondido quando, logo depois do título, começa por {{Respondido|…}} ou {{Respondido2|…}}.
+ *   id      id da fila (Filas)        right    direito para ver a fila
+ *   config  chave em config.adminQueues (desligável nas preferências)
+ */
+
+const wpPedidosP = 'Wikipédia:Pedidos/';
+	
+ronda.catalog.requestQueues = [
+	{ id: 'PPROT', page: wpPedidosP + 'Proteção', right: 'protect', config: 'protection',
+		label: 'Pedidos de proteção', title: 'Pedidos de proteção ainda sem resposta, os mais antigos primeiro' },
+	{ id: 'PREST', page: wpPedidosP + 'Restauro', right: 'undelete', config: 'undelete',
+		label: 'Pedidos de restauro', title: 'Pedidos de restauro ainda sem resposta, os mais antigos primeiro' },
+	{ id: 'PVAND', page: wpPedidosP + 'Notificações de vandalismo', right: 'block', config: 'vandalism',
+		label: 'Notificações de vandalismo', title: 'Notificações de vandalismo ainda sem resposta, as mais antigas primeiro' },
+	{ id: 'PINCI', page: wpPedidosP + 'Notificação de incidentes', right: 'block', config: 'incident',
+	 	label: 'Notificações de incidentes', title: 'Notificações de incidentes ainda sem resposta, as mais antigas primeiro' }
+];
+
+/* ================================================================== *
+ * Estatutos (concessão pelo painel Informações do usuário), como no
+ * AssistenteDeEstatutos: mensagem na discussão de quem recebe o estatuto.
+ * ================================================================== */
+
+ronda.catalog.groupMessages = {
+	sysop: '{{subst:Novo administrador}}',
+	rollbacker: '{{subst:Novo reversor}}',
+	'interface-admin': '{{subst:Novo administrador de interface}}',
+	autoreviewer: '{{subst:Novo autorrevisor}}',
+	bureaucrat: '{{subst:Novo burocrata}}',
+	eliminator: '{{subst:Novo eliminador}}'
+};
+
+/* ================================================================== *
+ * Sugestões de duração: bloqueio (pelo número de bloqueios anteriores) e
+ * proteção (pelo número de proteções anteriores). A última vale para os demais.
+ * ================================================================== */
+
+ronda.catalog.blockLadder = {
+	ip: [ '31 hours', '1 week', '1 month', '3 months', '1 year' ],
+	user: [ '1 day', '1 week', '1 month', 'infinite' ],
+	temp: [ '1 day', '1 week', '1 month', '3 months' ]
+};
+
+ronda.catalog.protectLadder = [ '1 week', '1 month', '3 months', '1 year', 'infinite' ];
+
 /* ================================================================== *
  * Busca de fontes (artigos) e PetScan (categorias)
  * ================================================================== */

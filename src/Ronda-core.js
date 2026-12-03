@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.16.3',
+		version: '0.17.2',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -87,7 +87,22 @@ var uid = 0,
 			adminQueues: {
 				er: true,
 				esr: true,
-				unblock: true
+				unblock: true,
+				// Pedidos sem resposta em WP:Pedidos/Proteção, /Restauro e /Notificações de vandalismo
+				protection: true,
+				undelete: true,
+				vandalism: true,
+				incident: true
+			},
+			// Atalhos de teclado no diff (Alt+Shift, como os do MediaWiki; '' = sem atalho).
+			// Letras e números que o MediaWiki não usa: A, B e os dígitos.
+			shortcuts: {
+				reverter: 'Alt+Shift+1',
+				vandalismo: 'Alt+Shift+2',
+				avisar: 'Alt+Shift+A',
+				bloqueio: 'Alt+Shift+B',
+				info: 'Alt+Shift+3',
+				proxima: 'Alt+Shift+4'
 			},
 			// Atalho da paleta de comandos ('' = desligado); Ctrl vale também como Cmd no Mac
 			paletteKey: 'Ctrl+K',
@@ -1555,6 +1570,39 @@ ronda.ui.checkbox = function ( label, checked ) {
 };
 
 /**
+ * Grupo de botões de opção (radio), um por linha.
+ * @param {Array} options [ [ valor, rótulo ] ]
+ * @param {string} [value] valor marcado
+ * @return {Object} { $element, value(), set( v ), onChange( fn ) }
+ */
+ronda.ui.radios = function ( options, value ) {
+	var name = ronda.ui.id( 'rd' ),
+		$el = $( '<div class="ronda-radios"></div>' );
+
+	options.forEach( function ( o ) {
+		var id = name + '-' + String( o[ 0 ] ).replace( /[^\w-]/g, '_' );
+
+		$el.append( $( '<div class="ronda-radio"></div>' ).append(
+			$( '<input type="radio">' ).attr( { name: name, id: id } ).val( o[ 0 ] ).prop( 'checked', o[ 0 ] === value ),
+			$( '<label>' ).attr( 'for', id ).text( o[ 1 ] ) ) );
+	} );
+	return {
+		$element: $el,
+		value: function () {
+			return $el.find( 'input:checked' ).val() || '';
+		},
+		set: function ( v ) {
+			$el.find( 'input' ).each( function () {
+				$( this ).prop( 'checked', this.value === v );
+			} );
+		},
+		onChange: function ( fn ) {
+			$el.on( 'change', 'input', fn );
+		}
+	};
+};
+
+/**
  * Caixa de mensagem com as classes de estado do jQuery UI
  * @param {string} type 'highlight' (informação) ou 'error'
  */
@@ -1755,7 +1803,12 @@ ronda.ui.alignPanels = function () {
 	} );
 }() );
 
-ronda.ui.togglePanel = function ( id, build ) {
+/**
+ * Abre ou fecha o painel `id`. Com `key` (o alvo: página, usuário), um painel já montado
+ * para outro alvo é refeito e mostrado, em vez de só alternar (ex.: Informações de outro
+ * usuário pela paleta de comandos, com o painel do primeiro ainda montado).
+ */
+ronda.ui.togglePanel = function ( id, build, key ) {
 	var $panel = panels[ id ];
 
 	$.each( panels, function ( k, $p ) {
@@ -1764,10 +1817,12 @@ ronda.ui.togglePanel = function ( id, build ) {
 		}
 	} );
 
-	if ( $panel ) {
+	key = key === undefined ? null : String( key );
+	if ( $panel && $panel.data( 'rondaKey' ) === key ) {
 		$panel.toggle();
 	} else {
-		$panel = panels[ id ] = $( '<div class="ronda-userpanel"></div>' ).appendTo( '#ronda-toolbar' );
+		$panel = $panel ? $panel.empty().show() : panels[ id ] = $( '<div class="ronda-userpanel"></div>' ).appendTo( '#ronda-toolbar' );
+		$panel.data( 'rondaKey', key );
 		build( $panel );
 	}
 	// O botão do painel aberto fica marcado
@@ -2083,7 +2138,8 @@ ronda.renderToolbar = function ( place ) {
 			.addClass( 'ronda-btn ronda-btn-' + mod.id + ( mod.admin ? ' ronda-btn-admin' : '' ) + ( inMore( mod ) ? ' ronda-btn-mais-item' : '' ) )
 			.toggle( !inMore( mod ) )
 			.text( mod.label )
-			.attr( 'title', mod.title || '' )
+			.attr( 'title', ( mod.title || '' ) + ( ctx && ctx.type === 'diff' && ronda.shortcuts && ronda.shortcuts.labelFor( mod.id )
+				? ' [' + ronda.shortcuts.labelFor( mod.id ) + ']' : '' ) )
 			.on( 'click', function () {
 				mod.open( ctx );
 			} )
@@ -2388,6 +2444,10 @@ ronda.PREFS = [
 	[ 'adminQueues.er', ronda.msg( 'core-fila-er' ), 'check' ],
 	[ 'adminQueues.esr', ronda.msg( 'core-fila-esr' ), 'check' ],
 	[ 'adminQueues.unblock', ronda.msg( 'core-fila-desbloqueio' ), 'check' ],
+	[ 'adminQueues.protection', ronda.msg( 'core-fila-pedidos-protecao' ), 'check' ],
+	[ 'adminQueues.undelete', ronda.msg( 'core-fila-pedidos-restauro' ), 'check' ],
+	[ 'adminQueues.vandalism', ronda.msg( 'core-fila-pedidos-vandalismo' ), 'check' ],
+	[ 'adminQueues.incident', ronda.msg( 'core-fila-pedidos-incidentes' ), 'check' ],
 	[ 'abuseLog.filters', ronda.msg( 'core-fila-abusos-filtros' ), 'list' ],
 	[ 'abuseLog.alert', ronda.msg( 'core-fila-abusos-alerta' ), 'list' ],
 	[ 'abuseLog', ronda.msg( 'core-fila-abusos-escolher' ), 'afpicker' ],
@@ -2408,6 +2468,13 @@ ronda.PREFS = [
 	[ 'maintenance.namespaces', ronda.msg( 'core-dominios-do-botao-manutencao-ex-0' ), 'list' ],
 	{ section: 'Barra' },
 	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
+	{ note: ronda.msg( 'core-atalhos-nota' ) },
+	[ 'shortcuts.reverter', ronda.msg( 'core-atalho-reverter' ), 'text' ],
+	[ 'shortcuts.vandalismo', ronda.msg( 'core-atalho-vandalismo' ), 'text' ],
+	[ 'shortcuts.avisar', ronda.msg( 'core-atalho-avisar' ), 'text' ],
+	[ 'shortcuts.bloqueio', ronda.msg( 'core-atalho-bloqueio' ), 'text' ],
+	[ 'shortcuts.info', ronda.msg( 'core-atalho-info' ), 'text' ],
+	[ 'shortcuts.proxima', ronda.msg( 'core-atalho-proxima' ), 'text' ],
 	[ 'toolbar', ronda.msg( 'core-barra-intro' ), 'toolbar' ]
 ];
 
@@ -3420,12 +3487,19 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
-	[ '0.16.3', 'O botão Mais da barra fica com a mesma altura dos outros' ],
-	[ '0.16.2', 'ER: o aviso ao criador passa a ser obrigatório nas regras em geral; nas técnicas é opcional (marcado em C1, D1, D2, P1 e R1); G4 vem desmarcado e G7 não avisa' ],
-	[ '0.16.1', 'Informações: o motivo da eliminação anterior, na linha Recriação, vem com as ligações clicáveis' ],
-	[ '0.16.0', 'Integração com o Atalaia (patrulha de mudanças recentes em tempo real): com os dois instalados, a barra ganha o botão Atalaia, que abre a fila logo abaixo dela' ],
-	[ '0.16.0', 'Na tela do Atalaia, os botões do Ronda valem para a edição em análise, como ícones ou com a própria barra do Ronda' ],
-	[ '0.16.0', 'O que você reverte ou avisa pelo Ronda na tela do Atalaia entra na sessão e nas estatísticas dele' ]
+	[ '0.17.2', 'Informações do usuário: linha Verificação, com o caso em Pedidos a verificadores (aberto ou encerrado) e as categorias de fantoches' ],
+	[ '0.17.2', 'Informações pela paleta (Ctrl+K): pedir outro usuário com um painel aberto mostra o novo, em vez de fechar' ],
+	[ '0.17.1', 'Filas de pedidos: aberto ou respondido como no AssistenteEncerramentos ({{Respondido}} no começo da seção); nova fila Notificações de incidentes' ],
+	[ '0.17.0', 'Atalhos no diff (Alt+Shift): 1 reverter, 2 vandalismo, A avisar, B bloquear, 3 Informações, 4 próxima da fila; mudam nas Preferências › Barra' ],
+	[ '0.17.0', 'Reverter e links rápidos: se outra pessoa já reverteu, o Ronda avisa quem e quando, em vez de reverter de novo' ],
+	[ '0.17.0', 'Notificação de vandalismo (no Avisar e no Pedido) com os diffs das edições revertidas do usuário' ],
+	[ '0.17.0', 'Filas › Minhas propostas: as páginas que você propôs para eliminação e o desfecho de cada uma' ],
+	[ '0.17.0', 'Fila ER com sinais: eliminada antes, criador avisado ou não, impugnação na discussão' ],
+	[ '0.17.0', 'Recusar ER (quem elimina): retira a marcação com o motivo, avisa quem marcou e pode abrir a ESR ou o consenso' ],
+	[ '0.17.0', 'Filas de pedidos sem resposta: proteção, restauro e notificações de vandalismo' ],
+	[ '0.17.0', 'Bloquear: duração sugerida pelos bloqueios anteriores e botão de prazo indeterminado; Proteger: nível e duração sugeridos' ],
+	[ '0.17.0', 'Ocultar: ocultar (ou suprimir) a versão direto no diff' ],
+	[ '0.17.0', 'Informações do usuário: estatutos (para quem pode alterar) e, para verificadores, contas marcadas uma a uma para abrir uma investigação' ]
 ];
 
 /** Compara versões "a.b.c": negativo se a < b */
@@ -3545,6 +3619,50 @@ ronda.seen = {
 		return api.get( { action: 'query', meta: 'userinfo', uiprop: 'options' } ).then( function ( d ) {
 			ronda.seen.refresh( d );
 		}, function () {} );
+	}
+};
+
+ronda.saveOption = saveOption;
+
+/*
+ * Registro pessoal das propostas de eliminação (ER, ESR, consenso) feitas pelo Ronda,
+ * na conta (opção userjs-ronda-propostas, JSON): Filas › Minhas propostas mostra o desfecho.
+ * Cada entrada: { t: título, k: 'er' | 'esr' | 'pe', r: regra ou motivo curto, d: data ISO }.
+ */
+ronda.PROPOSALS_OPTION = 'userjs-ronda-propostas';
+
+ronda.proposals = {
+	MAX: 100,
+	DAYS: 180,
+	all: function () {
+		var v;
+
+		try {
+			v = JSON.parse( mw.user.options.get( ronda.PROPOSALS_OPTION ) || '[]' );
+		} catch ( e ) {
+			v = [];
+		}
+		return Array.isArray( v ) ? v : [];
+	},
+	/** Lista nova com a entrada no topo: sem repetir título e tipo, sem as antigas, no máximo MAX */
+	add: function ( list, entry, now ) {
+		var limit = now - ronda.proposals.DAYS * 864e5;
+
+		return [ entry ].concat( ( list || [] ).filter( function ( e ) {
+			return e && !( e.t === entry.t && e.k === entry.k ) && !( Date.parse( e.d ) < limit );
+		} ) ).slice( 0, ronda.proposals.MAX );
+	},
+	record: function ( title, kind, rule ) {
+		var next = ronda.proposals.add( ronda.proposals.all(), {
+			t: title, k: kind, r: String( rule || '' ).slice( 0, 80 ), d: new Date().toISOString()
+		}, Date.now() );
+
+		if ( ronda.config.dryRun ) {
+			return $.Deferred().resolve().promise();
+		}
+		return saveOption( ronda.PROPOSALS_OPTION, JSON.stringify( next ) ).then( null, function () {
+			return $.Deferred().resolve().promise();
+		} );
 	}
 };
 
@@ -4596,6 +4714,93 @@ ronda.palette = ( function () {
 
 	return { open: open, commands: commands, filter: filter, parseKey: parseKey, matches: matches, typing: typing, keyLabel: keyLabel,
 		targetCommands: targetCommands, searchPages: searchPages };
+}() );
+
+/* ------------------------------------------------------------------ *
+ * Atalhos de teclado no diff (config.shortcuts): Alt+Shift+tecla abre o módulo,
+ * como os atalhos do MediaWiki. "vandalismo" usa o link rápido da versão nova.
+ * Comparação pela tecla física (e.code): no Mac, Alt muda o caractere digitado.
+ * ------------------------------------------------------------------ */
+
+ronda.shortcuts = ( function () {
+	/** "Alt+Shift+1" → código físico da tecla ('Digit1', 'KeyA') e modificadores, ou null */
+	function parse( text ) {
+		var k = ronda.palette.parseKey( text ),
+			key = k && k.key;
+
+		if ( !key || key.length !== 1 || !/[a-z0-9]/.test( key ) ) {
+			return null;
+		}
+		return { ctrl: k.ctrl, alt: k.alt, shift: k.shift, code: /\d/.test( key ) ? 'Digit' + key : 'Key' + key.toUpperCase() };
+	}
+
+	function matches( e, k ) {
+		return !!k && ( e.ctrlKey || e.metaKey ) === k.ctrl && e.altKey === k.alt && e.shiftKey === k.shift && e.code === k.code;
+	}
+
+	/** Atalho (texto) de um módulo, ou '' */
+	function labelFor( id ) {
+		var t = ( ronda.config.shortcuts || {} )[ id ];
+
+		return t && parse( t ) ? String( t ) : '';
+	}
+
+	/** Id da ação do evento, entre as configuradas, ou null */
+	function actionFor( e ) {
+		var map = ronda.config.shortcuts || {},
+			found = null;
+
+		Object.keys( map ).some( function ( id ) {
+			if ( matches( e, parse( map[ id ] ) ) ) {
+				found = id;
+				return true;
+			}
+			return false;
+		} );
+		return found;
+	}
+
+	function run( id ) {
+		var ctx = ronda.ctx,
+			mod, $link;
+
+		if ( id === 'vandalismo' ) {
+			$link = $( '.ronda-quick .ronda-quick-vandal' ).first();
+			if ( $link.length ) {
+				$link.trigger( 'click' );
+				return true;
+			}
+			return false;
+		}
+		mod = ronda.getModule( id );
+		if ( mod && ctx ) {
+			try {
+				if ( !mod.isAvailable( ctx ) ) {
+					return false;
+				}
+			} catch ( err ) {
+				return false;
+			}
+			mod.open( ctx );
+			return true;
+		}
+		return false;
+	}
+
+	$( document ).on( 'keydown.rondaAtalhos', function ( e ) {
+		var id;
+
+		if ( !ronda.ctx || ronda.ctx.type !== 'diff' || ronda.palette.typing( e.target ) || $( '.ui-dialog:visible' ).length ) {
+			return;
+		}
+		id = actionFor( e );
+		if ( id && run( id ) ) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}
+	} );
+
+	return { parse: parse, matches: matches, labelFor: labelFor, actionFor: actionFor, run: run };
 }() );
 
 // jQuery 3 executa isto depois do código síncrono: todos os arquivos já se registraram

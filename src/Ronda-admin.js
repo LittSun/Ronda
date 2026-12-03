@@ -834,7 +834,35 @@ function linkRows( a, b ) {
 	return $btn;
 }
 
-function showForm( ctx, page, restrictions, reasonGroups ) {
+/**
+ * Proteção sugerida pelas proteções anteriores (registro de proteção): o último nível de
+ * edição usado (ou o primeiro nível acima de "todos") e a duração pela escada
+ * ronda.catalog.protectLadder (1.ª proteção no primeiro degrau, e assim por diante).
+ * @param {Array} events logevents (type protect), do mais novo para o mais antigo
+ * @param {Array} levels níveis da wiki, sem o vazio
+ * @return {Object} { level, expiry, previous }
+ */
+function suggestProtection( events, levels, ladder ) {
+	var protects = ( events || [] ).filter( function ( e ) {
+			return e.action === 'protect' || e.action === 'modify';
+		} ),
+		last = null;
+
+	ladder = ladder && ladder.length ? ladder : [ '1 week' ];
+	protects.some( function ( e ) {
+		var d = ( ( e.params || {} ).details || [] ).filter( function ( x ) {
+			return x.type === 'edit' && x.level && levels.indexOf( x.level ) !== -1;
+		} )[ 0 ];
+
+		last = d ? d.level : null;
+		return !!last;
+	} );
+	return { level: last || levels[ 0 ] || '', expiry: ladder[ Math.min( protects.length, ladder.length - 1 ) ], previous: protects.length };
+}
+
+ronda.protectSuggest = suggestProtection;
+
+function showForm( ctx, page, restrictions, reasonGroups, protectLog ) {
 	var types = page.restrictiontypes || ( ctx.exists ? [ 'edit', 'move' ] : [ 'create' ] ),
 		levels = [ '' ].concat( restrictions.levels.filter( function ( l ) {
 			return l !== '';
@@ -910,6 +938,31 @@ function showForm( ctx, page, restrictions, reasonGroups ) {
 		$table,
 		reasonFields.$element
 	);
+
+	// Sem proteção de edição agora: nível e duração sugeridos pelas proteções anteriores
+	if ( rows.edit && !current.edit && protectLog ) {
+		( function () {
+			var sug = suggestProtection( protectLog, levels.filter( Boolean ), ronda.catalog.protectLadder ),
+				opt = ronda.blockSuggest ? ronda.blockSuggest.closest( rows.edit.$expiry.children( 'option' ).map( function () {
+					return this.value;
+				} ).get().filter( function ( v ) {
+					return v !== 'other' && v !== 'existing';
+				} ), sug.expiry ) : null;
+
+			if ( !sug.level ) {
+				return;
+			}
+			rows.edit.$level.val( sug.level );
+			if ( opt ) {
+				rows.edit.$expiry.val( opt );
+			}
+			// "change" leva a sugestão também à moção, se as linhas estiverem ligadas
+			rows.edit.$level.trigger( 'change' );
+			ronda.ui.refreshSelect( rows.edit.$expiry );
+			$table.after( $( '<div class="ronda-protect-sugestao"></div>' ).text( ronda.msg( 'admin-protecao-sugerida',
+				levelLabel( sug.level ), rows.edit.$expiry.find( 'option:selected' ).text(), sug.previous ) ) );
+		}() );
+	}
 
 	if ( rows.edit ) {
 		cbCascade = ronda.ui.checkbox(
@@ -1000,7 +1053,13 @@ function open( ctx ) {
 		siprop: 'restrictions',
 		titles: ctx.page,
 		prop: 'info',
-		inprop: 'protection'
+		inprop: 'protection',
+		// Proteções anteriores, para sugerir nível e duração
+		list: 'logevents',
+		letype: 'protect',
+		letitle: ctx.page,
+		leprop: 'type|timestamp|details',
+		lelimit: 50
 	} ).then( function ( data ) {
 		var restrictions = data.query.restrictions,
 			page = data.query.pages[ 0 ],
@@ -1019,7 +1078,7 @@ function open( ctx ) {
 			ronda.reasons( 'protect-dropdown', ctx ),
 			ronda.loadMessages( keys )
 		).then( function ( reasonGroups ) {
-			showForm( ctx, page, restrictions, reasonGroups );
+			showForm( ctx, page, restrictions, reasonGroups, data.query.logevents || null );
 		} );
 	} ).then( null, ronda.fail );
 }
@@ -1109,6 +1168,47 @@ function rollbackerReasons( groups ) {
 
 ronda.blockLimits = { isLimitedBlocker: isLimitedBlocker, expirySeconds: expirySeconds, rollbackerReasons: rollbackerReasons };
 
+/* ---------------- Duração sugerida ---------------- */
+
+/**
+ * Duração sugerida pelo número de bloqueios anteriores (registro de bloqueio), numa escada
+ * por tipo de conta (ronda.catalog.blockLadder): o 1.º bloqueio usa o primeiro degrau, e assim por diante.
+ * @param {Array} events Registro de bloqueio (logevents) do alvo
+ * @param {string} kind 'ip' | 'temp' | 'user'
+ * @return {Object} { value, previous }
+ */
+function suggestBlock( events, kind, ladders ) {
+	var ladder = ( ladders || {} )[ kind ] || [ '1 day' ],
+		previous = ( events || [] ).filter( function ( e ) {
+			return e.action === 'block' || e.action === 'reblock';
+		} ).length;
+
+	return { value: ladder[ Math.min( previous, ladder.length - 1 ) ], previous: previous };
+}
+
+/** Opção do menu mais próxima de uma duração ('infinite' = Infinity), ou null */
+function closestOption( values, value ) {
+	var target = /^infinit/.test( value ) ? Infinity : expirySeconds( value ),
+		best = null,
+		bestDiff = Infinity;
+
+	( values || [] ).forEach( function ( v ) {
+		var sec = /^infinit|^never$/.test( v ) ? Infinity : expirySeconds( v ),
+			diff = sec === Infinity && target === Infinity ? 0
+				: sec === Infinity || target === Infinity ? Infinity : Math.abs( Math.log( sec / target ) );
+
+		if ( sec !== Infinity || target === Infinity ) {
+			if ( diff < bestDiff ) {
+				best = v;
+				bestDiff = diff;
+			}
+		}
+	} );
+	return best;
+}
+
+ronda.blockSuggest = { suggest: suggestBlock, closest: closestOption };
+
 /**
  * API do módulo de notificação de bloqueio (mw.libs.blockNotificationButton),
  * carregada do gadget ou, se ele não existir, da página do módulo.
@@ -1182,7 +1282,7 @@ function notifyBlock( user, tpl, expiryLabel, reason, partial ) {
 	} );
 }
 
-function showForm( ctx, user, isIP, blocks, reasonGroups ) {
+function showForm( ctx, user, isIP, blocks, reasonGroups, blockLog ) {
 	var limited = isLimitedBlocker(),
 		// Bloqueios do próprio alvo (com multibloqueios, pode haver mais de um)
 		own = blocks.filter( function ( b ) {
@@ -1204,6 +1304,9 @@ function showForm( ctx, user, isIP, blocks, reasonGroups ) {
 		restr = restrictionsOf( current ),
 		$expiry = ronda.ui.expirySelect( 'ipboptions' ),
 		$expiryOther = ronda.ui.text( '', ronda.msg( 'admin-ex-3-days-2027-01-01' ) ),
+		// Prazo indeterminado sem passar pelo menu (não para reversores, limitados a 24 h)
+		term = ronda.ui.radios( [ [ 'fixed', ronda.msg( 'admin-prazo-definido' ) ], [ 'infinite', ronda.msg( 'admin-prazo-indeterminado' ) ] ], 'fixed' ),
+		$suggest = $( '<div class="ronda-block-sugestao"></div>' ),
 		reasonFields = limited
 			? ronda.ui.reasonFields( function ( refresh ) {
 				return ronda.reasons( 'ipbreason-dropdown', null, refresh ).then( rollbackerReasons );
@@ -1370,7 +1473,7 @@ function showForm( ctx, user, isIP, blocks, reasonGroups ) {
 		$editArea
 	);
 	$editArea.append(
-		ronda.ui.row( ronda.msg( 'admin-duracao' ), $expiry ),
+		ronda.ui.row( ronda.msg( 'admin-duracao' ), limited ? $expiry : $( '<div></div>' ).append( term.$element, $expiry, $suggest ) ),
 		$otherRow,
 		reasonFields.$element,
 		$( '<fieldset class="ui-widget-content ui-corner-all"></fieldset>' ).append(
@@ -1405,8 +1508,13 @@ function showForm( ctx, user, isIP, blocks, reasonGroups ) {
 			return;
 		}
 
-		expiry = ronda.ui.expiryValue( $expiry, $expiryOther );
-		expiryLabel = ronda.ui.expiryLabel( $expiry, $expiryOther );
+		if ( !limited && term.value() === 'infinite' ) {
+			expiry = 'infinite';
+			expiryLabel = ronda.msg( 'admin-prazo-indeterminado-rotulo' );
+		} else {
+			expiry = ronda.ui.expiryValue( $expiry, $expiryOther );
+			expiryLabel = ronda.ui.expiryLabel( $expiry, $expiryOther );
+		}
 		reason = reasonFields.value();
 
 		ok = ronda.ui.require( $expiryOther, !!expiry );
@@ -1495,8 +1603,41 @@ function showForm( ctx, user, isIP, blocks, reasonGroups ) {
 	} );
 
 	ronda.ui.onChange( $expiry, function () {
-		$otherRow.toggle( $expiry.val() === 'other' );
+		$otherRow.toggle( $expiry.val() === 'other' && term.value() !== 'infinite' );
 	} );
+
+	/** Prazo indeterminado: o menu e a duração livre saem de cena */
+	function refreshTerm() {
+		var inf = !limited && term.value() === 'infinite';
+
+		$expiry.prop( 'disabled', inf );
+		ronda.ui.refreshSelect( $expiry );
+		$otherRow.toggle( !inf && $expiry.val() === 'other' );
+	}
+	term.onChange( refreshTerm );
+
+	// Duração sugerida para um bloqueio novo, pelos bloqueios anteriores
+	if ( !current && !limited && blockLog ) {
+		( function () {
+			var kind = isIP ? 'ip' : mw.util.isTemporaryUser && mw.util.isTemporaryUser( user ) ? 'temp' : 'user',
+				sug = suggestBlock( blockLog, kind, ronda.catalog.blockLadder ),
+				opt = closestOption( $expiry.children( 'option' ).map( function () {
+					return this.value;
+				} ).get().filter( function ( v ) {
+					return v !== 'other';
+				} ), sug.value );
+
+			if ( /^infinit/.test( sug.value ) ) {
+				term.set( 'infinite' );
+			} else if ( opt ) {
+				$expiry.val( opt );
+				ronda.ui.refreshSelect( $expiry );
+			}
+			$suggest.text( ronda.msg( 'admin-duracao-sugerida', /^infinit/.test( sug.value ) ? ronda.msg( 'admin-prazo-indeterminado-rotulo' )
+				: $expiry.find( 'option:selected' ).text(), sug.previous ) );
+			refreshTerm();
+		}() );
+	}
 
 	ronda.ui.onChange( $mode, refreshMode );
 
@@ -1556,6 +1697,13 @@ function open( ctx ) {
 
 	query[ isIP ? 'bkip' : 'bkusers' ] = user;
 
+	// Bloqueios anteriores, para sugerir a duração
+	query.list += '|logevents';
+	query.letype = 'block';
+	query.letitle = mw.config.get( 'wgFormattedNamespaces' )[ 2 ] + ':' + user;
+	query.leprop = 'type|timestamp';
+	query.lelimit = 50;
+
 	// Reversores não bloqueiam contas confirmadas (autoconfirmadas ou confirmadas manualmente)
 	if ( isLimitedBlocker() && !isIP ) {
 		query.list += '|users';
@@ -1575,7 +1723,7 @@ function open( ctx ) {
 			refuseConfirmed( ctx, user );
 			return;
 		}
-		showForm( ctx, user, isIP, q.blocks || [], reasonGroups );
+		showForm( ctx, user, isIP, q.blocks || [], reasonGroups, q.logevents || null );
 	}, ronda.fail );
 }
 
@@ -2256,5 +2404,304 @@ ronda.registerModule( {
 	},
 	open: openBatch
 } );
+
+}( window.ronda ) );
+
+/* ================================================================== *
+ * Ocultar revisão (e suprimir, para supressores) direto no diff, e
+ * estatutos de usuário pelo painel Informações (como o AssistenteDeEstatutos:
+ * só os grupos que a conta pode atribuir ou remover, conferência antes de
+ * gravar e a mensagem de boas-vindas ao estatuto na discussão).
+ * ================================================================== */
+( function ( ronda ) {
+'use strict';
+
+// Ronda já carregado (ex.: script de usuário e gadget juntos): esta cópia não faz nada
+if ( ronda.duplicate ) {
+	return;
+}
+
+/* ---------------- Ocultar revisão ---------------- */
+
+/**
+ * Parâmetros de action=revisiondelete (puro).
+ * @param {Object} o { title, revid, content, comment, user, suppress, reason }
+ */
+function revdelParams( o ) {
+	var hide = [ 'content', 'comment', 'user' ].filter( function ( k ) {
+		return o[ k ];
+	} );
+
+	return hide.length ? {
+		action: 'revisiondelete',
+		type: 'revision',
+		target: o.title,
+		ids: String( o.revid ),
+		hide: hide.join( '|' ),
+		suppress: o.suppress ? 'yes' : 'nochange',
+		reason: o.reason
+	} : null;
+}
+
+function openRevdel( ctx ) {
+	var canSuppress = ronda.can( 'suppressrevision' ),
+		cbContent = ronda.ui.checkbox( ronda.msg( 'admin-ocultar-conteudo' ), true ),
+		cbComment = ronda.ui.checkbox( ronda.msg( 'admin-ocultar-resumo' ), false ),
+		cbUser = ronda.ui.checkbox( ronda.msg( 'admin-ocultar-usuario' ), false ),
+		cbSuppress = ronda.ui.checkbox( ronda.msg( 'admin-ocultar-suprimir' ), false ),
+		$dlg;
+
+	ronda.reasons( 'revdelete-reason-dropdown', ctx ).then( function ( groups ) {
+		var reasonFields = ronda.ui.reasonFields( 'revdelete-reason-dropdown', ctx, groups ),
+			$content = $( '<div></div>' ).append(
+				ronda.ui.message( 'highlight', ronda.msg( 'admin-ocultar-revisao-info', ctx.newId, ctx.targetUser || '?' ) ),
+				$( '<fieldset class="ui-widget-content ui-corner-all"></fieldset>' ).append(
+					$( '<legend></legend>' ).text( ronda.msg( 'admin-ocultar-o-que' ) ),
+					cbContent.$element, cbComment.$element, cbUser.$element, canSuppress ? cbSuppress.$element : $() ),
+				reasonFields.$element );
+
+		function submit() {
+			var reason = reasonFields.value(),
+				params = revdelParams( { title: ctx.page, revid: ctx.newId, content: cbContent.isChecked(), comment: cbComment.isChecked(),
+					user: cbUser.isChecked(), suppress: canSuppress && cbSuppress.isChecked(), reason: reason } );
+
+			if ( !params ) {
+				mw.notify( ronda.msg( 'admin-ocultar-nada' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				return;
+			}
+			if ( !ronda.ui.require( reasonFields.$extra, !!reason ) ) {
+				return;
+			}
+			ronda.ui.setBusy( $dlg, true );
+			ronda.post( params ).then( function () {
+				mw.notify( ronda.msg( params.suppress === 'yes' ? 'admin-ocultar-suprimida' : 'admin-ocultar-feito', ctx.newId ),
+					{ type: 'success', title: ronda.msg( 'core-nome' ) } );
+				ronda.ui.close( $dlg );
+				location.reload();
+			}, function ( code, data ) {
+				ronda.ui.setBusy( $dlg, false );
+				ronda.fail( code, data );
+			} );
+		}
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'admin-ocultar-titulo', ctx.newId ),
+			width: 560,
+			content: $content,
+			buttons: [ { text: ronda.msg( 'admin-ocultar-botao' ), 'class': 'ui-priority-primary ui-button-red', click: submit },
+				{ text: ronda.msg( 'core-cancelar' ), click: function () {
+					ronda.ui.close( $dlg );
+				} } ]
+		} );
+	}, ronda.fail );
+}
+
+ronda.registerModule( {
+	id: 'ocultar',
+	admin: true,
+	rights: [ 'deleterevision' ],
+	label: ronda.msg( 'admin-ocultar-rotulo' ),
+	title: ronda.msg( 'admin-ocultar-dica' ),
+	order: 47,
+	isAvailable: function ( ctx ) {
+		return ctx.type === 'diff' && !!ctx.newId && ronda.can( 'deleterevision' );
+	},
+	open: openRevdel
+} );
+
+/* ---------------- Estatutos ---------------- */
+
+var changeable = null;
+
+/** Grupos que a conta pode atribuir e remover (uma consulta por página) */
+function changeableGroups() {
+	var mine = mw.config.get( 'wgUserGroups' ) || [];
+
+	// Só quem pode alterar algum estatuto (administradores, burocratas, quem tem userrights) consulta
+	if ( !ronda.can( 'userrights' ) && !mine.some( function ( g ) {
+		return [ 'sysop', 'bureaucrat', 'steward' ].indexOf( g ) !== -1;
+	} ) ) {
+		return $.Deferred().resolve( { add: [], remove: [], all: [] } ).promise();
+	}
+	if ( !changeable ) {
+		changeable = ronda.api.get( { action: 'query', meta: 'userinfo', uiprop: 'changeablegroups' } ).then( function ( d ) {
+			var cg = ( ( d.query || {} ).userinfo || {} ).changeablegroups || {},
+				add = ( cg.add || [] ).slice().sort(),
+				remove = ( cg.remove || [] ).slice().sort();
+
+			return { add: add, remove: remove, all: add.concat( remove.filter( function ( g ) {
+				return add.indexOf( g ) === -1;
+			} ) ).sort() };
+		}, function () {
+			return $.Deferred().resolve( { add: [], remove: [], all: [] } ).promise();
+		} );
+	}
+	return changeable;
+}
+
+/**
+ * O que mudar (puro): marcados que a pessoa ainda não tem entram; desmarcados que ela tem saem.
+ * @return {Object} { add: [], remove: [] }
+ */
+function rightsChange( current, checked, cg ) {
+	return {
+		add: checked.filter( function ( g ) {
+			return current.indexOf( g ) === -1 && cg.add.indexOf( g ) !== -1;
+		} ),
+		remove: cg.all.filter( function ( g ) {
+			return current.indexOf( g ) !== -1 && checked.indexOf( g ) === -1 && cg.remove.indexOf( g ) !== -1;
+		} )
+	};
+}
+
+/** Mensagens de boas-vindas aos estatutos recebidos (ronda.catalog.groupMessages), ou '' */
+function welcomeText( added ) {
+	var map = ronda.catalog.groupMessages || {};
+
+	return added.filter( function ( g ) {
+		return !!map[ g ];
+	} ).map( function ( g ) {
+		return map[ g ];
+	} ).join( '\n\n' );
+}
+
+function groupLabel( g ) {
+	var key = 'group-' + g + '-member';
+
+	return mw.message( key ).exists() ? mw.message( key ).text() : g;
+}
+
+function userGroups( user ) {
+	return ronda.api.get( { action: 'query', list: 'users', ususers: user, usprop: 'groups' } ).then( function ( d ) {
+		var u = ( ( d.query || {} ).users || [] )[ 0 ];
+
+		if ( !u || u.missing || u.invalid ) {
+			return $.Deferred().reject( 'nosuchuser' ).promise();
+		}
+		return u.groups || [];
+	} );
+}
+
+function openRights( ctx ) {
+	var user = ctx.targetUser;
+
+	$.when( changeableGroups(), userGroups( user ) ).then( function ( cg, groups ) {
+		return ronda.loadMessages( cg.all.map( function ( g ) {
+			return 'group-' + g + '-member';
+		} ) ).then( function () {
+			return [ cg, groups ];
+		}, function () {
+			return [ cg, groups ];
+		} );
+	} ).then( function ( r ) {
+		var cg = r[ 0 ],
+			current = cg.all.filter( function ( g ) {
+				return r[ 1 ].indexOf( g ) !== -1;
+			} ),
+			boxes = {},
+			$reason = ronda.ui.text( '', ronda.msg( 'admin-estatutos-motivo-dica' ) ),
+			cbWelcome = ronda.ui.checkbox( ronda.msg( 'admin-estatutos-mensagem' ), true ),
+			$list = $( '<fieldset class="ui-widget-content ui-corner-all ronda-estatutos"></fieldset>' )
+				.append( $( '<legend></legend>' ).text( ronda.msg( 'admin-estatutos-grupos' ) ) ),
+			$dlg;
+
+		if ( !cg.all.length ) {
+			mw.notify( ronda.msg( 'admin-estatutos-nenhum' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+			return;
+		}
+
+		cg.all.forEach( function ( g ) {
+			var has = current.indexOf( g ) !== -1,
+				locked = has ? cg.remove.indexOf( g ) === -1 : cg.add.indexOf( g ) === -1,
+				cb = ronda.ui.checkbox( groupLabel( g ) + ( has ? ' ' + ronda.msg( 'admin-estatutos-atual' ) : '' ), has );
+
+			cb.$input.prop( 'disabled', locked );
+			if ( locked ) {
+				cb.$element.addClass( 'ronda-estatuto-travado' ).attr( 'title', ronda.msg( has ? 'admin-estatutos-nao-remove' : 'admin-estatutos-nao-atribui' ) );
+			}
+			boxes[ g ] = cb;
+			$list.append( cb.$element );
+		} );
+
+		function submit() {
+			var checked = cg.all.filter( function ( g ) {
+					return boxes[ g ].isChecked();
+				} ),
+				change = rightsChange( current, checked, cg ),
+				reason = $reason.val().trim();
+
+			if ( !change.add.length && !change.remove.length ) {
+				mw.notify( ronda.msg( 'admin-estatutos-sem-mudanca' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				return;
+			}
+			if ( !ronda.ui.require( $reason, !!reason ) ) {
+				return;
+			}
+			ronda.ui.setBusy( $dlg, true );
+			// Os estatutos mudaram desde que o diálogo abriu? Então não grava nada
+			userGroups( user ).then( function ( now ) {
+				var nowMine = cg.all.filter( function ( g ) {
+					return now.indexOf( g ) !== -1;
+				} );
+
+				if ( nowMine.slice().sort().join( '|' ) !== current.slice().sort().join( '|' ) ) {
+					return $.Deferred().reject( 'ronda-estatutos-mudaram' ).promise();
+				}
+				return ronda.api.postWithToken( 'userrights', ronda.params( $.extend( {
+					action: 'userrights',
+					user: user,
+					reason: reason
+				}, change.add.length ? { add: change.add.join( '|' ) } : {}, change.remove.length ? { remove: change.remove.join( '|' ) } : {} ) ) );
+			} ).then( function ( d ) {
+				var ur = d && d.userrights,
+					added = ur ? ( ur.added || [] ).map( function ( a ) {
+						return typeof a === 'string' ? a : a.group;
+					} ) : change.add,
+					text = welcomeText( added );
+
+				mw.notify( ronda.msg( 'admin-estatutos-feito', user ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+				if ( !text || !cbWelcome.isChecked() ) {
+					return;
+				}
+				// Falha só na mensagem não desfaz os estatutos: vira aviso
+				return ronda.post( {
+					action: 'edit',
+					title: mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user,
+					appendtext: '\n' + text,
+					summary: ronda.msg( 'admin-estatutos-resumo-mensagem' ),
+					watchlist: ronda.config.watchlist,
+					watchlistexpiry: ronda.watchExpiry( 'warn' )
+				} ).then( null, function () {
+					mw.notify( ronda.msg( 'admin-estatutos-mensagem-falhou' ), { type: 'warn', autoHide: false, title: ronda.msg( 'core-nome' ) } );
+					return $.Deferred().resolve().promise();
+				} );
+			} ).then( function () {
+				ronda.ui.close( $dlg );
+			}, function ( code, data ) {
+				ronda.ui.setBusy( $dlg, false );
+				if ( code === 'ronda-estatutos-mudaram' ) {
+					mw.notify( ronda.msg( 'admin-estatutos-mudaram', user ), { type: 'error', title: ronda.msg( 'core-nome' ) } );
+				} else {
+					ronda.fail( code, data );
+				}
+			} );
+		}
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'admin-estatutos-titulo', user ),
+			width: 520,
+			content: $( '<div></div>' ).append( $list, ronda.ui.row( ronda.msg( 'admin-estatutos-motivo' ), $reason ),
+				welcomeText( cg.add ) ? cbWelcome.$element : $(),
+				$( '<p class="ronda-estatutos-log"></p>' ).append( $( '<a target="_blank"></a>' )
+					.attr( 'href', mw.util.getUrl( 'Special:UserRights/' + user ) ).text( ronda.msg( 'admin-estatutos-especial' ) ) ) ),
+			buttons: [ { text: ronda.msg( 'admin-estatutos-botao' ), 'class': 'ui-priority-primary ui-button-blue', click: submit },
+				{ text: ronda.msg( 'core-cancelar' ), click: function () {
+					ronda.ui.close( $dlg );
+				} } ]
+		} );
+	}, ronda.fail );
+}
+
+ronda.rights = { changeable: changeableGroups, change: rightsChange, welcome: welcomeText, open: openRights, revdelParams: revdelParams };
 
 }( window.ronda ) );

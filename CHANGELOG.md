@@ -3,6 +3,39 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.2 — 03/12/2026
+- **Informações do usuário › Verificação**: linha nova com o caso em Wikipédia:Pedidos a verificadores/Caso/<nome>, se houver, marcado como "caso aberto (desde 29 de novembro de 2026)" ou "caso encerrado". Aberto é o caso listado em "Investigações em andamento" na página principal dos pedidos, porque a página do caso não marca a situação. A linha também mostra quantas páginas estão em "!Fantoches de <nome>" e "!Fantoches suspeitos de <nome>", com ligação para cada categoria. Faixas de IP ficam de fora.
+- **Informações pela paleta de comandos**: com o painel de um usuário aberto, pedir pela paleta (Ctrl+K) as Informações de outro só fechava o painel. Ele era guardado só pelo nome ("info") e, já montado, apenas alternava. Agora cada painel guarda o alvo (página e usuário), e um alvo diferente refaz o painel e o mostra. O mesmo alvo continua abrindo e fechando.
+
+## 0.17.1 — 03/12/2026
+- **Filas de pedidos**: a detecção de pedido aberto ou respondido passa a ser a do AssistenteEncerramentos. Cada pedido é uma seção de nível 2; está respondido quando, logo depois do título (sem contar comentários), começa por {{Respondido|…}} ou {{Respondido2|…}}. Títulos dentro de comentários, `<nowiki>`, `<pre>` e `<syntaxhighlight>` não contam, e subseções (===) ficam dentro do pedido. A lista de predefinições de resposta (`ronda.catalog.requestClosed`) sai. Pedidos sem assinatura também entram, no fim da fila. A data vem da primeira assinatura, nos dois formatos da pt.wiki ("10h00min de 2 de março de 2026 (UTC)" e "10:00, 2 mar. 2026 (UTC)"), e títulos com {{u|Fulano}} aparecem como "Fulano".
+- **Nova fila Notificações de incidentes** (quem pode bloquear), desligável em Preferências › Filas. A caixa das preferências gravava `adminQueues.incidents`, que a fila não lê; agora grava `adminQueues.incident`.
+
+## 0.17.0 — 03/12/2026
+Nova série, a partir do mapa de histórias por cargo.
+
+**Patrulha e reversão**
+- **Já revertido**: antes de reverter, o Ronda confere se a edição mais recente é uma reversão de outra pessoa (etiquetas do MediaWiki) feita depois das edições do usuário. No Reverter, o diálogo mostra "Já revertido por X (há N)"; nos links rápidos, a reversão não acontece e o motivo aparece no lugar dos links.
+- **Atalhos no diff**, com Alt+Shift como os do MediaWiki: 1 Reverter, 2 reverter como vandalismo (link rápido), A Avisar, B Bloquear, 3 Informações, 4 Próxima da fila. As teclas A, B e os números não colidem com os atalhos do MediaWiki. Mudam (ou se desligam) em Preferências › Barra, e a dica de cada botão mostra o seu atalho. Não valem dentro de campos de texto nem com uma janela aberta.
+- **Notificação de vandalismo com os diffs**: a notificação feita pelo Avisar (depois do terceiro aviso) e a do Pedido › Vandalismo levam as edições do usuário revertidas nos últimos 7 dias (etiqueta "revertida"), até 10, como "Edições revertidas: [[Especial:Diff/…|1]], …". No Pedido, dá para desmarcar.
+
+**Eliminação**
+- **Filas › Minhas propostas**: as páginas que você propôs pelo Ronda para ER, ESR ou consenso, com a regra, a data e o desfecho (eliminada, em análise, mantida), com filtro por desfecho. O registro fica na conta (opção `userjs-ronda-propostas`), não no navegador; guarda até 100 propostas dos últimos 180 dias. Nada é registrado no modo de simulação.
+- **Fila Eliminação rápida com sinais**: em cada página, se já foi eliminada antes (com o registro), se há aviso numa discussão de usuário (ligação para a página) ou não, e se a discussão da página fala em impugnação.
+- **Recusar ER** (para quem pode eliminar, em páginas com ER): retira a marcação com o motivo no resumo, avisa quem marcou (marcado por padrão) e, se escolhido, abre em seguida a proposta de ESR ou de consenso para a mesma página. Funciona também no formulário de edição.
+
+**Administração**
+- **Filas de pedidos sem resposta**: Pedidos de proteção (quem protege), Pedidos de restauro (quem restaura) e Notificações de vandalismo (quem bloqueia). Cada item é uma seção com assinatura e sem predefinição de resposta ({{Feito}}, {{Não feito}}, {{Respondido}}…, lista em `ronda.catalog.requestClosed`), dos mais antigos para os mais novos, com o link para a seção. Desligáveis em Preferências › Filas.
+- **Bloquear**: para um bloqueio novo, a duração vem sugerida e já escolhida pelo número de bloqueios anteriores, numa escada por tipo de conta (IP: 31 h, 1 semana, 1 mês…; conta: 1 dia, 1 semana, 1 mês, indefinido). Um botão **Prazo indeterminado** dispensa procurar "indefinido" no menu. Reversores continuam limitados a 24 h, sem o botão.
+- **Proteger**: sem proteção de edição em vigor, o nível (o último usado, ou o primeiro acima de "todos") e a duração (pela escada de proteções anteriores) vêm sugeridos.
+- **Ocultar** (quem pode ocultar revisões, no diff): oculta o conteúdo, o resumo ou o nome da versão nova; supressores também podem suprimir. Motivos de MediaWiki:Revdelete-reason-dropdown.
+
+**Estatutos e investigação** (painel Informações do usuário)
+- **Estatutos**: quem pode atribuir ou remover algum grupo vê "estatutos" nas ações. O diálogo mostra só os grupos que a sua conta pode alterar (os outros, travados), confere antes de gravar se os estatutos mudaram desde que abriu e deixa a mensagem de boas-vindas ao estatuto na discussão ({{Novo reversor}}, {{Novo autorrevisor}}…). Se só a mensagem falhar, os estatutos ficam e aparece um aviso. Mesmo modelo do AssistenteDeEstatutos.
+- **Investigação** (verificadores): "adicionar à investigação" guarda a conta neste navegador (até 10). Com contas guardadas, **abrir** leva à Especial:Investigate já com elas, sem justificativa.
+
+**Para desenvolvedores**: `ronda.shortcuts`, `ronda.proposals`, `ronda.reverted`, `ronda.revert.alreadyReverted`, `ronda.blockSuggest`, `ronda.protectSuggest`, `ronda.rights`, `ronda.investigation`, `ronda.ui.radios` e `ronda.saveOption`; catálogo: `requestQueues`, `requestClosed`, `groupMessages`, `blockLadder`, `protectLadder`.
+
 ## 0.16.3 — 03/12/2026
 - **Botão Mais**: ficava cerca de 1 px mais alto que os outros botões da barra. A seta ▾ vem de outra fonte, mais alta, e aumentava a linha do texto. Agora a seta fica num elemento próprio, com altura de linha zero, e o botão tem a mesma altura dos demais. Ao abrir e fechar, só o texto muda ("Mais ▾" / "Menos ▴").
 
