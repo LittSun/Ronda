@@ -50,23 +50,23 @@ A regra geral segue o FastButtons: o que marca o texto da página aparece na lei
 **Formulário de edição** (como no FastButtons): Manutenção, Esboço, #R, ER e ESR aplicam a alteração na caixa de texto e acrescentam o resumo, sem salvar. Os avisos ao criador e os registros posteriores são enviados quando você clica em "Publicar alterações".
 
 ### Reverter
-Substitui o "Reverter" e o "+comentário" do DiffTools.
-- Volta à versão da esquerda do diff com `undo`/`undoafter`, a partir da versão atual. O DiffTools gravava o texto antigo por cima, o que apagava sem aviso edições de outras pessoas feitas depois.
+Substitui o "Reverter" e o "+comentário" do Reversão e Avisos.
+- Volta à versão da esquerda do diff com `undo`/`undoafter`, a partir da versão atual. O Reversão e Avisos gravava o texto antigo por cima, o que apagava sem aviso edições de outras pessoas feitas depois.
 - Antes de reverter, lista quem editou depois da versão da esquerda. Se houver outras pessoas além do usuário revertido, mostra os nomes e só prossegue com a confirmação "Reverter mesmo assim".
 - Com o direito `rollback`, oferece a reversão rápida quando ela tem exatamente o mesmo efeito (todas as edições posteriores são do usuário revertido e a versão restaurada é de outra pessoa).
 - Comentário opcional acrescentado ao resumo. As edições desfeitas são sempre marcadas como patrulhadas (`ronda.patrolRevisions`, com `action=patrol` por `revid`), para quem pode patrulhar; o mesmo vale para os links rápidos, Reverter várias e restaurar.
 - Os avisos escolhidos no mesmo diálogo só são enviados se a reversão der certo.
 
 ### Avisar (múltipla escolha)
-Substitui os avisos do DiffTools e o menu "Aviso" do FastButtons, com um catálogo único (`ronda.catalog.warnings`, 60 avisos em 7 grupos).
+Substitui os avisos do Reversão e Avisos e o menu "Aviso" do FastButtons, com um catálogo único (`ronda.catalog.warnings`, 60 avisos em 7 grupos).
 - Vários avisos de uma vez, numa única edição da discussão do usuário. Campos extras (regra da ER, URL copiada etc.) aparecem ao marcar o aviso.
 - **Nível sugerido** para os avisos em série. O Ronda olha a discussão do usuário dos últimos 30 dias (configurável):
   - marcas ocultas que ele mesmo deixa depois de cada aviso (`<!-- ronda-aviso:vandalismo:2:2026-11-09 -->`);
-  - resumos de edição do DiffTools ("Aviso sobre…", "Segundo aviso sobre…", "Bem vindo + Aviso sobre…") e, quando possível, do FastButtons.
+  - resumos de edição do Reversão e Avisos ("Aviso sobre…", "Segundo aviso sobre…", "Bem vindo + Aviso sobre…") e, quando possível, do FastButtons.
   
   A ficha mostra o último nível recebido (ex.: "Vandalismo · 2") e o menu já vem no nível seguinte. Depois do terceiro aviso, o Ronda sugere o bloqueio: abre o módulo Bloquear para quem pode bloquear ou leva aos pedidos de notificação de vandalismo.
-- Os resumos seguem o padrão do DiffTools ("Segundo aviso sobre vandalismo"), para que o histórico continue legível pelas duas ferramentas durante a transição.
-- Boas-vindas opcionais junto do aviso (o "bv+1" do DiffTools); a opção vem marcada quando a discussão ainda não existe.
+- Os resumos seguem o padrão do Reversão e Avisos ("Segundo aviso sobre vandalismo"), para que o histórico continue legível pelas duas ferramentas durante a transição.
+- Boas-vindas opcionais junto do aviso (o "bv+1" do Reversão e Avisos); a opção vem marcada quando a discussão ainda não existe.
 - Avisos só para IPs ou só para contas aparecem conforme o caso.
 - **Favoritos**: a estrela ao lado de cada aviso o põe no grupo **Favoritos**, no topo da lista, no Avisar e no Reverter. A lista fica salva na conta (opção `userjs-ronda-favoritos`, separada das preferências) e vale em qualquer navegador.
 - **Nome impróprio**: aviso, com observação opcional (parâmetro 1 da predefinição, como no FastButtons), e, opcionalmente, pedido em WP:Pedidos/Revisão de nomes de usuário (marcado por padrão no caso ofensivo/difamatório).

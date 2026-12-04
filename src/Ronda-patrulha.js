@@ -2,7 +2,7 @@
  * Ronda — patrulha
  *
  * Reúne, num só arquivo, os módulos ligados a edições e usuários:
- * - Reverter e Avisar (sucessores do DiffTools; Avisar sempre disponível em
+ * - Reverter e Avisar (sucessores do Reversão e Avisos; Avisar sempre disponível em
  *   diffs, reversões e versões antigas);
  * - Usuário (painel do usuário-alvo, como no FastButtons);
  * - Listar (páginas vigiadas, mudanças recentes, páginas novas, edições a
@@ -13,7 +13,7 @@
  */
 
 /**
- * Ronda — módulos Reverter e Avisar (sucessores do DiffTools)
+ * Ronda — módulos Reverter e Avisar (sucessores do Reversão e Avisos)
  *
  * Reverter (no diff):
  * - Desfaz as edições até a versão da esquerda com undo/undoafter, que sempre
@@ -27,9 +27,9 @@
  * Avisar (no diff, após uma reversão, na página/discussão do usuário e nas contribuições):
  * - Avisos de múltipla escolha a partir de um catálogo único (ronda.catalog.warnings).
  * - Sugere o nível do aviso a partir da discussão do usuário: marcas ocultas
- *   deixadas pelo Ronda e resumos de edição do DiffTools/FastButtons, dentro de uma
+ *   deixadas pelo Ronda e resumos de edição do Reversão e Avisos/FastButtons, dentro de uma
  *   janela de dias configurável. Depois do terceiro aviso, sugere o bloqueio.
- * - Boas-vindas opcionais junto do aviso, como o "bv+1" do DiffTools.
+ * - Boas-vindas opcionais junto do aviso, como o "bv+1" do Reversão e Avisos.
  * - Nome impróprio: aviso + pedido em WP:Pedidos/Revisão de nomes de usuário.
  */
 /* jshint laxbreak: true */
@@ -98,7 +98,7 @@ function needsPage( item ) {
 	} );
 }
 
-/** Resumo: nível 1 = summary; níveis 2 e 3 = "Segundo/Terceiro aviso…", como no DiffTools */
+/** Resumo: nível 1 = summary; níveis 2 e 3 = "Segundo/Terceiro aviso…", como no Reversão e Avisos */
 function summaryFor( item, level ) {
 	return item.levels && LEVEL_WORDS[ level ]
 		? LEVEL_WORDS[ level ] + lcfirst( item.summary )
@@ -1529,7 +1529,7 @@ function groupList( local, global, gender ) {
 
 /**
  * Avisos em série recebidos na janela de dias, do mais recente ao mais antigo.
- * Usa a mesma detecção do Avisar (marcas ocultas e resumos do DiffTools).
+ * Usa a mesma detecção do Avisar (marcas ocultas e resumos do Reversão e Avisos).
  * @return {Array} [ { item, level, time } ]
  */
 function recentWarnings( talk, now, days ) {

@@ -1,7 +1,7 @@
 /**
  * Ronda — núcleo
  *
- * Substitui o FastButtons e convive com o DiffTools (reversão e avisos).
+ * Substitui o FastButtons e convive com o Reversão e Avisos.
  * Interface: somente o módulo nativo "jquery.ui" do MediaWiki — que é o
  * jQuery UI 1.9.2 — (dialog, button, buttonset, autocomplete, progressbar,
  * tooltip), controles nativos do HTML (<select>, caixas de seleção) e classes
@@ -240,7 +240,7 @@ function getTargetUser( type ) {
 			|| null;
 	}
 
-	// Versão antiga (?oldid=), como no DiffTools
+	// Versão antiga (?oldid=), como no Reversão e Avisos
 	if ( type === 'revision' ) {
 		return $( '#mw-revision-name .mw-userlink bdi' ).first().text()
 			|| $( '#mw-revision-name .mw-userlink' ).first().text()
@@ -2085,7 +2085,7 @@ function placeToolbar( $bar ) {
 	if ( mw.config.get( 'skin' ) === 'vector-2022' && ( $target = $( '.vector-body-before-content' ) ).length ) {
 		$target.before( $bar );
 	} else if ( mw.config.get( 'skin' ) === 'minerva' && ( $target = $( '#bodyContent' ) ).length ) {
-		// Modo móvel (Minerva), como no DiffTools
+		// Modo móvel (Minerva), como no Reversão e Avisos
 		$target.prepend( $bar );
 	} else if ( ( $target = $( '#contentSub' ) ).length ) {
 		$target.before( $bar );

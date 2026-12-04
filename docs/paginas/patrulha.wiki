@@ -46,7 +46,7 @@ Nas contribuições de um usuário, {{Usuário:Little Sunshine/Ronda/Botão|Reve
 == Avisos ==
 {{Usuário:Little Sunshine/Ronda/Botão|Avisar}} envia um ou mais avisos numa única edição da discussão do usuário. Alguns avisos abrem campos adicionais, e {{Usuário:Little Sunshine/Ronda/Botão|Prévia}} mostra o resultado antes de publicar. As boas-vindas são opcionais e vêm marcadas quando a discussão ainda não existe.
 
-* '''Nível sugerido:''' o Ronda consulta os avisos dos últimos 30 dias, inclusive os do DiffTools, para sugerir o próximo nível de cada série.
+* '''Nível sugerido:''' o Ronda consulta os avisos dos últimos 30 dias, inclusive os do Reversão e Avisos, para sugerir o próximo nível de cada série.
 * '''Depois do terceiro aviso:''' uma faixa no topo do diálogo lista as séries em que o usuário já recebeu o terceiro aviso, com {{Usuário:Little Sunshine/Ronda/Botão|Bloquear|tipo=admin}} para quem pode bloquear. Ao marcar o aviso dessa série, o Ronda sugere o bloqueio e prepara uma notificação em [[Wikipédia:Pedidos/Notificações de vandalismo]], com os diffs das edições do usuário revertidas nos últimos 7 dias (até 10).
 * '''Guerra de edições:''' se o usuário fez três reversões ou mais na página nas últimas 24 horas, o diálogo avisa e destaca o aviso '''Guerra de edições''' como sugerido.
 * '''Confirmações:''' há alerta se o mesmo aviso foi enviado nas últimas 24 horas ou se a discussão foi editada há menos de um minuto.

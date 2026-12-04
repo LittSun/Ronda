@@ -12,7 +12,7 @@
 |código             = [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
 |github             = LittSun/Ronda
 }}
-O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reúne as tarefas de patrulhamento, manutenção e administração da Wikipédia: reverter edições, avisar usuários, marcar páginas para manutenção ou eliminação, fazer pedidos aos administradores e, para quem tem as permissões, eliminar, bloquear, proteger e agir em lote. Ele unifica as funcionalidades do FastButtons e do DiffTools numa única plataforma de patrulha, manutenção e administração, com as mesmas predefinições e avisos da comunidade, oferecendo também vários avisos ou marcações numa só edição, operações em lote, filas de patrulha com alertas do filtro de abusos, Desfazer depois de cada ação e painéis que permitem agir sem sair da página.
+O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reúne as tarefas de patrulhamento, manutenção e administração da Wikipédia: reverter edições, avisar usuários, marcar páginas para manutenção ou eliminação, fazer pedidos aos administradores e, para quem tem as permissões, eliminar, bloquear, proteger e agir em lote. Ele unifica as funcionalidades do FastButtons e do Reversão e Avisos numa única plataforma de patrulha, manutenção e administração, com as mesmas predefinições e avisos da comunidade, oferecendo também vários avisos ou marcações numa só edição, operações em lote, filas de patrulha com alertas do filtro de abusos, Desfazer depois de cada ação e painéis que permitem agir sem sair da página.
 
 Os botões mudam conforme a página e as permissões de quem usa. O Ronda facilita as tarefas, mas não substitui as políticas: antes de agir, confira os critérios aplicáveis, como [[Wikipédia:Vandalismo]] ou [[WP:ER]].
 
@@ -77,7 +77,7 @@ Três recursos para guardar:
 |-
 | [[/Changelog]] || Histórico de versões.
 |}
-== Para quem vem do FastButtons ou do DiffTools ==
+== Para quem vem do FastButtons ou do Reversão e Avisos ==
 O Ronda faz as tarefas das duas ferramentas, com algumas diferenças de nome e de lugar:
 {| class="wikitable"
 ! Antes !! No Ronda
@@ -90,7 +90,7 @@ O Ronda faz as tarefas das duas ferramentas, com algumas diferenças de nome e d
 |-
 | ''Informações'' e o painel de usuário || {{Usuário:Little Sunshine/Ronda/Botão|Informações}}, com a página e o usuário juntos nas páginas de usuário
 |-
-| Reversão e avisos do DiffTools || {{Usuário:Little Sunshine/Ronda/Botão|Reverter}}, os links rápidos [reverter &#124; +comentário &#124; vandalismo] e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o nível sugerido a partir dos avisos anteriores (inclusive os deixados pelo DiffTools)
+| Reversão e avisos do Reversão e Avisos || {{Usuário:Little Sunshine/Ronda/Botão|Reverter}}, os links rápidos [reverter &#124; +comentário &#124; vandalismo] e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o nível sugerido a partir dos avisos anteriores (inclusive os deixados pelo Reversão e Avisos)
 |}
 As predefinições e os avisos são os mesmos da comunidade; os critérios para avisar criadores também.
 
@@ -121,7 +121,7 @@ Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight la
 
 == Créditos ==
 * '''FastButtons:''' Racso, Macy, Danilo.mac, Helder, !Silent e demais colaboradores.
-* '''DiffTools / Reversão e avisos:''' Lorian, Helder, !Silent e Albertoleoncio.
+* '''Reversão e avisos:''' Lorian, Helder, !Silent e Albertoleoncio.
 * Recursos de reversão rápida, confirmações, ações em lote e preferências inspirados no '''Twinkle''' (AzaToth e colaboradores da Wikipédia em inglês).
 * Verificação de cópia (Detectar VDA) pela [[Interface de programação de aplicações|API]] de [https://copyvios.toolforge.org/ '''Earwig's Copyvio Detector'''], de The Earwig.
 
