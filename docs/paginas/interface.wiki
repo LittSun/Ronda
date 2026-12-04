@@ -94,7 +94,7 @@ Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) f
 |-
 | '''Geral''' || Tema, ícone, modo de simulação, quando carregar o painel Informações (ao passar o mouse, sempre ou só ao abrir) e as novidades e boas-vindas.
 |-
-| '''Patrulha''' || Reversão: marcar como patrulhada ao reverter, confirmação antes dos links rápidos, limite da conta experiente, abrir o Avisar depois de reverter vandalismo e onde os links rápidos aparecem. Avisos: dias considerados para sugerir o nível, marca oculta depois de cada aviso, confirmações e limite da conta experiente.
+| '''Patrulha''' || Reversão: confirmação antes dos links rápidos, limite da conta experiente, abrir o Avisar depois de reverter vandalismo e onde os links rápidos aparecem. Avisos: dias considerados para sugerir o nível, marca oculta depois de cada aviso, confirmações e limite da conta experiente.
 |-
 | '''Vigilância''' || Se as páginas editadas pelo Ronda são vigiadas e por quanto tempo, por tipo de ação.
 |-
@@ -173,8 +173,6 @@ importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [
 | <code>prefetch</code> || <code>'hover'</code> || Quando carregar antes o painel Informações: <code>'hover'</code> (ao passar o mouse no botão), <code>'always'</code> (também logo depois que a página abre) ou <code>'off'</code>.
 |-
 | <code>paletteKey</code> || <code>'Ctrl+K'</code> || Atalho da paleta de comandos; <code><nowiki>''</nowiki></code> desliga.
-|-
-| <code>revert.patrol</code> || <code>true</code> || Marca as edições como patrulhadas ao reverter, quando possível.
 |-
 | <code>revert.confirm</code> || <code>false</code> || Confirmação antes de cada reversão pelos links rápidos.
 |-

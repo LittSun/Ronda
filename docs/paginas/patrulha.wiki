@@ -10,6 +10,8 @@ Ao lado das edições, nas diferenças, nos históricos, nas contribuições, na
 
 Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
 
+Toda reversão ou desfazimento feito pelo Ronda (o diálogo Reverter, os links rápidos, Reverter várias e restaurar) marca como patrulhadas as edições desfeitas, para quem pode patrulhar. Edições já patrulhadas ou fora das mudanças recentes são ignoradas.
+
 * '''Conta experiente:''' antes de reverter pelos links rápidos uma conta com 1000 edições ou mais, ou com o direito de reverter, o Ronda pede confirmação.
 * '''Contribuições de IP e globais:''' os links aparecem também em [[Especial:IPContributions]], com o autor de cada linha (as contas temporárias daquele IP), e em [[Especial:GlobalContributions]], só nas linhas deste wiki.
 * Em quais páginas os links aparecem, a confirmação antes de cada reversão e o limite da conta experiente ficam em '''Preferências › Patrulha'''; veja [[Usuário:Little Sunshine/Ronda/Interface#Preferências|Preferências]].
@@ -17,7 +19,7 @@ Os links desfazem as edições consecutivas do mesmo autor até a última versã
 === Reverter ===
 {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} volta à versão da esquerda de uma diferença, partindo da versão atual. Se houver edições posteriores de outras pessoas, o diálogo as identifica e exige a opção '''Reverter mesmo assim'''. Se a mais recente for uma reversão feita por outra pessoa, o diálogo avisa: '''Já revertido por''' quem e há quanto tempo. Quando o resultado é equivalente, reversores usam a reversão rápida.
 
-No mesmo diálogo, é possível acrescentar um comentário, marcar a edição como patrulhada (quando essa opção existir) e escolher avisos para o autor, que só são enviados depois de uma reversão bem-sucedida. {{Usuário:Little Sunshine/Ronda/Botão|Reverter agora}} faz a reversão na hora, enquanto os avisos ainda estão sendo escolhidos; depois, basta clicar em {{Usuário:Little Sunshine/Ronda/Botão|Enviar aviso|tipo=azul}}.
+No mesmo diálogo, é possível acrescentar um comentário e escolher avisos para o autor, que só são enviados depois de uma reversão bem-sucedida. {{Usuário:Little Sunshine/Ronda/Botão|Reverter agora}} faz a reversão na hora, enquanto os avisos ainda estão sendo escolhidos; depois, basta clicar em {{Usuário:Little Sunshine/Ronda/Botão|Enviar aviso|tipo=azul}}.
 
 === Atalhos de teclado ===
 Nas diferenças, como os atalhos do MediaWiki, com '''Alt+Shift''' (no Firefox e no Chrome; no Mac, Control+Option):

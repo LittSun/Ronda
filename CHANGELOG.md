@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.5 — 04/12/2026
+- **Reverter é patrulhar**: toda reversão ou desfazimento do Ronda marca como patrulhadas as edições desfeitas, para quem pode patrulhar. Vale para o diálogo Reverter (todas as edições entre a versão restaurada e a atual), os links rápidos e o Reverter várias (as edições seguidas do usuário revertido) e o link restaurar (as edições depois da versão restaurada). A marcação é feita por `revid` (`ronda.patrolRevisions`), com a etiqueta; edição já patrulhada ou fora das mudanças recentes não é erro.
+- Sai a caixa "Marcar a edição como patrulhada" do Reverter, que só aparecia quando o diff tinha o link de patrulha e marcava só a edição dele, e com ela a opção `revert.patrol` das preferências.
+
 ## 0.17.4 — 04/12/2026
 - **Etiqueta também nas patrulhas**: marcar como patrulhada (ao reverter, ao marcar uma página nova e no Informações) não passava por `ronda.params` e saía sem a etiqueta `Ronda`. Agora sai com ela, como as demais ações.
 - Documentação alinhada com a etiqueta: a referência para desenvolvedores (Rastreável e a configuração) e o roteiro (etiqueta criada, decisão de rastreio, itens já feitos: Próxima e Minhas propostas); na página principal, o texto do sufixo antigo no passado.

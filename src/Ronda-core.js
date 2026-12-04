@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.4',
+		version: '0.17.5',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -177,7 +177,6 @@ var uid = 0,
 				agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4', // +comentário com "boa-fé"
 				vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
 				restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
-				patrol: true,         // marcar como patrulhada (quando o diff tem o link)
 				confirm: false,       // pedir confirmação antes de reverter pelos links rápidos
 				experienced: 1000,    // links rápidos: confirmar antes de reverter quem tem N edições ou mais, ou o direito de reverter (0 = nunca)
 				vandalWarn: true,     // abrir o Avisar depois de reverter vandalismo
@@ -548,6 +547,34 @@ ronda.params = function ( params ) {
 		delete params.watchlistexpiry;
 	}
 	return params;
+};
+
+/**
+ * Marca como patrulhadas as edições revertidas ou desfeitas (action=patrol pelo revid),
+ * uma por vez. Só para quem pode patrulhar; edição já patrulhada, fora das mudanças
+ * recentes ou que não se pode patrulhar não é erro. Resolve com quantas foram marcadas.
+ * @param {number[]} revids
+ */
+ronda.patrolRevisions = function ( revids ) {
+	var ids = ( revids || [] ).map( Number ).filter( function ( id, i, all ) {
+			return id > 0 && all.indexOf( id ) === i;
+		} ),
+		done = 0;
+
+	if ( !ids.length || !ronda.can( 'patrol' ) ) {
+		return $.Deferred().resolve( 0 ).promise();
+	}
+	return ids.reduce( function ( chain, id ) {
+		return chain.then( function () {
+			return ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', revid: id } ) ).then( function () {
+				done++;
+			}, function () {
+				return $.Deferred().resolve().promise();
+			} );
+		} );
+	}, $.Deferred().resolve().promise() ).then( function () {
+		return done;
+	} );
 };
 
 /**
@@ -2430,7 +2457,6 @@ ronda.PREFS = [
 	[ 'watchExpiry.request', ronda.msg( 'core-prazo-request' ), 'select', watchExpiryOptions() ],
 	[ 'watchExpiry.move', ronda.msg( 'core-prazo-move' ), 'select', watchExpiryOptions() ],
 	{ section: 'Reversão' },
-	[ 'revert.patrol', ronda.msg( 'core-marcar-como-patrulhada-ao-reverter' ), 'check' ],
 	[ 'revert.confirm', ronda.msg( 'core-pedir-confirmacao-antes-de-reverter-pelos' ), 'check' ],
 	[ 'revert.experienced', ronda.msg( 'core-reverter-experiente' ), 'number', { min: 0 } ],
 	[ 'revert.vandalWarn', ronda.msg( 'core-abrir-o-avisar-depois-de-reverter' ), 'check' ],
@@ -3487,6 +3513,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.17.5', 'Reverter, links rápidos, Reverter várias e restaurar marcam sempre como patrulhadas as edições desfeitas' ],
 	[ '0.17.4', 'Marcar como patrulhada também leva a etiqueta "Ronda"' ],
 	[ '0.17.3', 'As edições do Ronda agora acompanham a etiqueta de edições "Ronda"' ],
 	[ '0.17.2', 'Informações do usuário: linha Verificação, com o caso em Pedidos a verificadores (aberto ou encerrado) e as categorias de fantoches' ],
