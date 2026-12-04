@@ -122,7 +122,7 @@ ronda.catalog.maintenance = [
  *
  * Catálogo único: junta MediaWiki:Gadget-diffTools.js/buttonsList.js e
  * fastb.buttons.warn do FastButtons. Quando os dois usavam predefinições
- * diferentes para o mesmo aviso, vale a do DiffTools (a lista mais recente).
+ * diferentes para o mesmo aviso, vale a do Reversão e Avisos (a lista mais recente).
  * Campos:
  *   id        identificador interno (também vai na marca oculta do aviso)
  *   group     grupo exibido no diálogo
@@ -131,7 +131,7 @@ ronda.catalog.maintenance = [
  *   code      conteúdo do {{subst:…}}. Variáveis: $pagina, $nivel e $<campo>
  *   levels    { 1: código, 2: código, 3: código } para avisos em série
  *   summary   resumo da edição (nível 1); nos níveis 2 e 3 vira "Segundo/Terceiro aviso…",
- *             como no DiffTools, para que o histórico continue legível pelas duas ferramentas
+ *             como no Reversão e Avisos, para que o histórico continue legível pelas duas ferramentas
  *   match     outros textos que identificam o aviso em resumos antigos (ex.: nome da
  *             predefinição usado pelo FastButtons), para sugerir o próximo nível
  *   fields    [ { key, label, required, options: [ [ valor, rótulo ] ] } ]
