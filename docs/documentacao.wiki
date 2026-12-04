@@ -99,6 +99,8 @@ Os resumos de edição do Ronda trazem o tipo da ação e o detalhe, como <code>
 
 Toda edição ou ação feita pelo Ronda é acompanhada por uma [[Especial:Etiquetas|etiqueta]] que permite acompanhar as ações através das [https://pt.wikipedia.org/wiki/Especial:Mudan%C3%A7as_recentes?tagfilter=Ronda&limit=500&days=30&damaging__likelybad_color=c4&damaging__verylikelybad_color=c5&hidepatrolled=0&hideliu=0&hideanons=0&urlversion=2 mudanças recentes] ou [https://pt.wikipedia.org/w/index.php?title=Especial:Registo&limit=500&tagfilter=Ronda registros].
 
+As [https://home.lsbunkr.org/ronda/ '''estatísticas de uso do Ronda'''], no lsbunkr, reúnem essas edições e registros num só lugar: totais, ações por dia, tipos de ação, horários, quem usa, domínios e páginas, com filtros por período e por usuário e exportação em CSV.
+
 Antes do dia 4 de dezembro de 2026, terminava com <code><nowiki>(via [[User:Little Sunshine/Ronda|script]] #Ronda)</nowiki></code>. Esse texto era fixo, não pode ser alterado nas preferências, e permitia acompanhar as ações pela [https://hashtags.wmcloud.org/?query=Ronda&project=pt.wikipedia.org&startdate=&enddate=&search_type=or&user= ferramenta de hashtags].
 
 === Mudanças recentes com Ronda ===
