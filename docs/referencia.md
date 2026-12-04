@@ -35,7 +35,7 @@ A regra geral segue o FastButtons: o que marca o texto da página aparece na lei
 | Informações | Informações | Todas as páginas (inclusive inexistentes), em qualquer ação, inclusive histórico | — (`deletedhistory` para contar edições eliminadas) |
 | Pedido | Pedido | Todas as páginas | `edit` |
 | Não assinou | Não assinou | Formulário de edição de discussões e do domínio Wikipédia | `edit` |
-| Eliminação | Eliminar | Páginas existentes, exceto discussões de usuário, em qualquer ação | `delete` |
+| Eliminação | Eliminar | Páginas existentes em qualquer ação; discussões de usuário só se forem subpáginas ou o usuário não existir (`ronda.keptUserTalk`; o mesmo vale para propor eliminação e para o Lote) | `delete` |
 | Restaurar | Restaurar | Páginas eliminadas (inexistentes com edições eliminadas) | `undelete` |
 | Lote | Lote | Páginas (leitura e histórico), categorias, contribuições, página/discussão de usuário | `delete`, `undelete` ou `protect` (as ações aparecem conforme o direito) |
 | Reversão rápida | links `[reverter \| +comentário \| vandalismo]` e `[restaurar]` | Diff, versão antiga, histórico, contribuições, mudanças recentes, páginas vigiadas | `edit` (`rollback` para a reversão rápida da API, só no modo vandalismo) |
