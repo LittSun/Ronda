@@ -1176,7 +1176,7 @@ function tasksFor( page, tagFn, warnCode, extraSpec ) {
 
 	if ( rcid && ronda.can( 'patrol' ) && !inForm ) {
 		tasks.push( { label: ronda.msg( 'patrulha-marcando-como-patrulhada' ), fn: function () {
-			return ronda.api.postWithToken( 'patrol', { action: 'patrol', rcid: rcid } );
+			return ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', rcid: rcid } ) );
 		} } );
 	}
 
@@ -3186,7 +3186,7 @@ function patrolCurrent() {
 	var rcid = ronda.patrolRcid();
 
 	return rcid && ronda.can( 'patrol' ) && !ronda.inEditForm()
-		? ronda.api.postWithToken( 'patrol', { action: 'patrol', rcid: rcid } ).then( null, function () {
+		? ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', rcid: rcid } ) ).then( null, function () {
 			return $.Deferred().resolve().promise();
 		} )
 		: $.Deferred().resolve().promise();
@@ -4420,7 +4420,7 @@ function renderInfo( $panel, ctx, data ) {
 						var $link = $( this );
 
 						e.preventDefault();
-						ronda.api.postWithToken( 'patrol', { action: 'patrol', rcid: newRc.rcid } ).then( function () {
+						ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', rcid: newRc.rcid } ) ).then( function () {
 							ronda.forget( 'info:' + ctx.page );
 							$link.replaceWith( $( '<span></span>' ).text( ronda.msg( 'paginas-info-patrulhada' ) ) );
 						}, ronda.fail );
