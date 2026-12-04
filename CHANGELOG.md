@@ -3,6 +3,14 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.4 — 04/12/2026
+- **Etiqueta também nas patrulhas**: marcar como patrulhada (ao reverter, ao marcar uma página nova e no Informações) não passava por `ronda.params` e saía sem a etiqueta `Ronda`. Agora sai com ela, como as demais ações.
+- Documentação alinhada com a etiqueta: a referência para desenvolvedores (Rastreável e a configuração) e o roteiro (etiqueta criada, decisão de rastreio, itens já feitos: Próxima e Minhas propostas); na página principal, o texto do sufixo antigo no passado.
+
+## 0.17.3 — 04/12/2026
+- **Etiqueta "Ronda"**: as edições e ações do Ronda passam a levar a [etiqueta](https://pt.wikipedia.org/wiki/Especial:Etiquetas) `Ronda` (`ronda.config.tag`), e o sufixo `(via [[User:Little Sunshine/Ronda|script]] #Ronda)` sai dos resumos (`summarySuffix: ''`). Os dois continuam fixos, fora das preferências. As ações podem ser acompanhadas nas mudanças recentes e nos registros, com o filtro de etiqueta.
+- **Documentação**: a seção Transparência mostra as ligações para as mudanças recentes e os registros com a etiqueta, uma lista das alterações dos últimos 30 dias e as [estatísticas de uso no lsbunkr](https://home.lsbunkr.org/ronda/); a navegação ganha a ligação para as estatísticas, e o logotipo leva à página principal.
+
 ## 0.17.2 — 03/12/2026
 - **Informações do usuário › Verificação**: linha nova com o caso em Wikipédia:Pedidos a verificadores/Caso/<nome>, se houver, marcado como "caso aberto (desde 29 de novembro de 2026)" ou "caso encerrado". Aberto é o caso listado em "Investigações em andamento" na página principal dos pedidos, porque a página do caso não marca a situação. A linha também mostra quantas páginas estão em "!Fantoches de <nome>" e "!Fantoches suspeitos de <nome>", com ligação para cada categoria. Faixas de IP ficam de fora.
 - **Informações pela paleta de comandos**: com o painel de um usuário aberto, pedir pela paleta (Ctrl+K) as Informações de outro só fechava o painel. Ele era guardado só pelo nome ("info") e, já montado, apenas alternava. Agora cada painel guarda o alvo (página e usuário), e um alvo diferente refaz o painel e o mostra. O mesmo alvo continua abrindo e fechando.

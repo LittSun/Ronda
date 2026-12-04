@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.3',
+		version: '0.17.4',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3487,6 +3487,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.17.4', 'Marcar como patrulhada também leva a etiqueta "Ronda"' ],
 	[ '0.17.3', 'As edições do Ronda agora acompanham a etiqueta de edições "Ronda"' ],
 	[ '0.17.2', 'Informações do usuário: linha Verificação, com o caso em Pedidos a verificadores (aberto ou encerrado) e as categorias de fantoches' ],
 	[ '0.17.2', 'Informações pela paleta (Ctrl+K): pedir outro usuário com um painel aberto mostra o novo, em vez de fechar' ],

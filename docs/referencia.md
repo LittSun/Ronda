@@ -9,7 +9,7 @@ Como o Ronda funciona por dentro: princípios, módulos, mensagens, configuraç�
 - **Sem reinventar a roda.** Motivos e durações vêm das mesmas mensagens que os formulários especiais usam (`MediaWiki:Ipbreason-dropdown`, `Ipboptions`, `Deletereason-dropdown`, `Protect-dropdown`, `Protect-expiry-options`). Os níveis de proteção vêm do `siteinfo` do próprio wiki.
 - **Edição segura.** As alterações de texto usam `mw.Api#edit`, que recalcula o conteúdo sobre a versão atual e detecta conflitos de edição. Todo pedido à API leva `assert: 'user'`: se a sessão expirar, a API recusa o pedido (`assertuserfailed`) em vez de gravar a ação deslogada, e o Ronda mostra um aviso para entrar de novo.
 - **Catálogos separados da lógica.** Avisos, marcações, regras e motivos ficam em `src/Ronda-catalogo.js`; as opções pessoais, nas preferências. O catálogo de motivos de eliminação prevalece sobre o menu nativo.
-- **Rastreável.** Toda edição feita como script de usuário leva `(via [[User:Little Sunshine/Ronda|script]] #Ronda)` no fim do resumo; esse texto não pode ser alterado pelas preferências.
+- **Rastreável.** Toda edição ou ação leva a [etiqueta](https://pt.wikipedia.org/wiki/Especial:Etiquetas) `Ronda`, que as preferências não alteram. Até a 0.17.2, o resumo terminava com `(via [[User:Little Sunshine/Ronda|script]] #Ronda)`; desde a 0.17.3, sem sufixo.
 
 
 ## Módulos
@@ -262,7 +262,7 @@ Todos os valores são opcionais. As principais opções podem ser mudadas pelo d
 window.rondaConfig = {
 	dryRun: false,                      // true = simulação: nenhuma escrita é enviada à wiki
 	// summarySuffix e tag são fixos (não vêm das preferências):
-	// summarySuffix: ' (via [[User:Little Sunshine/Ronda|script]] #Ronda)', tag: null
+	// tag: 'Ronda' (precisa existir em Especial:Etiquetas), summarySuffix: ''
 	icon: 'UserScript Ronda Icon.svg',  // ícone do Commons ao lado do nome na barra; null = sem ícone
 	toolbar: {                          // barra personalizada, com as chaves de ronda.moduleKey (o id, ou mod.key)
 		order: [],                      // ordem escolhida; vazio = ordem padrão (mod.order). Os botões fora da lista vêm depois

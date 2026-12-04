@@ -15,12 +15,13 @@
 - [x] Confirmações e prévia no Avisar; notificação de vandalismo depois do terceiro aviso
 - [x] Restaurar páginas e ações em lote (eliminar, restaurar, proteger)
 - [x] Preferências salvas na conta
-- [ ] Fila de patrulha com "Próxima" a partir de "Edições a revisar" (extensão ORES)
-- [ ] Talkback, IP compartilhado, ER com várias regras, registro pessoal das propostas, marcações de redirecionamento e de ficheiro
+- [x] Fila de patrulha com "Próxima" (0.15)
+- [x] Registro pessoal das propostas (Filas › Minhas propostas, 0.17)
+- [ ] IP compartilhado, ER com várias regras, marcações de redirecionamento e de ficheiro
 - [ ] Versões de compatibilidade de `window.fastButtons` e do hook `fastButtons.ready`
 - [x] Painel do usuário ampliado (histórico, atividade, CheckUser, IPs, ações em massa)
 - [x] Modo escuro nativo
-- [ ] Criar a etiqueta `ronda`
+- [x] Criar a etiqueta `Ronda` (em uso desde a 0.17.3)
 
 ### Decisões para a 1.0
 
@@ -31,13 +32,13 @@
 | Interface | jQuery UI (as bibliotecas mais novas têm espaçamento demais) |
 | Distribuição | Gadget estável em `MediaWiki:Gadget-Ronda-*` e scripts de usuário como canal de testes; o gadget recebe só versões fechadas (1.1, 1.2…), com correções urgentes (1.0.1) a qualquer momento |
 | Catálogos | Continuam no código |
-| Rastreio | Gadget: só a etiqueta `ronda`; script: só o resumo |
+| Rastreio | Só a etiqueta `Ronda`, no gadget e no script (sem sufixo no resumo desde a 0.17.3) |
 | Ações em massa | Lista para conferir, confirmação a partir de 15 páginas e limite de 50 por operação (acima disso, marca as 50 primeiras e avisa quantas ficaram de fora) |
 | Marcas ocultas nos avisos | Deixam de ser gravadas; as já existentes continuam sendo lidas |
 | Celular | O gadget também carrega no site móvel |
 | Documentação | Passa para Wikipédia:Ronda (a página atual vira redirecionamento) |
 
-Ainda a decidir: a ligação do resumo no canal de script (Wikipédia:Ronda ou a página de usuário) e se a documentação continua ensinando a instalar o script como versão de testes.
+Ainda a decidir: se a documentação continua ensinando a instalar o script como versão de testes.
 
 Ainda a implementar: as marcas ocultas e os números das ações em massa acima.
 

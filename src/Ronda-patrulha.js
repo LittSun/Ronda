@@ -1080,7 +1080,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 
 		if ( cbPatrol && cbPatrol.isChecked() ) {
 			tasks.push( { label: ronda.msg( 'patrulha-marcando-como-patrulhada' ), fn: function () {
-				return ronda.api.postWithToken( 'patrol', { action: 'patrol', rcid: rcid } );
+				return ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', rcid: rcid } ) );
 			} } );
 		}
 

@@ -101,7 +101,7 @@ Toda edição ou ação feita pelo Ronda é acompanhada por uma [[Especial:Etiqu
 
 As [https://home.lsbunkr.org/ronda/ '''estatísticas de uso do Ronda'''], no lsbunkr, reúnem essas edições e registros num só lugar: totais, ações por dia, tipos de ação, horários, quem usa, domínios e páginas, com filtros por período e por usuário e exportação em CSV.
 
-Antes do dia 4 de dezembro de 2026, terminava com <code><nowiki>(via [[User:Little Sunshine/Ronda|script]] #Ronda)</nowiki></code>. Esse texto era fixo, não pode ser alterado nas preferências, e permitia acompanhar as ações pela [https://hashtags.wmcloud.org/?query=Ronda&project=pt.wikipedia.org&startdate=&enddate=&search_type=or&user= ferramenta de hashtags].
+Até a versão 0.17.2 (3 de dezembro de 2026), os resumos terminavam com <code><nowiki>(via [[User:Little Sunshine/Ronda|script]] #Ronda)</nowiki></code>. Esse texto era fixo, não podia ser alterado nas preferências e permitia acompanhar as ações pela [https://hashtags.wmcloud.org/?query=Ronda&project=pt.wikipedia.org&startdate=&enddate=&search_type=or&user= ferramenta de hashtags].
 
 === Mudanças recentes com Ronda ===
 <div style="border:1px solid var(--border-color-base,#a2a9b1); overflow:hidden; margin:1em 0;">
