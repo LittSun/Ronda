@@ -554,11 +554,6 @@ function loadRevertPlan( ctx ) {
 	} );
 }
 
-/** rcid do link "Marcar como patrulhada" do diff, se houver */
-function patrolRcid() {
-	return ronda.patrolRcid();
-}
-
 /* ================================================================== *
  * Interface
  * ================================================================== */
@@ -617,7 +612,7 @@ function checksField( f, $params ) {
  * @param {Object} [standing] Resultado de loadStanding(): { block, edits }
  */
 function showForm( ctx, mode, talk, plan, standing ) {
-	var $dlg, $revertBox, $warnBox, cbForce, cbRollback, cbPatrol, $comment, rcid, $revertNow,
+	var $dlg, $revertBox, $warnBox, cbForce, cbRollback, $comment, $revertNow,
 		revertedEarly = false,
 		user = ctx.targetUser,
 		isIP = mw.util.isIPAddress( user ),
@@ -721,12 +716,6 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			if ( rollbackable ) {
 				cbRollback = ronda.ui.checkbox( ronda.msg( 'patrulha-usar-a-reversao-rapida-rollback' ), true );
 				$revertBox.append( cbRollback.$element );
-			}
-
-			rcid = patrolRcid();
-			if ( rcid ) {
-				cbPatrol = ronda.ui.checkbox( ronda.msg( 'patrulha-marcar-a-edicao-como-patrulhada' ), ronda.config.revert.patrol );
-				$revertBox.append( cbPatrol.$element );
 			}
 
 			// Reverte já, enquanto os avisos são escolhidos; o botão principal passa a só enviar os avisos
@@ -1042,7 +1031,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		}
 	}
 
-	/** Tarefas da reversão (e da marcação como patrulhada) */
+	/** Tarefas da reversão e da marcação das edições revertidas como patrulhadas */
 	function revertTasks() {
 		var tasks = [];
 
@@ -1078,9 +1067,14 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			} );
 		} } );
 
-		if ( cbPatrol && cbPatrol.isChecked() ) {
+		// Reverter é revisar: as edições desfeitas ficam sempre marcadas como patrulhadas
+		if ( ronda.can( 'patrol' ) && plan.newer.length ) {
 			tasks.push( { label: ronda.msg( 'patrulha-marcando-como-patrulhada' ), fn: function () {
-				return ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', rcid: rcid } ) );
+				return ronda.patrolRevisions( plan.newer.map( function ( r ) {
+					return r.revid;
+				} ) ).then( function ( n ) {
+					return ronda.msg( 'patrulha-patrulhadas-n', n );
+				} );
 			} } );
 		}
 
@@ -4381,20 +4375,19 @@ function revertNow( title, user, mode, reason, revid ) {
 			: fillSummary( tpl, plan.good.user, user, plan.good.revid, reason );
 
 		plan.title = title;
-		if ( useRollback ) {
-			return ronda.api.postWithToken( 'rollback', ronda.params( {
-				action: 'rollback',
-				title: title,
-				user: user,
-				summary: summary,
-				watchlist: ronda.config.watchlist,
-				watchlistexpiry: ronda.watchExpiry( 'revert' )
-			} ) ).then( function () {
-				return plan;
-			} );
-		}
+		// As edições revertidas: do topo até a última versão de outra pessoa
+		plan.revids = revs.slice( 0, plan.count ).map( function ( r ) {
+			return r.revid;
+		} );
 
-		return ronda.post( {
+		return ( useRollback ? ronda.api.postWithToken( 'rollback', ronda.params( {
+			action: 'rollback',
+			title: title,
+			user: user,
+			summary: summary,
+			watchlist: ronda.config.watchlist,
+			watchlistexpiry: ronda.watchExpiry( 'revert' )
+		} ) ) : ronda.post( {
 			action: 'edit',
 			title: title,
 			undo: plan.latest.revid,
@@ -4403,8 +4396,12 @@ function revertNow( title, user, mode, reason, revid ) {
 			nocreate: true,
 			watchlist: ronda.config.watchlist,
 			watchlistexpiry: ronda.watchExpiry( 'revert' )
-		} ).then( function () {
-			return plan;
+		} ) ).then( function () {
+			// Reverter é revisar: as edições desfeitas ficam marcadas como patrulhadas
+			return ronda.patrolRevisions( plan.revids ).then( function ( n ) {
+				plan.patrolled = n;
+				return plan;
+			} );
 		} );
 	} );
 }
@@ -4715,6 +4712,8 @@ ronda.registerModule( {
 function restore( title, revid, $box ) {
 	ask( 'Restaurar a versão ' + revid, 'Motivo (opcional)', 'Acrescentado ao resumo', false, function ( reason ) {
 		status( $box, '', 'restaurando…' );
+		var undone = [];
+
 		ronda.api.get( {
 			action: 'query',
 			revids: revid,
@@ -4729,6 +4728,18 @@ function restore( title, revid, $box ) {
 				return $.Deferred().reject( 'ronda-hidden' ).promise();
 			}
 
+			// As edições depois desta versão, que a restauração desfaz (para patrulhar)
+			return ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'ids', rvlimit: 50, rvendid: revid } ).then( function ( d ) {
+				undone = ( ( d.query.pages[ 0 ] || {} ).revisions || [] ).map( function ( r ) {
+					return r.revid;
+				} ).filter( function ( id ) {
+					return id !== Number( revid );
+				} );
+				return rev;
+			}, function () {
+				return rev;
+			} );
+		} ).then( function ( rev ) {
 			return ronda.api.edit( title, function () {
 				return ronda.params( {
 					text: rev.slots.main.content,
@@ -4740,6 +4751,8 @@ function restore( title, revid, $box ) {
 					watchlistexpiry: ronda.watchExpiry( 'revert' )
 				} );
 			} );
+		} ).then( function () {
+			return ronda.patrolRevisions( undone );
 		} ).then( function () {
 			status( $box, 'ok', ronda.msg( 'patrulha-versao-restaurada-log' ) );
 			mw.notify( ronda.msg( 'patrulha-versao-restaurada', revid ), { type: 'success', title: ronda.msg( 'core-nome' ) } );

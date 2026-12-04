@@ -54,7 +54,7 @@ Substitui o "Reverter" e o "+comentário" do DiffTools.
 - Volta à versão da esquerda do diff com `undo`/`undoafter`, a partir da versão atual. O DiffTools gravava o texto antigo por cima, o que apagava sem aviso edições de outras pessoas feitas depois.
 - Antes de reverter, lista quem editou depois da versão da esquerda. Se houver outras pessoas além do usuário revertido, mostra os nomes e só prossegue com a confirmação "Reverter mesmo assim".
 - Com o direito `rollback`, oferece a reversão rápida quando ela tem exatamente o mesmo efeito (todas as edições posteriores são do usuário revertido e a versão restaurada é de outra pessoa).
-- Comentário opcional acrescentado ao resumo; marca a edição como patrulhada quando o diff tem o link "Marcar como patrulhada".
+- Comentário opcional acrescentado ao resumo. As edições desfeitas são sempre marcadas como patrulhadas (`ronda.patrolRevisions`, com `action=patrol` por `revid`), para quem pode patrulhar; o mesmo vale para os links rápidos, Reverter várias e restaurar.
 - Os avisos escolhidos no mesmo diálogo só são enviados se a reversão der certo.
 
 ### Avisar (múltipla escolha)
@@ -329,7 +329,6 @@ window.rondaConfig = {
 		agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4',
 		vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
 		restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
-		patrol: true,                   // marcar como patrulhada por padrão
 		confirm: false,                 // confirmar antes de reverter pelos links rápidos
 		vandalWarn: true,               // abrir o Avisar depois de reverter vandalismo
 		links: { diff: true, history: true, contribs: true, recentchanges: true, watchlist: true }
