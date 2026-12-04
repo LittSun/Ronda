@@ -31,6 +31,8 @@ Também dependem de direitos: as filas '''ESR vencidas''' (eliminar), '''Pedidos
 === Eliminar ===
 Usa os motivos dos formulários oficiais e sugere a regra de ER já presente na página. Completa motivos ausentes para certos domínios, inclusive discussões, e prioriza os motivos próprios de ficheiros. Pode eliminar a discussão e os redirecionamentos que apontam para a página, e abrir o Desligar em seguida. Numa página de usuário, a discussão do usuário só é eliminada se essa opção for marcada.
 
+Discussões de usuário só podem ser eliminadas (ou propostas para eliminação) quando são subpáginas, como ''Usuário(a) Discussão:Fulano/ArquivoErrado'', ou quando o usuário não existe. Na discussão principal de uma conta existente ou de um IP, {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}} e {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} não aparecem.
+
 === Restaurar ===
 Mostra as edições eliminadas e o último registro, e permite restaurar também a discussão.
 
@@ -56,6 +58,7 @@ No [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do
 === Lote ===
 Elimina, restaura ou protege páginas a partir de ligações, categorias, criações de um usuário, prefixos ou listas digitadas. Permite filtrar por domínio, texto, expressão regular ou comparação com outra lista, e usa os motivos oficiais, reunindo os dos domínios carregados quando necessário.
 * Ao eliminar páginas de usuário, as discussões de usuário só são eliminadas com uma opção própria, desmarcada por padrão.
+* Discussões de usuário principais de contas existentes ou de IPs ficam fora da eliminação em lote; subpáginas e discussões de usuários que não existem entram.
 * Para proteger, o nível precisa ser escolhido; remover a proteção é uma opção à parte.
 * Toda ação pede confirmação, com o número de páginas.
 

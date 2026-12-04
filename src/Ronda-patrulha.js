@@ -3084,7 +3084,7 @@ function withSubcategories( list, category ) {
  * discussão de usuário (ligação de lá para a página), impugnação ou conversa na discussão.
  * @param {Object} d { deletions: { título: n }, warned: { título: true }, talk: { título: texto ou '' } }
  */
-function erSignalsFor( title, d ) {
+function erSignalsFor( title, d, rule ) {
 	var out = [],
 		n = ( d.deletions || {} )[ title ] || 0,
 		talk = ( d.talk || {} )[ title ];
@@ -3093,12 +3093,30 @@ function erSignalsFor( title, d ) {
 		out.push( { text: ronda.msg( 'patrulha-er-recriada', n ), hot: true,
 			href: mw.util.getUrl( 'Special:Log/delete', { page: title } ) } );
 	}
-	out.push( ( d.warned || {} )[ title ] ? { text: ronda.msg( 'patrulha-er-avisado' ) } : { text: ronda.msg( 'patrulha-er-sem-aviso' ), hot: true } );
+	// "Sem aviso" só pesa nas regras em que o aviso ao criador é obrigatório
+	if ( ( d.warned || {} )[ title ] ) {
+		out.push( { text: ronda.msg( 'patrulha-er-avisado' ) } );
+	} else if ( speedyWarnMode( rule ) === 'required' ) {
+		out.push( { text: ronda.msg( 'patrulha-er-sem-aviso' ), hot: true } );
+	}
 	if ( typeof talk === 'string' ) {
 		out.push( /impugna/i.test( talk ) ? { text: ronda.msg( 'patrulha-er-impugnacao' ), hot: true, href: mw.util.getUrl( d.talkTitles[ title ] ) }
 			: { text: ronda.msg( 'patrulha-er-discussao' ), href: mw.util.getUrl( d.talkTitles[ title ] ) } );
 	}
 	return out;
+}
+
+/**
+ * Aviso ao criador na regra de ER (ronda.catalog.speedy, campo warn): 'required' (padrão),
+ * 'on' e 'off' (opcional), 'none' (não se avisa). Regra desconhecida ou vazia: 'required'.
+ */
+function speedyWarnMode( rule ) {
+	var code = String( rule || '' ).trim().split( /[\s,;|]/ )[ 0 ].toUpperCase(),
+		entry = ( ronda.catalog.speedy || [] ).filter( function ( r ) {
+			return String( r.rule ).toUpperCase() === code;
+		} )[ 0 ];
+
+	return entry && entry.warn ? entry.warn : 'required';
 }
 
 /** Sinais da fila ER: uma consulta para avisos e discussões e uma por página no registro de eliminação */
@@ -3155,7 +3173,7 @@ function speedySignals( list ) {
 		} ) )
 	).then( function () {
 		return list.map( function ( x ) {
-			return $.extend( {}, x, { signals: erSignalsFor( x.title, d ) } );
+			return $.extend( {}, x, { signals: erSignalsFor( x.title, d, x.rule ) } );
 		} );
 	}, function () {
 		return list;
@@ -3323,7 +3341,7 @@ function sizeDiff( item ) {
 }
 
 ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob, speedyRules: speedyRules, expiredEsr: expiredEsr, age: age,
-	erSignalsFor: erSignalsFor, speedySignals: speedySignals, openRequests: openRequests, isAnswered: isAnswered, requestHeading: requestHeading,
+	erSignalsFor: erSignalsFor, speedySignals: speedySignals, speedyWarnMode: speedyWarnMode, openRequests: openRequests, isAnswered: isAnswered, requestHeading: requestHeading,
 	firstSignature: firstSignature, proposalStatus: proposalStatus, proposalItems: proposalItems };
 
 /** O texto tem alguma tag <ref> (inclusive <ref name="…"/>)? Comentários não contam */

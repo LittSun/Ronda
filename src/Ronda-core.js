@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.6',
+		version: '0.17.7',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -356,7 +356,8 @@ ronda.registerModule = function ( mod ) {
 		mod.open = ( function ( open ) {
 			var f = function ( ctx ) {
 				if ( ronda.lockedFor( mod, ctx ) ) {
-					mw.notify( ronda.msg( 'core-blindada', ctx.page || ctx.title ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+					mw.notify( ronda.msg( ronda.keptUserTalk( ctx ) && ronda.DELETION_MODULES.indexOf( mod.id ) !== -1 ? 'core-pdu-nao-elimina' : 'core-blindada',
+						ctx.page || ctx.title ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
 					return;
 				}
 				return open.apply( this, arguments );
@@ -499,9 +500,33 @@ ronda.isLocked = function ( title ) {
 	} );
 };
 
-/** O módulo está bloqueado nesta página? */
+/*
+ * Discussões de usuário (PDU): eliminar ou propor a eliminação só vale para subpáginas
+ * (Usuário(a) Discussão:Fulano/Algo) e para a PDU de um usuário que não existe. A PDU
+ * principal de uma conta existente, ou de um IP, fica fora dos módulos de eliminação.
+ */
+ronda.DELETION_MODULES = Object.freeze( [ 'eliminar', 'eliminacao', 'rapida', 'semirrapida', 'consenso' ] );
+
+/**
+ * A PDU principal de quem existe? (puro)
+ * @param {number} ns
+ * @param {string} title Título sem o domínio (wgTitle)
+ * @param {boolean} ownerExists O MediaWiki reconhece o dono (wgRelevantUserName), ou é um IP
+ */
+ronda.isKeptUserTalk = function ( ns, title, ownerExists ) {
+	return ns === 3 && String( title || '' ).indexOf( '/' ) === -1 && !!ownerExists;
+};
+
+/** A PDU do contexto não se elimina? (o dono vem da própria página, não do autor de um diff) */
+ronda.keptUserTalk = function ( ctx ) {
+	return !!ctx && ctx.ns === 3 && ronda.isKeptUserTalk( ctx.ns, ctx.title,
+		!!mw.config.get( 'wgRelevantUserName' ) || mw.util.isIPAddress( String( ctx.title || '' ), true ) );
+};
+
+/** O módulo está bloqueado nesta página? (página blindada, ou eliminação numa PDU que fica) */
 ronda.lockedFor = function ( mod, ctx ) {
-	return !!ctx && ronda.LOCKED.modules.indexOf( mod.id ) !== -1 && ronda.isLocked( ctx.page || ctx.title );
+	return !!ctx && ( ( ronda.LOCKED.modules.indexOf( mod.id ) !== -1 && ronda.isLocked( ctx.page || ctx.title ) ) ||
+		( ronda.DELETION_MODULES.indexOf( mod.id ) !== -1 && ronda.keptUserTalk( ctx ) ) );
 };
 
 /** Chave do botão nas preferências da barra (toolbar.order, more e hidden) */
@@ -3513,6 +3538,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.17.7', 'Discussões de usuário: eliminar e propor eliminação só em subpáginas e em discussões de usuários que não existem' ],
+	[ '0.17.7', 'Fila ER: "sem aviso ao criador" só aparece nas regras em que o aviso é obrigatório' ],
 	[ '0.17.6', 'O ✕ de fechar as janelas volta a ficar dentro da barra de título' ],
 	[ '0.17.5', 'Reverter, links rápidos, Reverter várias e restaurar marcam sempre como patrulhadas as edições desfeitas' ],
 	[ '0.17.4', 'Marcar como patrulhada também leva a etiqueta "Ronda"' ],

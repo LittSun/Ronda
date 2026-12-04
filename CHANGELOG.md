@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.7 — 04/12/2026
+- **Eliminação de discussões de usuário**: eliminar ou propor a eliminação de uma discussão de usuário só é possível quando ela é uma subpágina ("Usuário(a) Discussão:Fulano/ArquivoErrado") ou quando o usuário não existe. Na discussão principal de uma conta existente ou de um IP, Eliminar e Propor eliminação (rápida, semirrápida e consenso) somem; abertos por outro caminho, avisam e não abrem. Antes, Eliminar ficava fora de todas as discussões de usuário, e propor valia em todas. O dono é o da página (`wgRelevantUserName`), não o autor de um diff. No Lote, as discussões principais de contas existentes (consultadas na API) ou de IPs saem da lista de eliminação, com aviso; se a consulta falhar, nenhuma discussão principal é eliminada. Regra em `ronda.isKeptUserTalk` / `ronda.keptUserTalk`, aplicada por `ronda.lockedFor` aos módulos de `ronda.DELETION_MODULES`.
+- **Fila ER**: o sinal "sem aviso ao criador" só aparece nas regras em que o aviso é obrigatório (sem `warn` no catálogo). Nas opcionais (C1, D1, D2, P1, R1, R2, G1, G4) e na G7, que não tem aviso, a falta não é apontada; quando há aviso, "aviso numa discussão de usuário" continua aparecendo em qualquer regra.
+
 ## 0.17.6 — 04/12/2026
 - **Botão de fechar das janelas**: o ✕ saía pela borda direita da barra de título. O botão usa `font-size: 0` para esconder o texto "Close" do jQuery UI, e a largura estava em `em` (`flex: 0 0 2.8em`), o que dava 0. A largura agora é em px (38 px). O mesmo acontecia nos temas Listrado e Relevo, cujos botões próprios também mediam em `em`; passaram a px.
 

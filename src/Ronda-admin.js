@@ -393,8 +393,8 @@ ronda.registerModule( {
 	title: ronda.msg( 'admin-eliminar-esta-pagina' ),
 	order: 30,
 	isAvailable: function ( ctx ) {
+		// Discussões de usuário: só subpáginas e as de usuários que não existem (ronda.lockedFor)
 		return ctx.ns >= 0
-			&& ctx.ns !== 3 // discussões de usuário ficam de fora, como no FastButtonsEliminar
 			&& ctx.exists
 			&& ronda.isPageContext( ctx )
 			&& ronda.can( 'delete' );
@@ -2316,6 +2316,59 @@ function openBatch( ctx, options ) {
 				mw.notify( ronda.msg( 'admin-escolha-ao-menos-uma-pagina' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
 				return;
 			}
+			// Discussões de usuário: as principais de contas existentes (ou de IPs) ficam fora
+			( a === 'delete' ? keptUserTalks( chosen ) : $.Deferred().resolve( [] ).promise() ).then( function ( kept ) {
+				if ( kept.length ) {
+					chosen = chosen.filter( function ( p ) {
+						return kept.indexOf( p ) === -1;
+					} );
+					mw.notify( ronda.msg( 'admin-lote-pdu', ronda.util.listText( kept.map( function ( p ) {
+						return p.title;
+					} ) ) ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				}
+				if ( !chosen.length ) {
+					mw.notify( ronda.msg( 'admin-escolha-ao-menos-uma-pagina' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+					return;
+				}
+				confirmRun( a, chosen, reason, expiry );
+			} );
+		}
+
+		/** Das páginas escolhidas, as PDUs principais de contas existentes ou de IPs */
+		function keptUserTalks( list ) {
+			var talk = mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':',
+				roots = list.filter( function ( p ) {
+					return p.title.indexOf( talk ) === 0 && p.title.indexOf( '/' ) === -1;
+				} ),
+				names = roots.map( function ( p ) {
+					return p.title.slice( talk.length );
+				} ).filter( function ( n ) {
+					return !mw.util.isIPAddress( n, true );
+				} );
+
+			if ( !roots.length ) {
+				return $.Deferred().resolve( [] ).promise();
+			}
+			return ( names.length ? ronda.api.get( { action: 'query', list: 'users', ususers: names.slice( 0, 50 ).join( '|' ) } ) : $.Deferred().resolve( {} ).promise() ).then( function ( d ) {
+				var exists = {};
+
+				( ( d.query || {} ).users || [] ).forEach( function ( u ) {
+					if ( !u.missing && !u.invalid ) {
+						exists[ u.name ] = true;
+					}
+				} );
+				return roots.filter( function ( p ) {
+					var n = p.title.slice( talk.length );
+
+					return mw.util.isIPAddress( n, true ) || exists[ n ];
+				} );
+			}, function () {
+				// Sem a consulta, por segurança, nenhuma PDU principal é eliminada
+				return roots;
+			} );
+		}
+
+		function confirmRun( a, chosen, reason, expiry ) {
 			// Confirmação com a contagem, antes de qualquer escrita (diálogo, como as demais)
 			ronda.ui.confirm( ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
 				: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', chosen.length ),
