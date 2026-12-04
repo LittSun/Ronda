@@ -2,7 +2,7 @@
 
 Versão **0.17.7** — veja o [histórico de versões](CHANGELOG.md).
 
-Barra de patrulha, manutenção e administração para a **Wikipédia em português**. O Ronda reúne o **FastButtons** e o **DiffTools** (Reversão e avisos) numa só ferramenta, com recursos inspirados no **Twinkle**: reversão rápida, avisos com nível sugerido, marcações de manutenção, propostas de eliminação, pedidos, listas de patrulha e, para quem tem as permissões, eliminação, restauro, bloqueio, proteção, remoção de ligações e ações em lote.
+Barra de patrulha, manutenção e administração para a **Wikipédia em português**. O Ronda reúne o **FastButtons** e o **Reversão e avisos** numa só ferramenta, com recursos inspirados no **Twinkle**: reversão rápida, avisos com nível sugerido, marcações de manutenção, propostas de eliminação, pedidos, listas de patrulha e, para quem tem as permissões, eliminação, restauro, bloqueio, proteção, remoção de ligações e ações em lote.
 
 A barra fica acima do título de cada página, muda conforme a página aberta e só mostra o que o usuário pode fazer. Ela funciona no computador e no celular, também no modo escuro.
 
@@ -39,4 +39,4 @@ O código fica em `src/`; as pastas `wiki/` (o conteúdo de cada página da wiki
 
 Código sob a [licença MIT](LICENSE); textos e documentação sob a CC BY-SA 4.0. Partes adaptadas de outras ferramentas continuam sob as licenças originais. Detalhes e créditos completos em [CREDITOS.md](CREDITOS.md).
 
-Baseado no trabalho dos autores do **FastButtons** (Racso, Macy, Danilo.mac, Helder, !Silent e outros), do **DiffTools** (Lorian, Helder, !Silent, Albertoleoncio) e do **Twinkle** (AzaToth e colaboradores). Desenvolvimento: [Little Sunshine](https://pt.wikipedia.org/wiki/Usuário:Little_Sunshine).
+Baseado no trabalho dos autores do **FastButtons** (Racso, Macy, Danilo.mac, Helder, !Silent e outros), do **Reversão e Avisos** (Lorian, Helder, !Silent, Albertoleoncio) e do **Twinkle** (AzaToth e colaboradores). Desenvolvimento: [Little Sunshine](https://pt.wikipedia.org/wiki/Usuário:Little_Sunshine).
