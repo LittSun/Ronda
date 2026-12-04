@@ -856,7 +856,8 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-dialog-title {
 html:not( .ronda-tema-original ) .ronda-dialog .ui-dialog-titlebar-close {
 	position: static !important;
 	display: flex !important;
-	flex: 0 0 2.8em;
+	/* Em px: o font-size 0 (que esconde o texto "Close" do jQuery UI) zera qualquer medida em em */
+	flex: 0 0 38px;
 	align-items: center;
 	justify-content: center;
 	width: auto !important;
