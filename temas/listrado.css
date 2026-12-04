@@ -350,6 +350,6 @@ html.ronda-tema-listrado #ronda-toolbar .ronda-brand { font-weight: bold; border
 html.ronda-tema-listrado #ronda-toolbar .ronda-btn .ui-button-text { padding: 0.2em 0.8em; }
 html.ronda-tema-listrado .ronda-dialog .ui-dialog-titlebar::before { content: '' !important; background: transparent !important; padding: 0 !important; width: 0.5em; }
 html.ronda-tema-listrado .ronda-dialog .ui-dialog-title { text-align: center; flex: 0 1 auto !important; margin: 0 auto !important; padding: 0.25em 0.8em !important; background: #dedede; }
-html.ronda-tema-listrado .ronda-dialog .ui-dialog-titlebar-close { order: -1; flex: 0 0 auto !important; width: 0.95em !important; height: 0.95em !important; margin: 0.45em !important; border: 1px solid #222 !important; background: #f2f2f2 !important; align-self: center; }
+html.ronda-tema-listrado .ronda-dialog .ui-dialog-titlebar-close { order: -1; flex: 0 0 auto !important; width: 13px !important; height: 13px !important; margin: 6px !important; border: 1px solid #222 !important; background: #f2f2f2 !important; align-self: center; }
 html.ronda-tema-listrado .ronda-dialog .ui-dialog-titlebar-close::after { content: '' !important; }
 html.ronda-tema-listrado .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-priority-primary { box-shadow: 0 0 0 2px #dedede, 0 0 0 4px #111 !important; margin-left: 0.8em !important; }

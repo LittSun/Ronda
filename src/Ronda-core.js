@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.5',
+		version: '0.17.6',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3513,6 +3513,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.17.6', 'O ✕ de fechar as janelas volta a ficar dentro da barra de título' ],
 	[ '0.17.5', 'Reverter, links rápidos, Reverter várias e restaurar marcam sempre como patrulhadas as edições desfeitas' ],
 	[ '0.17.4', 'Marcar como patrulhada também leva a etiqueta "Ronda"' ],
 	[ '0.17.3', 'As edições do Ronda agora acompanham a etiqueta de edições "Ronda"' ],

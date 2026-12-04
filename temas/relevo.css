@@ -352,7 +352,7 @@ html.ronda-tema-relevo #ronda-toolbar .ronda-btn .ui-button-text { padding: 0.25
 html.ronda-tema-relevo #ronda-toolbar .ronda-userpanel { margin: 2px; box-shadow: inset -1px -1px 0 #fff, inset 1px 1px 0 #0a0a0a, inset -2px -2px 0 #dfdfdf, inset 2px 2px 0 #808080; }
 html.ronda-tema-relevo .ronda-dialog.ui-dialog { padding: 3px !important; }
 html.ronda-tema-relevo .ronda-dialog .ui-dialog-titlebar::before { background: transparent !important; color: #fff !important; }
-html.ronda-tema-relevo .ronda-dialog .ui-dialog-titlebar-close { flex: 0 0 auto !important; width: 1.4em !important; height: 1.2em !important; margin: 0.35em !important; background: #c0c0c0 !important; color: #000 !important; box-shadow: inset -1px -1px 0 #0a0a0a, inset 1px 1px 0 #fff, inset -2px -2px 0 #808080, inset 2px 2px 0 #dfdfdf; align-self: center; }
+html.ronda-tema-relevo .ronda-dialog .ui-dialog-titlebar-close { flex: 0 0 auto !important; width: 20px !important; height: 17px !important; margin: 5px !important; background: #c0c0c0 !important; color: #000 !important; box-shadow: inset -1px -1px 0 #0a0a0a, inset 1px 1px 0 #fff, inset -2px -2px 0 #808080, inset 2px 2px 0 #dfdfdf; align-self: center; }
 html.ronda-tema-relevo .ronda-dialog .ui-dialog-titlebar-close::after { font-size: 11px; font-weight: bold; }
 html.ronda-tema-relevo .ronda-dialog .ui-dialog-content { background: #c0c0c0 !important; }
 html.ronda-tema-relevo .ronda-dialog .ronda-form fieldset { box-shadow: 1px 1px 0 #fff, inset 1px 1px 0 #fff; }

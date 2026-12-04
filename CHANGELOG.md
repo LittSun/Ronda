@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.6 — 04/12/2026
+- **Botão de fechar das janelas**: o ✕ saía pela borda direita da barra de título. O botão usa `font-size: 0` para esconder o texto "Close" do jQuery UI, e a largura estava em `em` (`flex: 0 0 2.8em`), o que dava 0. A largura agora é em px (38 px). O mesmo acontecia nos temas Listrado e Relevo, cujos botões próprios também mediam em `em`; passaram a px.
+
 ## 0.17.5 — 04/12/2026
 - **Reverter é patrulhar**: toda reversão ou desfazimento do Ronda marca como patrulhadas as edições desfeitas, para quem pode patrulhar. Vale para o diálogo Reverter (todas as edições entre a versão restaurada e a atual), os links rápidos e o Reverter várias (as edições seguidas do usuário revertido) e o link restaurar (as edições depois da versão restaurada). A marcação é feita por `revid` (`ronda.patrolRevisions`), com a etiqueta; edição já patrulhada ou fora das mudanças recentes não é erro.
 - Sai a caixa "Marcar a edição como patrulhada" do Reverter, que só aparecia quando o diff tinha o link de patrulha e marcava só a edição dele, e com ela a opção `revert.patrol` das preferências.
