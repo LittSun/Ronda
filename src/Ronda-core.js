@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.7',
+		version: '0.17.8',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -2139,7 +2139,7 @@ ronda.toolbarSort = function ( mods, order ) {
  * @return {jQuery|null} null se nenhum módulo estiver disponível
  */
 ronda.renderToolbar = function ( place ) {
-	var $group, $adminGroup, $bar, $more, $firstMore,
+	var $group, $adminGroup, $addonGroup, $bar, $more, $firstMore, addons,
 		ctx = ronda.ctx,
 		tb = ronda.config.toolbar || {},
 		hidden = tb.hidden || [],
@@ -2164,12 +2164,20 @@ ronda.renderToolbar = function ( place ) {
 		return null;
 	}
 
+	// Complementos (ronda.addons) ficam no menu próprio, fora dos grupos e do "Mais"
+	addons = available.filter( function ( m ) {
+		return !!m.addon;
+	} );
+	available = available.filter( function ( m ) {
+		return !m.addon;
+	} );
+
 	/**
 	 * Rótulo do "Mais"/"Menos". A seta fica num <span> com altura de linha zero: o ▾ vem
 	 * de outra fonte, mais alta, e sozinho no texto deixava o botão mais alto que os outros.
 	 */
-	function moreLabel( open ) {
-		return [ document.createTextNode( ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) + ' ' ),
+	function moreLabel( open, text ) {
+		return [ document.createTextNode( ( text || ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) ) + ' ' ),
 			$( '<span class="ronda-caret" aria-hidden="true"></span>' ).text( open ? '▴' : '▾' )[ 0 ] ];
 	}
 
@@ -2226,10 +2234,38 @@ ronda.renderToolbar = function ( place ) {
 		}
 	}
 
+	// Menu "Complementos": só existe se algum complemento valer para esta página
+	$addonGroup = $( '<div class="ronda-toolbar-group ronda-toolbar-addons"></div>' );
+	if ( addons.length ) {
+		$addonGroup.append( $( '<button type="button" class="ronda-btn ronda-btn-complementos"></button>' )
+			.append( moreLabel( false, ronda.msg( 'core-complementos' ) ) )
+			.attr( { title: ronda.msg( 'core-complementos-dica' ), 'aria-expanded': 'false' } )
+			.on( 'click', function () {
+				var $b = $( this ),
+					open = $b.attr( 'aria-expanded' ) !== 'true',
+					$label = $b.children( '.ui-button-text' );
+
+				$b.attr( 'aria-expanded', String( open ) );
+				( $label.length ? $label : $b ).empty().append( moreLabel( open, ronda.msg( 'core-complementos' ) ) );
+				$b.closest( '#ronda-toolbar' ).find( '.ronda-btn-addon-item' ).toggle( open );
+			} ) );
+		addons.forEach( function ( mod ) {
+			$( '<button type="button"></button>' )
+				.addClass( 'ronda-btn ronda-btn-' + mod.id + ' ronda-btn-addon-item' )
+				.hide()
+				.text( mod.label )
+				.attr( 'title', mod.title || '' )
+				.on( 'click', function () {
+					mod.open( ctx );
+				} )
+				.appendTo( $addonGroup );
+		} );
+	}
+
 	$bar = $( '<div id="ronda-toolbar" class="ui-widget noprint"></div>' ).append(
 		brand()
 	);
-	[ $group, $adminGroup ].forEach( function ( $g ) {
+	[ $group, $adminGroup, $addonGroup ].forEach( function ( $g ) {
 		if ( $g.children().length ) {
 			$bar.append( $g );
 		}
@@ -2301,6 +2337,91 @@ ronda.useContext = function ( ctx ) {
 	ronda.ctx = $.extend( { rights: ronda.ctx ? ronda.ctx.rights : [] }, ctx );
 	return ronda.ctx;
 };
+
+/* ------------------------------------------------------------------ *
+ * Complementos: outras ferramentas (como o Atalaia) acrescentam botões ao menu
+ * "Complementos" da barra, que só aparece quando algum vale para a página.
+ *
+ *   mw.hook( 'ronda.ready' ).add( function ( ronda ) {
+ *       if ( ronda.addons ) {                       // Ronda 0.17.8 ou mais novo
+ *           ronda.addons.add( { id: 'minha-ferramenta', label: 'Minha ferramenta',
+ *               title: 'Dica', source: 'Usuário:Fulano/x.js',
+ *               isAvailable: function ( ctx ) { return true; },
+ *               open: function ( ctx ) { … } } );
+ *       }
+ *   } );
+ *
+ * O hook ronda.ready é disparado uma vez, com a barra pronta; quem chega depois
+ * recebe na hora (mw.hook guarda o disparo). Um complemento com erro é isolado:
+ * some da barra (isAvailable) ou mostra uma notificação (open), sem afetar o resto.
+ * A parte estável para integrações tem a versão em ronda.API_VERSION.
+ * ------------------------------------------------------------------ */
+
+ronda.API_VERSION = 1;
+
+ronda.addons = ( function () {
+	/** Complemento → módulo do Ronda (puro, salvo pelas funções que ele mesmo traz) */
+	function toModule( def ) {
+		var label = String( def.label ).trim();
+
+		return {
+			id: def.id,
+			addon: true,
+			source: def.source ? String( def.source ) : '',
+			label: label,
+			title: def.title ? String( def.title ) : '',
+			order: typeof def.order === 'number' ? def.order : 100,
+			isAvailable: function ( ctx ) {
+				try {
+					return typeof def.isAvailable === 'function' ? !!def.isAvailable( ctx ) : true;
+				} catch ( e ) {
+					// eslint-disable-next-line no-console
+					console.error( '[Ronda] complemento "' + def.id + '":', e );
+					return false;
+				}
+			},
+			open: function ( ctx ) {
+				try {
+					return def.open( ctx );
+				} catch ( e ) {
+					// eslint-disable-next-line no-console
+					console.error( '[Ronda] complemento "' + def.id + '":', e );
+					mw.notify( ronda.msg( 'core-complemento-erro', label ), { type: 'error', title: ronda.msg( 'core-nome' ) } );
+				}
+			}
+		};
+	}
+
+	/**
+	 * Acrescenta um complemento. Exige id (letras, números e hífen, sem repetir um
+	 * módulo), label e open.
+	 * @return {boolean} false se a definição for inválida ou o id já existir
+	 */
+	function add( def ) {
+		if ( !def || !/^[a-z0-9][a-z0-9-]*$/i.test( String( def.id || '' ) ) || !String( def.label || '' ).trim() ||
+			typeof def.open !== 'function' ) {
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] complemento inválido: precisa de id, label e open', def );
+			return false;
+		}
+		if ( ronda.getModule( def.id ) ) {
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] complemento "' + def.id + '" ignorado: já existe um módulo com esse id' );
+			return false;
+		}
+		ronda.registerModule( toModule( def ) );
+		return true;
+	}
+
+	/** Os complementos registrados */
+	function list() {
+		return ronda.modules.filter( function ( m ) {
+			return !!m.addon;
+		} );
+	}
+
+	return { add: add, list: list };
+}() );
 
 /** Selos da barra: simulação e modo móvel */
 function addBadges( $bar ) {
@@ -2605,11 +2726,15 @@ function toolbarEditor( cur, intro ) {
 	function row( m, conf ) {
 		var key = ronda.moduleKey( m ),
 			$li = $( '<li></li>' ).attr( 'data-key', key ),
-			$sel = $( '<select></select>' ).append(
+			// Complementos ficam sempre no menu "Complementos": só se mostram ou se escondem
+			$sel = $( '<select></select>' ).append( m.addon ? [
+				$( '<option value="bar"></option>' ).text( ronda.msg( 'core-barra-em-complementos' ) ),
+				$( '<option value="hidden"></option>' ).text( ronda.msg( 'core-barra-escondido' ) )
+			] : [
 				$( '<option value="bar"></option>' ).text( ronda.msg( 'core-barra-na-barra' ) ),
 				$( '<option value="more"></option>' ).text( ronda.msg( 'core-barra-no-mais' ) ),
 				$( '<option value="hidden"></option>' ).text( ronda.msg( 'core-barra-escondido' ) )
-			).attr( 'aria-label', m.label );
+			] ).attr( 'aria-label', m.label );
 
 		$sel.val( ( conf.hidden || [] ).indexOf( key ) !== -1 ? 'hidden'
 			: ( conf.more || [] ).indexOf( key ) !== -1 ? 'more' : 'bar' );
@@ -3538,6 +3663,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+	[ '0.17.8', 'Complementos: outras ferramentas instaladas, como o Atalaia, podem pôr botões num menu próprio da barra, que só aparece quando há algum' ],
 	[ '0.17.7', 'Discussões de usuário: eliminar e propor eliminação só em subpáginas e em discussões de usuários que não existem' ],
 	[ '0.17.7', 'Fila ER: "sem aviso ao criador" só aparece nas regras em que o aviso é obrigatório' ],
 	[ '0.17.6', 'O ✕ de fechar as janelas volta a ficar dentro da barra de título' ],
@@ -3841,6 +3967,11 @@ function loadState() {
 			return false;
 		}
 	} ).length ), ronda.modules.length > 0 ] );
+	if ( ronda.addons && ronda.addons.list().length ) {
+		rows.push( [ ronda.msg( 'core-diag-complementos' ), ronda.addons.list().map( function ( m ) {
+			return m.label + ( m.source ? ' (' + m.source + ')' : '' );
+		} ).join( ', ' ), true ] );
+	}
 	return rows;
 }
 
@@ -4486,7 +4617,8 @@ ronda.palette = ( function () {
 				ok = false;
 			}
 			if ( ok ) {
-				list.push( { id: 'mod:' + m.id, label: m.label, group: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
+				list.push( { id: 'mod:' + m.id, label: m.label, group: m.addon ? ronda.msg( 'core-complementos' )
+					: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
 					hint: m.title || '', run: function () {
 						m.open( ctx );
 					} } );
