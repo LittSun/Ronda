@@ -1,0 +1,138 @@
+{{Usuário:Little Sunshine/Ronda/Navegação}}
+{{Info/Script de usuário
+|nome               = Ronda
+|descrição          = Barra de patrulha, manutenção e administração,<br/>com sugestões de marcação e Desfazer
+|logo               = Ronda word logo.svg
+|tamanho-logo       = 150px
+|captura            = Userscript Ronda screenshot.png
+|autor              = [[User:Little Sunshine|Little Sunshine]]
+|estado             = beta
+|temas              = Todos
+|versão             = [[/Changelog#0.17.7|0.17.7]]
+|código             = [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
+|github             = LittSun/Ronda
+}}
+O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reúne as tarefas de patrulhamento, manutenção e administração da Wikipédia: reverter edições, avisar usuários, marcar páginas para manutenção ou eliminação, fazer pedidos aos administradores e, para quem tem as permissões, eliminar, bloquear, proteger e agir em lote. Ele unifica as funcionalidades do FastButtons e do Reversão e Avisos numa única plataforma de patrulha, manutenção e administração, com as mesmas predefinições e avisos da comunidade, oferecendo também vários avisos ou marcações numa só edição, operações em lote, filas de patrulha com alertas do filtro de abusos, Desfazer depois de cada ação e painéis que permitem agir sem sair da página.
+
+Os botões mudam conforme a página e as permissões de quem usa. O Ronda facilita as tarefas, mas não substitui as políticas: antes de agir, confira os critérios aplicáveis, como [[Wikipédia:Vandalismo]] ou [[WP:ER]].
+
+Se você gostar do Ronda, pode também usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Usuário:Little Sunshine/Ronda/Userbox}}</syntaxhighlight>.
+
+{{Usuário:Little Sunshine/Ronda/Userbox|posição=right}}
+
+== O que o Ronda faz ==
+* '''Patrulha''': reverter com um clique (direto, com um comentário ou como vandalismo), avisar com o nível sugerido pelos avisos anteriores e acompanhar filas do que espera patrulha, inclusive as edições que a própria wiki aponta como provavelmente danosas e os alertas do filtro de abusos. Veja [[/Patrulha]].
+* '''Páginas''': marcações de manutenção sugeridas a partir do próprio texto, estimativa de qualidade, propostas de eliminação (rápida, semirrápida e por consenso) e impugnação, verificação de cópia (VDA), mover, redirecionar, fundir e o painel '''Informações''', com os dados da página. Veja [[/Páginas]].
+* '''Administração''': eliminar, restaurar, desligar, bloquear, proteger e agir em lote, para quem tem os direitos. Veja [[/Administração]].
+* '''Em todas as páginas''': '''Desfazer''' depois de cada ação, histórico de ações, paleta de comandos ('''Ctrl+K'''), modo de simulação, temas e preferências salvas na conta. Veja [[/Interface]].
+
+== Quem pode usar ==
+Qualquer usuário registrado pode instalar o Ronda. Cada botão só aparece para quem tem o direito de usá-lo:
+{| class="wikitable"
+! Quem !! O que se soma
+|-
+| Todos os usuários registrados || Reversão, avisos, marcações, propostas de eliminação, pedidos, buscas e o painel Informações.
+|-
+| Quem pode marcar edições como patrulhadas || As filas de páginas novas e de edições a revisar, e marcar como patrulhada pelo próprio Ronda.
+|-
+| Quem vê o registro do filtro de abusos || As filas do filtro de abusos e os alertas.
+|-
+| Reversores || A reversão rápida no link de vandalismo e o bloqueio, com limites.
+|-
+| Eliminadores e administradores || As ferramentas administrativas, conforme os direitos de cada um: veja [[/Administração#Quem vê cada ferramenta|Quem vê cada ferramenta]].
+|}
+
+== Instalação ==
+Adicione a linha abaixo à sua [[Especial:Minha página/common.js|common.js]] ou ao JavaScript do tema utilizado:
+
+<syntaxhighlight lang="javascript" copy>
+importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
+</syntaxhighlight>
+
+Salve e recarregue a página. Se a barra não aparecer, recarregue sem o cache (Ctrl+Shift+R) ou veja [[/Problemas]]. Para desinstalar, remova a linha.
+
+== Primeiros passos ==
+# '''Experimente sem gravar nada.''' Clique em '''Ronda''', no início da barra, e marque '''Modo de simulação'''. A barra passa a mostrar "Simulação": os botões funcionam, mas nada é publicado.
+# '''Abra uma diferença''' (dif) nas [[Especial:Mudanças recentes|mudanças recentes]] e experimente {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}.
+# '''Desligue a simulação''' quando estiver pronto.
+
+Três recursos para guardar:
+* '''Ronda''', o nome no início da barra, abre o meta-painel: versão e novidades, '''Preferências…''', a documentação, '''Diagnóstico''' e '''Informar erro'''.
+* '''Ctrl+K''' (no Mac, Cmd+K) abre a paleta de comandos: digite o que quer fazer ("rev", "avisar", "alertas"…) e pressione Enter.
+* Depois de cada ação que edita uma página, a notificação traz o link '''Desfazer''', válido por 10 minutos.
+
+== Documentação ==
+{| class="wikitable"
+! Página !! O que tem
+|-
+| [[/Patrulha]] || Reversão, avisos, filas de patrulha e o painel do usuário.
+|-
+| [[/Páginas]] || Manutenção, mover, propostas de eliminação e impugnação, o painel da página, buscas e pedidos.
+|-
+| [[/Administração]] || Eliminar, restaurar, desligar, bloquear, proteger e Lote; quem vê cada ferramenta; páginas blindadas.
+|-
+| [[/Interface]] || A barra e os botões, meta-painel, paleta de comandos, Desfazer e histórico, preferências, vigilância, simulação, temas e configuração pelo common.js.
+|-
+| [[/Problemas]] || O que fazer quando algo não funciona, e perguntas frequentes.
+|-
+| [[/Changelog]] || Histórico de versões.
+|}
+== Para quem vem do FastButtons ou do Reversão e Avisos ==
+O Ronda faz as tarefas das duas ferramentas, com algumas diferenças de nome e de lugar:
+{| class="wikitable"
+! Antes !! No Ronda
+|-
+| Barra do FastButtons e menus que se abrem embaixo || Barra única; marcações em diálogos com busca, sugestões e usadas recentemente
+|-
+| ''#R'' || {{Usuário:Little Sunshine/Ronda/Botão|Redirecionar}}
+|-
+| ''Listar'' || {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, com as edições a revisar apontadas pela própria wiki
+|-
+| ''Informações'' e o painel de usuário || {{Usuário:Little Sunshine/Ronda/Botão|Informações}}, com a página e o usuário juntos nas páginas de usuário
+|-
+| Reversão e avisos do Reversão e Avisos || {{Usuário:Little Sunshine/Ronda/Botão|Reverter}}, os links rápidos [reverter &#124; +comentário &#124; vandalismo] e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o nível sugerido a partir dos avisos anteriores (inclusive os deixados pelo Reversão e Avisos)
+|}
+As predefinições e os avisos são os mesmos da comunidade; os critérios para avisar criadores também.
+
+== Transparência ==
+Os resumos de edição do Ronda trazem o tipo da ação e o detalhe, como <code><nowiki>Marcação: {{[[Pre:Sem-fontes|Sem-fontes]]}}</nowiki></code>, <code>Eliminação rápida: proposta pela regra R1</code> ou <code>Pedido: proteção — [[Página]]</code>. Os avisos a usuários mantêm o formato de sempre ("Aviso sobre…", "Segundo aviso sobre…"), que o Ronda e outras ferramentas usam para reconhecer o nível dos avisos anteriores.
+
+Toda edição ou ação feita pelo Ronda é acompanhada por uma [[Especial:Etiquetas|etiqueta]] que permite acompanhar as ações através das [https://pt.wikipedia.org/wiki/Especial:Mudan%C3%A7as_recentes?tagfilter=Ronda&limit=500&days=30&damaging__likelybad_color=c4&damaging__verylikelybad_color=c5&hidepatrolled=0&hideliu=0&hideanons=0&urlversion=2 mudanças recentes] ou [https://pt.wikipedia.org/w/index.php?title=Especial:Registo&limit=500&tagfilter=Ronda registros].
+
+As [https://home.lsbunkr.org/ronda/ '''estatísticas de uso do Ronda'''], no lsbunkr, reúnem essas edições e registros num só lugar: totais, ações por dia, tipos de ação, horários, quem usa, domínios e páginas, com filtros por período e por usuário e exportação em CSV.
+
+Até a versão 0.17.2 (3 de dezembro de 2026), os resumos terminavam com <code><nowiki>(via [[User:Little Sunshine/Ronda|script]] #Ronda)</nowiki></code>. Esse texto era fixo, não podia ser alterado nas preferências e permitia acompanhar as ações pela [https://hashtags.wmcloud.org/?query=Ronda&project=pt.wikipedia.org&startdate=&enddate=&search_type=or&user= ferramenta de hashtags].
+
+=== Mudanças recentes com Ronda ===
+<div style="border:1px solid var(--border-color-base,#a2a9b1); overflow:hidden; margin:1em 0;">
+<div style="background:var(--background-color-neutral-subtle,#f8f9fa); padding:12px 16px; border-bottom:1px solid var(--border-color-base,#a2a9b1);">
+'''Alterações realizadas com o Ronda'''<br>
+<small>Até 500 alterações nos últimos 30 dias · [{{fullurl:Especial:Mudanças recentes|tagfilter=Ronda}} Ver mudanças recentes]</small>
+</div>
+<div style="max-height:400px; overflow:auto; padding:8px 16px;">
+{{Especial:Mudanças recentes/500|tagfilter=Ronda|days=30|hidepatrolled=0|hidebots=0|hideminor=0|hideliu=0|hideanons=0|hidemyself=0|hidecategorization=0|hidelog=0}}
+</div>
+</div>
+
+== Opinião e erros ==
+Para relatar um erro, use '''Informar erro''' no meta-painel: ele publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]], com as informações técnicas que você escolher.<!-- Para dar a sua opinião sobre a ferramenta, responda ao [[U:LS/RQ|questionário]].-->
+
+Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Usuário:Little Sunshine/Ronda/Userbox}}</syntaxhighlight>.
+
+== Créditos ==
+* '''FastButtons:''' Racso, Macy, Danilo.mac, Helder, !Silent e demais colaboradores.
+* '''Reversão e avisos:''' Lorian, Helder, !Silent e Albertoleoncio.
+* Recursos de reversão rápida, confirmações, ações em lote e preferências inspirados no '''Twinkle''' (AzaToth e colaboradores da Wikipédia em inglês).
+* Verificação de cópia (Detectar VDA) pela [[Interface de programação de aplicações|API]] de [https://copyvios.toolforge.org/ '''Earwig's Copyvio Detector'''], de The Earwig.
+
+== Códigos-fontes ==
+* [[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Ronda-loader.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js|Ronda-mensagens.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-core.js|Ronda-core.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-catalogo.js|Ronda-catalogo.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-patrulha.js|Ronda-patrulha.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-paginas.js|Ronda-paginas.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda-admin.js|Ronda-admin.js]]
+* [[Usuário:Little Sunshine/Scripts/Ronda.css|Ronda.css]]
+
+{{Usuário:Little Sunshine/Scripts/Navbox}}

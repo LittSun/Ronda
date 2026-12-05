@@ -1,0 +1,4106 @@
+// @target Usuário:Little Sunshine/Scripts/Ronda-loader.js
+// Ronda — núcleo
+// Documentação: [[User:Little Sunshine/Ronda]]
+// [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
+// [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js]]
+// [[Usuário:Little Sunshine/Scripts/Ronda-core.js]]
+// [[Usuário:Little Sunshine/Scripts/Ronda-catalogo.js]]
+// [[Usuário:Little Sunshine/Scripts/Ronda-patrulha.js]]
+// [[Usuário:Little Sunshine/Scripts/Ronda-paginas.js]]
+// [[Usuário:Little Sunshine/Scripts/Ronda-admin.js]]
+// [[Usuário:Little Sunshine/Scripts/Ronda.css]]
+//<nowiki>
+( function () {
+'use strict';
+
+if ( window.ronda && window.ronda.version ) {
+	( function ( running ) {
+		window.ronda = { duplicate: true };
+		console.warn( '[Ronda] carregado duas vezes; a segunda cópia foi ignorada (versão em uso: ' + running.version + ')' );
+		$( function () {
+			window.ronda = running;
+		} );
+	}( window.ronda ) );
+	return;
+}
+
+var uid = 0,
+	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
+	ronda = window.ronda = {
+		version: '0.17.7',
+		api: api,
+		modules: [],
+		ctx: null,
+		config: {
+			tag: 'Ronda',
+			summarySuffix: '',
+
+			icon: 'UserScript Ronda Icon.svg',
+			theme: '',
+			themePath: 'Usuário:Little Sunshine/Scripts/',
+			watchlist: 'preferences',
+			watchExpiry: {
+				revert: '',
+				warn: '',
+				tag: '',
+				deletion: '',
+				request: '',
+				move: ''
+			},
+			prefetch: 'hover',
+			adminQueues: {
+				er: true,
+				esr: true,
+				unblock: true,
+				protection: true,
+				undelete: true,
+				vandalism: true,
+				incident: true
+			},
+			shortcuts: {
+				reverter: 'Alt+Shift+1',
+				vandalismo: 'Alt+Shift+2',
+				avisar: 'Alt+Shift+A',
+				bloqueio: 'Alt+Shift+B',
+				info: 'Alt+Shift+3',
+				proxima: 'Alt+Shift+4'
+			},
+			paletteKey: 'Ctrl+K',
+			toolbar: {
+				order: [],
+				more: [],
+				hidden: []
+			},
+			unlink: {
+				right: 'delete',
+				namespaces: '0',
+				currentNamespace: true
+			},
+			maintenance: {
+				namespaces: [ 0 ]
+			},
+			consensus: {
+				template: 'Predefinição:Página para eliminar',
+				prefix: 'Wikipédia:Páginas para eliminar/',
+				tagCode: 'subst:apagar',
+				warnTemplate: 'Aviso-PE',
+				toolsTemplate: 'PE-ferramentas2',
+				headerSuffix: ' + $1 semelhantes',
+				headerSuffixSingular: ' + 1 semelhante'
+			},
+			blockNotification: {
+				gadget: 'ext.gadget.blockNotificationButton-api',
+				page: 'MediaWiki:Gadget-blockNotificationButton-api.js'
+			},
+			deletion: {
+				redirectReason: '[[WP:ER|ER]] R1: redirecionamento para página eliminada'
+			},
+			speedy: {
+				oldDays: 365,
+				oldInterwikis: 3
+			},
+			move: {
+				deleteReason: '[[WP:ER|ER]] R2: eliminado para permitir a moção de [[$1]]'
+			},
+			removals: {
+				bytes: 2000
+			},
+			abuseLog: {
+				filters: [],
+				alert: []
+			},
+			smallPages: {
+				bytes: 1000
+			},
+			newAccounts: {
+				days: 30,
+				edits: 100
+			},
+			revert: {
+				summary: 'Desfeita(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
+				rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
+				agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4',
+				vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
+				restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
+				confirm: false,
+				experienced: 1000,
+				vandalWarn: true,
+				links: { diff: true, history: true, contribs: true, recentchanges: true, watchlist: true }
+			},
+			warnings: {
+				window: 30,
+				marker: true,
+				reportPage: 'Wikipédia:Pedidos/Revisão de nomes de usuário',
+				vandalismPage: 'Wikipédia:Pedidos/Notificações de vandalismo',
+				confirm: true,
+				experienced: 5000
+			}
+		}
+	};
+
+ronda.messages = $.extend( {}, window.rondaMessages || {}, ( window.rondaConfig && window.rondaConfig.messages ) || {} );
+
+ronda.msg = function ( key ) {
+	var args = [].slice.call( arguments, 1 ),
+		text = Object.prototype.hasOwnProperty.call( ronda.messages, key ) ? ronda.messages[ key ] : null;
+
+	if ( text === null ) {
+		console.warn( '[Ronda] mensagem inexistente: ' + key );
+		return '⧼' + key + '⧽';
+	}
+	return String( text )
+		.replace( /\{\{PLURAL:\$(\d+)\|([^|}]*)\|([^}]*)\}\}/g, function ( m, n, one, many ) {
+			return Math.abs( Number( args[ n - 1 ] ) ) < 2 ? one : many;
+		} )
+		.replace( /\$(\d+)/g, function ( m, n ) {
+			return args[ n - 1 ] === undefined ? m : String( args[ n - 1 ] );
+		} );
+};
+
+function getTargetUser( type ) {
+	var from;
+
+	if ( type === 'rollback' ) {
+		from = mw.util.getParamValue( 'from' );
+		return from ? from.replace( /_/g, ' ' ) : null;
+	}
+
+	if ( type === 'diff' ) {
+		return $( '#mw-diff-ntitle2 .mw-userlink bdi' ).first().text()
+			|| $( '#mw-diff-ntitle2 .mw-userlink' ).first().text()
+			|| null;
+	}
+
+	if ( type === 'revision' ) {
+		return $( '#mw-revision-name .mw-userlink bdi' ).first().text()
+			|| $( '#mw-revision-name .mw-userlink' ).first().text()
+			|| null;
+	}
+
+	return mw.config.get( 'wgRelevantUserName' ) || null;
+}
+
+ronda.buildContext = function ( rights ) {
+	var type,
+		ns = mw.config.get( 'wgNamespaceNumber' ),
+		action = mw.config.get( 'wgAction' ),
+		special = mw.config.get( 'wgCanonicalSpecialPageName' ),
+		isDiff = ns !== -1 && !!( mw.config.get( 'wgDiffNewId' ) || mw.util.getParamValue( 'diff' ) );
+
+	if ( action === 'rollback' ) {
+		type = 'rollback';
+	} else if ( isDiff ) {
+		type = 'diff';
+	} else if ( special === 'Contributions' ) {
+		type = 'contribs';
+	} else if ( ns === -1 ) {
+		type = 'special';
+	} else if ( action === 'edit' || action === 'submit' ) {
+		type = 'edit';
+	} else if ( action === 'view' ) {
+		type = 'view';
+	} else if ( action === 'history' ) {
+		type = 'history';
+	} else {
+		type = 'other';
+	}
+
+	return {
+		type: type,
+		isRevision: type === 'view' && ns !== -1 && !!mw.util.getParamValue( 'oldid' ),
+		ns: ns,
+		action: action,
+		special: special,
+		page: mw.config.get( 'wgPageName' ).replace( /_/g, ' ' ),
+		title: mw.config.get( 'wgTitle' ),
+		exists: mw.config.get( 'wgArticleId' ) > 0,
+		isRedirect: !!mw.config.get( 'wgIsRedirect' ),
+		isMainPage: !!mw.config.get( 'wgIsMainPage' ),
+		oldId: mw.config.get( 'wgDiffOldId' ) || null,
+		newId: mw.config.get( 'wgDiffNewId' ) || null,
+		targetUser: getTargetUser( type === 'view' && mw.util.getParamValue( 'oldid' ) ? 'revision' : type ),
+		rights: rights || []
+	};
+};
+
+ronda.isTaggable = function ( ctx ) {
+	return ( ctx.type === 'view' || ctx.type === 'edit' || ctx.type === 'diff' ) && ctx.ns >= 0 && !ctx.isMainPage;
+};
+
+ronda.isPageContext = function ( ctx ) {
+	return ctx.ns >= 0 && ctx.type !== 'rollback';
+};
+
+ronda.isUserContext = function ( ctx ) {
+	return !!ctx.targetUser && ( ctx.type === 'contribs'
+		|| ( ( ctx.ns === 2 || ctx.ns === 3 ) && ctx.type !== 'diff' && ctx.type !== 'rollback' && !ctx.isRevision ) );
+};
+
+ronda.can = function ( right ) {
+	return !!ronda.ctx && ronda.ctx.rights.indexOf( right ) !== -1;
+};
+
+ronda.registerModule = function ( mod ) {
+	if ( ronda.getModule( mod.id ) ) {
+		console.warn( '[Ronda] módulo com id repetido: "' + mod.id + '"' );
+	}
+	if ( typeof mod.isAvailable === 'function' && !mod.isAvailable.rondaLocked ) {
+		mod.isAvailable = ( function ( avail ) {
+			var f = function ( ctx ) {
+				return !ronda.lockedFor( mod, ctx ) && avail.apply( this, arguments );
+			};
+
+			f.rondaLocked = true;
+			return f;
+		}( mod.isAvailable ) );
+	}
+	if ( typeof mod.open === 'function' && !mod.open.rondaLocked ) {
+		mod.open = ( function ( open ) {
+			var f = function ( ctx ) {
+				if ( ronda.lockedFor( mod, ctx ) ) {
+					mw.notify( ronda.msg( ronda.keptUserTalk( ctx ) && ronda.DELETION_MODULES.indexOf( mod.id ) !== -1 ? 'core-pdu-nao-elimina' : 'core-blindada',
+						ctx.page || ctx.title ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+					return;
+				}
+				return open.apply( this, arguments );
+			};
+
+			f.rondaLocked = true;
+			return f;
+		}( mod.open ) );
+	}
+	ronda.modules.push( mod );
+	if ( ronda.barReady ) {
+		ronda.refreshToolbar();
+	}
+};
+
+ronda.esr = {
+	DAYS: 7,
+	CATEGORY: 'Categoria:!Páginas para eliminação semirrápida',
+	MONTHS: [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ],
+
+	dateOf: function ( category, now ) {
+		var m = /eliminação semirrápida\/(\d{1,2}) de ([a-zç]+)(?: de (\d{4}))?\s*$/i.exec( String( category || '' ) ),
+			month, d, today;
+
+		if ( !m || ( month = ronda.esr.MONTHS.indexOf( m[ 2 ].toLowerCase() ) ) === -1 ) {
+			return null;
+		}
+		today = new Date( now || Date.now() );
+		d = new Date( Date.UTC( m[ 3 ] ? Number( m[ 3 ] ) : today.getUTCFullYear(), month, Number( m[ 1 ] ) ) );
+		if ( !m[ 3 ] && d.getTime() > today.getTime() + ( ronda.esr.DAYS + 1 ) * 864e5 ) {
+			d.setUTCFullYear( d.getUTCFullYear() - 1 );
+		}
+		return d;
+	},
+
+	status: function ( category, now ) {
+		var deadline = ronda.esr.dateOf( category, now ),
+			today, days;
+
+		if ( !deadline ) {
+			return null;
+		}
+		now = new Date( now || Date.now() );
+		today = Date.UTC( now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() );
+		days = Math.round( ( deadline.getTime() - today ) / 864e5 );
+		return { tagged: new Date( deadline.getTime() - ronda.esr.DAYS * 864e5 ), deadline: deadline,
+			daysLeft: days, expired: days <= 0 };
+	},
+
+	dailyTitles: function ( now, back ) {
+		var today = new Date( now || Date.now() ),
+			base = Date.UTC( today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() ),
+			titles = [],
+			i, d;
+
+		for ( i = 0; i <= back; i++ ) {
+			d = new Date( base - i * 864e5 );
+			titles.push( ronda.esr.CATEGORY + '/' + d.getUTCDate() + ' de ' + ronda.esr.MONTHS[ d.getUTCMonth() ] );
+		}
+		return titles;
+	},
+
+	current: function ( now ) {
+		var cat = ( mw.config.get( 'wgCategories' ) || [] ).filter( function ( c ) {
+			return /^!Páginas para eliminação semirrápida\//.test( c );
+		} )[ 0 ];
+
+		return cat ? ronda.esr.status( cat, now ) : null;
+	},
+
+	label: function ( s ) {
+		var d = ( '0' + s.deadline.getUTCDate() ).slice( -2 ) + '/' + ( '0' + ( s.deadline.getUTCMonth() + 1 ) ).slice( -2 );
+
+		return s.daysLeft > 0 ? ronda.msg( s.daysLeft === 1 ? 'core-esr-falta-1' : 'core-esr-faltam', d, s.daysLeft )
+			: s.daysLeft === 0 ? ronda.msg( 'core-esr-hoje', d )
+				: ronda.msg( s.daysLeft === -1 ? 'core-esr-vencida-1' : 'core-esr-vencida', d, -s.daysLeft );
+	}
+};
+
+ronda.LOCKED = Object.freeze( {
+	pages: Object.freeze( [ 'Wikipédia:Página principal' ] ),
+	modules: Object.freeze( [ 'eliminar', 'eliminacao', 'rapida', 'semirrapida', 'consenso', 'mover', 'redirecionar', 'desligar' ] )
+} );
+
+function titleKey( t ) {
+	t = String( t || '' ).replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+	return t.replace( /^([^:]*:\s*)?(.)/, function ( m, ns, c ) {
+		return ( ns ? ns.charAt( 0 ).toUpperCase() + ns.slice( 1 ).toLowerCase().replace( /\s+$/, '' ) : '' ) + c.toUpperCase();
+	} );
+}
+
+ronda.lockedPages = function () {
+	var main = mw.config.get( 'wgMainPageTitle' );
+
+	return ronda.LOCKED.pages.concat( main ? [ main ] : [] ).filter( function ( p ) {
+		return p && String( p ).trim();
+	} );
+};
+
+ronda.isLocked = function ( title ) {
+	var key = titleKey( title );
+
+	if ( !title ) {
+		return false;
+	}
+	return ronda.lockedPages().some( function ( p ) {
+		p = String( p ).trim();
+		return p.slice( -1 ) === '*' ? key.indexOf( titleKey( p.slice( 0, -1 ) ) ) === 0 && p.length > 1 : key === titleKey( p );
+	} );
+};
+
+ronda.DELETION_MODULES = Object.freeze( [ 'eliminar', 'eliminacao', 'rapida', 'semirrapida', 'consenso' ] );
+
+ronda.isKeptUserTalk = function ( ns, title, ownerExists ) {
+	return ns === 3 && String( title || '' ).indexOf( '/' ) === -1 && !!ownerExists;
+};
+
+ronda.keptUserTalk = function ( ctx ) {
+	return !!ctx && ctx.ns === 3 && ronda.isKeptUserTalk( ctx.ns, ctx.title,
+		!!mw.config.get( 'wgRelevantUserName' ) || mw.util.isIPAddress( String( ctx.title || '' ), true ) );
+};
+
+ronda.lockedFor = function ( mod, ctx ) {
+	return !!ctx && ( ( ronda.LOCKED.modules.indexOf( mod.id ) !== -1 && ronda.isLocked( ctx.page || ctx.title ) ) ||
+		( ronda.DELETION_MODULES.indexOf( mod.id ) !== -1 && ronda.keptUserTalk( ctx ) ) );
+};
+
+ronda.moduleKey = function ( mod ) {
+	return mod.key || mod.id;
+};
+
+ronda.getModule = function ( id ) {
+	return ronda.modules.filter( function ( m ) {
+		return m.id === id;
+	} )[ 0 ] || null;
+};
+
+ronda.withSuffix = function ( text ) {
+	var suffix = ronda.config.summarySuffix;
+
+	if ( !suffix || !text || text.slice( -suffix.length ) === suffix ) {
+		return text;
+	}
+	return text + suffix;
+};
+
+ronda.params = function ( params ) {
+	if ( ronda.config.tag ) {
+		params.tags = ronda.config.tag;
+	}
+	[ 'summary', 'reason' ].forEach( function ( key ) {
+		if ( typeof params[ key ] === 'string' ) {
+			params[ key ] = params[ key ].trim()
+				? ronda.withSuffix( params[ key ] )
+				: ( ronda.config.summarySuffix || '' ).trim();
+		}
+	} );
+	if ( params.watchlistexpiry === undefined || params.watchlistexpiry === '' ) {
+		delete params.watchlistexpiry;
+	}
+	return params;
+};
+
+ronda.patrolRevisions = function ( revids ) {
+	var ids = ( revids || [] ).map( Number ).filter( function ( id, i, all ) {
+			return id > 0 && all.indexOf( id ) === i;
+		} ),
+		done = 0;
+
+	if ( !ids.length || !ronda.can( 'patrol' ) ) {
+		return $.Deferred().resolve( 0 ).promise();
+	}
+	return ids.reduce( function ( chain, id ) {
+		return chain.then( function () {
+			return ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', revid: id } ) ).then( function () {
+				done++;
+			}, function () {
+				return $.Deferred().resolve().promise();
+			} );
+		} );
+	}, $.Deferred().resolve().promise() ).then( function () {
+		return done;
+	} );
+};
+
+ronda.creationWatchlist = function () {
+	return ronda.config.watchlist === 'unwatch' ? 'unwatch' : 'watch';
+};
+
+ronda.WATCH_EXPIRIES = [
+	[ '', 'core-prazo-sem-prazo' ],
+	[ '1 week', 'core-prazo-1-semana' ],
+	[ '2 weeks', 'core-prazo-2-semanas' ],
+	[ '1 month', 'core-prazo-1-mes' ],
+	[ '3 months', 'core-prazo-3-meses' ],
+	[ '6 months', 'core-prazo-6-meses' ]
+];
+
+ronda.watchExpiry = function ( kind, watchlist ) {
+	var expiry = ( ronda.config.watchExpiry || {} )[ kind ];
+
+	watchlist = watchlist || ronda.config.watchlist;
+	if ( !expiry || expiry === 'infinite' || ( watchlist !== 'watch' && watchlist !== 'preferences' ) ) {
+		return undefined;
+	}
+	return expiry;
+};
+
+ronda.watchExpiryTime = function ( expiry, now ) {
+	var DAY = 24 * 60 * 60 * 1000,
+		units = { day: DAY, week: 7 * DAY, month: 31 * DAY, year: 366 * DAY },
+		m = /^\s*(\d+)\s*(day|week|month|year)s?\s*$/i.exec( String( expiry || '' ) ),
+		t;
+
+	if ( m ) {
+		return now + parseInt( m[ 1 ], 10 ) * units[ m[ 2 ].toLowerCase() ];
+	}
+	t = Date.parse( expiry );
+	return isNaN( t ) ? null : t;
+};
+
+ronda.keepWatch = function ( current, requested, now ) {
+	var until = ronda.watchExpiryTime( requested, now || Date.now() ),
+		cur;
+
+	if ( !current ) {
+		return true;
+	}
+	cur = Date.parse( current );
+	return until !== null && !isNaN( cur ) && cur >= until;
+};
+
+( function () {
+	var post = api.postWithToken;
+
+	api.postWithToken = function ( type, params, ajaxOptions ) {
+		var self = this,
+			title = params && ( params.title || params.from );
+
+		function send( p ) {
+			return post.call( self, type, p, ajaxOptions );
+		}
+		if ( !params || !params.watchlistexpiry || !title ) {
+			return post.apply( self, arguments );
+		}
+		return api.get( { action: 'query', prop: 'info', inprop: 'watched', titles: title } ).then( function ( data ) {
+			var page = data && data.query && data.query.pages && data.query.pages[ 0 ],
+				p = params;
+
+			if ( page && page.watched && ronda.keepWatch( page.watchlistexpiry, params.watchlistexpiry ) ) {
+				p = $.extend( {}, params );
+				delete p.watchlistexpiry;
+			}
+			return send( p );
+		}, function () {
+			return send( params );
+		} );
+	};
+}() );
+
+ronda.tpl = function ( name ) {
+	name = String( name ).split( '|' )[ 0 ].replace( /^subst:/i, '' ).trim();
+	return '{{[[Pre:' + name + '|' + name + ']]}}';
+};
+
+ronda.post = function ( params ) {
+	return api.postWithToken( 'csrf', ronda.params( params ) );
+};
+
+ronda.loadMessages = function ( names ) {
+	return api.loadMessagesIfMissing( names, { amlang: mw.config.get( 'wgContentLanguage' ) } );
+};
+
+ronda.sessionExpired = function () {
+	mw.notify( ronda.msg( 'core-sessao-expirada' ), {
+		type: 'error',
+		title: ronda.msg( 'core-nome' ),
+		autoHide: false,
+		tag: 'ronda-sessao'
+	} );
+};
+
+[ 'get', 'post', 'postWithToken' ].forEach( function ( method ) {
+	var original = api[ method ];
+
+	api[ method ] = function () {
+		var req = original.apply( this, arguments );
+
+		req.then( null, function ( code ) {
+			if ( code === 'assertuserfailed' ) {
+				ronda.sessionExpired();
+			}
+		} );
+		return req;
+	};
+} );
+
+var REASONS_TTL = 7 * 24 * 60 * 60 * 1000,
+	EXPAND_REASONS = [ 'deletereason-dropdown' ];
+
+ronda.util = {
+	plainLinks: function ( text ) {
+		return String( text || '' )
+			.replace( /\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1' )
+			.replace( /\[\[([^\]]+)\]\]/g, '$1' );
+	},
+	listText: function ( values ) {
+		return values.length < 2 ? values.join( '' ) : values.slice( 0, -1 ).join( ', ' ) + ' e ' + values[ values.length - 1 ];
+	},
+	soft: function ( promise ) {
+		return promise.then( function ( d ) {
+			return d;
+		}, function () {
+			return $.Deferred().resolve( null ).promise();
+		} );
+	},
+	msgOr: function ( key, fallback ) {
+		return mw.message( key ).exists() ? mw.message( key ).text() : fallback;
+	},
+	formatDate: function ( time ) {
+		return new Date( time ).toLocaleDateString( 'pt-BR' );
+	},
+	sep: function () {
+		return document.createTextNode( ' · ' );
+	}
+};
+
+function stripLinks( text ) {
+	return ronda.util.plainLinks( text );
+}
+
+ronda.parseDropdown = function ( text ) {
+	var groups = [],
+		current = null;
+
+	( text || '' ).split( '\n' ).forEach( function ( line ) {
+		var m = line.match( /^(\*+)\s*(.+?)\s*$/ );
+
+		if ( !m ) {
+			return;
+		}
+
+		if ( m[ 1 ].length === 1 ) {
+			current = { label: stripLinks( m[ 2 ] ), options: [] };
+			groups.push( current );
+		} else {
+			if ( !current ) {
+				current = { label: '', options: [] };
+				groups.push( current );
+			}
+			current.options.push( { label: stripLinks( m[ 2 ] ), value: m[ 2 ] } );
+		}
+	} );
+
+	return groups.filter( function ( g ) {
+		return g.options.length;
+	} );
+};
+
+ronda.reasons = function ( msgName, ctx, refresh ) {
+	var params, key, cached, expand;
+
+	if ( Array.isArray( msgName ) ) {
+		return $.when.apply( $, msgName.map( function ( name ) {
+			return ronda.reasons( name, ctx, refresh ).then( null, function () {
+				return $.Deferred().resolve( [] ).promise();
+			} );
+		} ) ).then( function () {
+			return [].concat.apply( [], [].slice.call( arguments ) );
+		} );
+	}
+
+	expand = EXPAND_REASONS.indexOf( msgName ) !== -1;
+	key = 'ronda-reasons-v2-' + msgName + '-' + ( expand && ctx ? ctx.ns : 'x' );
+	cached = !refresh && mw.storage.getObject( key );
+
+	if ( cached && cached.groups && Date.now() - cached.t < REASONS_TTL ) {
+		return $.Deferred().resolve( cached.groups ).promise();
+	}
+
+	params = {
+		action: 'query',
+		meta: 'allmessages',
+		ammessages: msgName,
+		amlang: mw.config.get( 'wgContentLanguage' )
+	};
+	if ( expand ) {
+		params.amenableparser = true;
+		if ( ctx ) {
+			params.amtitle = ctx.page;
+		}
+	}
+
+	return api.get( params ).then( function ( data ) {
+		var msg = data.query.allmessages[ 0 ],
+			groups = ( msg && !msg.missing ) ? ronda.parseDropdown( msg.content ) : [];
+
+		if ( groups.length ) {
+			mw.storage.setObject( key, { t: Date.now(), groups: groups } );
+		}
+		return groups;
+	} );
+};
+
+ronda.findReason = function ( groups, re ) {
+	var found = null;
+
+	groups.forEach( function ( g ) {
+		g.options.forEach( function ( o ) {
+			if ( !found && ( re.test( o.value ) || re.test( o.label ) ) ) {
+				found = o;
+			}
+		} );
+	} );
+
+	return found;
+};
+
+ronda.notifyUser = function ( user, header, text, summary ) {
+	return api.newSection(
+		mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user,
+		header,
+		text,
+		ronda.params( { sectiontitle: header, summary: summary, watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'warn' ) } )
+	);
+};
+
+ronda.fail = function ( code, data ) {
+	var msg;
+
+	if ( code === 'assertuserfailed' ) {
+		return;
+	}
+	msg = ( data && typeof data === 'object' && api.getErrorMessage )
+		? api.getErrorMessage( data )
+		: ronda.msg( 'core-erro', code || 'desconhecido' );
+
+	mw.notify( msg, { type: 'error', title: ronda.msg( 'core-nome' ), autoHide: false } );
+};
+
+ronda.sequence = function ( items, fn, onStep ) {
+	var i = 0,
+		results = [],
+		d = $.Deferred();
+
+	( function next() {
+		var item;
+
+		if ( i >= items.length ) {
+			d.resolve( results );
+			return;
+		}
+
+		item = items[ i++ ];
+		$.when( fn( item ) ).then( function () {
+			results.push( { item: item, ok: true } );
+		}, function ( code, data ) {
+			results.push( { item: item, ok: false, code: code, data: data } );
+		} ).always( function () {
+			if ( onStep ) {
+				onStep( i, items.length, results[ results.length - 1 ] );
+			}
+			next();
+		} );
+	}() );
+
+	return d.promise();
+};
+
+ronda.joinReason = function ( selected, extra ) {
+	selected = ( selected || '' ).trim();
+	extra = ( extra || '' ).trim();
+
+	if ( selected && extra ) {
+		return selected + ': ' + extra;
+	}
+	return selected || extra;
+};
+
+ronda.revertSummary = function ( tpl, o ) {
+	var s = String( tpl || '' )
+		.split( '$1' ).join( o.restored === undefined || o.restored === null ? '?' : String( o.restored ) )
+		.split( '$2' ).join( String( o.target || '' ) )
+		.split( '$3' ).join( o.revid === undefined || o.revid === null ? '' : String( o.revid ) )
+		.split( '$4' ).join( String( o.reason || '' ) )
+		.replace( /:\s*$/, '' );
+
+	return o.comment ? s + ' (' + o.comment + ')' : s;
+};
+
+ronda.literal = function ( value ) {
+	var text = value === null || value === undefined ? '' : String( value );
+
+	return function () {
+		return text;
+	};
+};
+
+ronda.templateParams = function ( text, name ) {
+	var re = new RegExp( '\\{\\{\\s*(?:subst:)?[' + name.charAt( 0 ).toUpperCase() + name.charAt( 0 ).toLowerCase() + ']' +
+			name.slice( 1 ).replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ).replace( / /g, '[ _]' ) + '\\s*(?=[|}])' ),
+		m = re.exec( String( text || '' ) ),
+		out = {},
+		parts = [],
+		cur = '',
+		depth = 0,
+		i, two, pos = 1;
+
+	if ( !m ) {
+		return null;
+	}
+	text = String( text );
+	for ( i = m.index + m[ 0 ].length; i < text.length; i++ ) {
+		two = text.substr( i, 2 );
+		if ( two === '{{' || two === '[[' ) {
+			depth++;
+			cur += two;
+			i++;
+		} else if ( two === '}}' && depth === 0 ) {
+			parts.push( cur );
+			break;
+		} else if ( two === '}}' || two === ']]' ) {
+			depth = Math.max( 0, depth - 1 );
+			cur += two;
+			i++;
+		} else if ( text[ i ] === '|' && depth === 0 ) {
+			parts.push( cur );
+			cur = '';
+		} else {
+			cur += text[ i ];
+		}
+	}
+	parts.slice( 1 ).forEach( function ( p ) {
+		var eq = p.match( /^\s*([^=\[\]{}|]+?)\s*=([\s\S]*)$/ );
+
+		if ( eq ) {
+			out[ eq[ 1 ] ] = eq[ 2 ].trim();
+		} else {
+			out[ String( pos++ ) ] = p.trim();
+		}
+	} );
+	return out;
+};
+
+ronda.templateSafe = function ( text ) {
+	var depth = 0;
+
+	return String( text == null ? '' : text ).replace( /\[\[|\]\]|\{\{|\}\}|\|/g, function ( m ) {
+		if ( m === '[[' || m === '{{' ) {
+			depth++;
+		} else if ( m === ']]' || m === '}}' ) {
+			if ( !depth ) {
+				return m === '}}' ? '&#125;&#125;' : m;
+			}
+			depth--;
+		} else if ( !depth ) {
+			return '{{!}}';
+		}
+		return m;
+	} );
+};
+
+ronda.ui = {};
+
+ronda.ELIMINATION_TAG = /\{\{\s*(?:subst:)?(?:ER|ESR(?:2|-[\w\-]+)?|apagar\d*|usuário(?:\(a\))?:salebot\/impróprio)\s*[|}]/i;
+
+ronda.hasEliminationTag = function ( text ) {
+	return ronda.ELIMINATION_TAG.test( text || '' );
+};
+
+ronda.patrolRcid = function () {
+	var href = $( '.patrollink a' ).first().attr( 'href' );
+
+	return href ? mw.util.getParamValue( 'rcid', href ) : null;
+};
+
+ronda.useNoinclude = function ( page ) {
+	return page.ns === 10 || page.title.indexOf( 'Wikipédia:Userbox/' ) === 0 || !!page.transcluded;
+};
+
+ronda.creatorInfo = function ( title ) {
+	var MOVE = /moveu \[\[.+?\]\] para \[\[.+?\]\]/;
+
+	return api.get( {
+		action: 'query',
+		titles: title,
+		prop: 'revisions',
+		rvprop: 'user|timestamp|comment',
+		rvlimit: 50,
+		rvdir: 'newer'
+	} ).then( function ( data ) {
+		var revs = data.query.pages[ 0 ].revisions || [],
+			first = revs[ 0 ],
+			me = mw.config.get( 'wgUserName' ),
+			creator = first && first.user;
+
+		if ( !creator || creator === me
+			|| ( revs.length === 1 && MOVE.test( first.comment || '' ) )
+			|| ( mw.util.isIPAddress( creator ) && Date.parse( first.timestamp ) + 864e5 < Date.now() )
+		) {
+			return { creator: null, onlyCreator: false };
+		}
+		return {
+			creator: creator,
+			onlyCreator: revs.every( function ( r ) {
+				return r.user === creator || r.user === me || MOVE.test( r.comment || '' );
+			} )
+		};
+	} );
+};
+
+ronda.eligibleCreator = function ( title ) {
+	return ronda.creatorInfo( title ).then( function ( info ) {
+		return info.creator;
+	} );
+};
+
+ronda.warnCreator = function ( title, code, summary, extra ) {
+	return ronda.eligibleCreator( title ).then( function ( creator ) {
+		if ( !creator ) {
+			return ronda.msg( 'core-sem-aviso-criador-nao-elegivel' );
+		}
+
+		return $.when( extra ? extra( creator ) : null ).then( function ( add ) {
+			var parts = [],
+				summaries = [];
+
+			if ( code ) {
+				parts.push( '{{subst:' + code + '}} ~~' + '~~' );
+				summaries.push( summary || 'Aviso: proposta de eliminação de [[' + title + ']]' );
+			}
+			if ( add && add.text ) {
+				parts.push( add.text );
+				summaries.push( add.summary );
+			}
+			if ( !parts.length ) {
+				return ronda.msg( 'core-sem-aviso-criador-nao-elegivel' );
+			}
+
+			return ronda.post( {
+				action: 'edit',
+				title: mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + creator,
+				appendtext: '\n\n' + parts.join( '\n\n' ),
+				summary: summaries.join( '; ' ),
+				watchlist: ronda.config.watchlist,
+				watchlistexpiry: ronda.watchExpiry( 'warn' )
+			} ).then( function () {
+				return ronda.msg( 'core-aviso-enviado-a', creator );
+			} );
+		} );
+	} );
+};
+
+function editForm() {
+	var $box = $( '#wpTextbox1' );
+
+	return ronda.ctx && ronda.ctx.type === 'edit' && $box.length ? $box : null;
+}
+
+function appendSummary( summary ) {
+	var $sum = $( '#wpSummary' ),
+		cur = ( $sum.val() || '' ).trim();
+
+	if ( !summary ) {
+		return;
+	}
+	$sum.val( cur ? cur + '; ' + summary.replace( /^./, function ( c ) {
+		return c.toLowerCase();
+	} ) : summary );
+}
+
+ronda.editPage = function ( title, transform ) {
+	var $box = editForm();
+
+	if ( $box && title === ronda.ctx.page ) {
+		return $.when( transform( { content: $box.val() } ) ).then( function ( params ) {
+			$box.val( params.text ).trigger( 'input' );
+			appendSummary( params.summary );
+			return { form: true };
+		} );
+	}
+
+	return api.edit( title, transform ).then( function () {
+		return { form: false };
+	} );
+};
+
+ronda.inEditForm = function () {
+	return !!editForm();
+};
+
+ronda.pending = ( function () {
+	var KEY = 'ronda-ao-salvar',
+		TTL = 3600e3,
+		handlers = {},
+		queue = [],
+		bound = false;
+
+	function store() {
+		return mw.storage && mw.storage.session;
+	}
+
+	function list() {
+		return ( store() && store().getObject( KEY ) ) || [];
+	}
+
+	function keep( items ) {
+		if ( store() ) {
+			if ( items.length ) {
+				store().setObject( KEY, items );
+			} else {
+				store().remove( KEY );
+			}
+		}
+	}
+
+	function pageName() {
+		return String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' );
+	}
+
+	return {
+		register: function ( type, fn ) {
+			handlers[ type ] = fn;
+		},
+		add: function ( type, args ) {
+			queue.push( { type: type, args: args } );
+			if ( bound ) {
+				return;
+			}
+			bound = true;
+			$( '#wpSave' ).on( 'click.rondaPendente', function () {
+				var now = Date.now();
+
+				keep( list().filter( function ( x ) {
+					return now - x.t < TTL;
+				} ).concat( queue.map( function ( x ) {
+					return $.extend( { title: pageName(), t: now }, x );
+				} ) ) );
+				queue = [];
+			} );
+		},
+		run: function ( title ) {
+			var now = Date.now(),
+				all = list(),
+				mine = all.filter( function ( x ) {
+					return x.title === title && now - x.t < TTL;
+				} );
+
+			keep( all.filter( function ( x ) {
+				return x.title !== title && now - x.t < TTL;
+			} ) );
+			return ronda.sequence( mine, function ( x ) {
+				return handlers[ x.type ] ? handlers[ x.type ]( x.args ) : $.Deferred().reject( 'ronda-pendente-desconhecido' ).promise();
+			} ).then( function ( results ) {
+				if ( results.length ) {
+					mw.notify( results.every( function ( x ) {
+						return x.ok;
+					} ) ? ronda.msg( 'core-pendentes-feitos' ) : ronda.msg( 'core-pendentes-falha' ),
+					{ title: ronda.msg( 'core-nome' ), type: results.every( function ( x ) {
+						return x.ok;
+					} ) ? 'success' : 'warn' } );
+				}
+				return results;
+			} );
+		},
+		pageName: pageName
+	};
+}() );
+
+ronda.ui.onSave = function ( type, args ) {
+	ronda.pending.add( type, args );
+};
+
+ronda.ui = ronda.ui || {};
+
+$( document ).off( 'autocompleteopen.ronda' ).on( 'autocompleteopen.ronda', function ( e ) {
+	var $input = $( e.target );
+
+	if ( $input.closest( '.ronda-form, #ronda-toolbar' ).length ) {
+		$input.autocomplete( 'widget' ).addClass( 'ronda-menu' );
+	}
+} );
+
+ronda.ui.id = function ( prefix ) {
+	return 'ronda-' + prefix + '-' + ( ++uid );
+};
+
+ronda.ui.dialog = function ( opts ) {
+	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content );
+
+	var narrow = $( window ).width() < ( opts.width || 540 ) + 32;
+
+	$dlg.dialog( {
+		title: opts.title,
+		dialogClass: 'ronda-dialog' + ( narrow ? ' ronda-dialog-narrow' : '' ),
+		modal: true,
+		width: narrow ? $( window ).width() - 16 : ( opts.width || 540 ),
+		position: narrow ? { my: 'center top', at: 'center top+8', of: window } : { my: 'center', at: 'center', of: window },
+		maxHeight: Math.round( $( window ).height() * ( narrow ? 0.92 : 0.85 ) ),
+		buttons: opts.buttons || [ {
+			text: ronda.msg( 'core-fechar' ),
+			click: function () {
+				$( this ).dialog( 'close' );
+			}
+		} ],
+		close: function () {
+			$dlg.dialog( 'destroy' ).remove();
+		}
+	} );
+
+	return $dlg;
+};
+
+ronda.ui.previewEdit = function ( title, text ) {
+	return $.when( mw.loader.using( 'mediawiki.diff.styles' ).then( null, function () {
+		return null;
+	} ), ronda.api.post( {
+		action: 'compare',
+		fromtitle: title,
+		toslots: 'main',
+		'totext-main': text,
+		'tocontentmodel-main': 'wikitext',
+		topst: true,
+		prop: 'diff',
+		formatversion: 2
+	} ) ).then( function ( dummy, res ) {
+		var data = res && res.compare ? res : res && res[ 0 ],
+			body = data && data.compare && data.compare.body;
+
+		ronda.ui.dialog( {
+			title: ronda.msg( 'core-previa-titulo', title ),
+			width: 860,
+			content: body
+				? $( '<table class="diff ronda-preview-diff"></table>' ).append(
+					'<colgroup><col class="diff-marker"><col class="diff-content"><col class="diff-marker"><col class="diff-content"></colgroup>', body )
+				: $( '<p></p>' ).text( ronda.msg( 'core-previa-sem-mudancas' ) )
+		} );
+	}, ronda.fail );
+};
+
+ronda.ui.close = function ( $dlg ) {
+	$dlg.dialog( 'close' );
+};
+
+ronda.ui.setBusy = function ( $dlg, busy ) {
+	$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button' )
+		.button( busy ? 'disable' : 'enable' );
+};
+
+ronda.ui.row = function ( label, $control ) {
+	var id = $control.attr( 'id' ) || ronda.ui.id( 'field' );
+
+	$control.attr( 'id', id );
+	return $( '<div class="ronda-row"></div>' ).append(
+		$( '<label>' ).attr( 'for', id ).text( label ),
+		$control
+	);
+};
+
+ronda.ui.text = function ( value, placeholder ) {
+	return $( '<input type="text" class="ui-widget ui-widget-content ui-corner-all ronda-input">' )
+		.val( value || '' )
+		.attr( 'placeholder', placeholder || '' );
+};
+
+ronda.ui.textarea = function ( value, placeholder ) {
+	return $( '<textarea rows="3" class="ui-widget ui-widget-content ui-corner-all ronda-input"></textarea>' )
+		.val( value || '' )
+		.attr( 'placeholder', placeholder || '' );
+};
+
+ronda.ui.draft = function ( key, fields ) {
+	var sk = 'ronda-rascunho:' + key,
+		names = Object.keys( fields ),
+		saved = null,
+		timer, api;
+
+	try {
+		saved = JSON.parse( mw.storage.get( sk ) || 'null' );
+	} catch ( e ) {}
+
+	function values() {
+		var v = {};
+
+		names.forEach( function ( n ) {
+			v[ n ] = fields[ n ].val();
+		} );
+		return v;
+	}
+
+	function save() {
+		var v = values(),
+			any = names.some( function ( n ) {
+				return String( v[ n ] || '' ).trim();
+			} );
+
+		if ( any ) {
+			mw.storage.set( sk, JSON.stringify( v ), 7 * 86400 );
+		} else {
+			mw.storage.remove( sk );
+		}
+	}
+
+	api = {
+		restored: false,
+		clear: function () {
+			clearTimeout( timer );
+			names.forEach( function ( n ) {
+				fields[ n ].off( '.rondaDraft' );
+			} );
+			mw.storage.remove( sk );
+		}
+	};
+
+	if ( saved && names.every( function ( n ) {
+		return !String( fields[ n ].val() || '' ).trim();
+	} ) && names.some( function ( n ) {
+		return String( saved[ n ] || '' ).trim();
+	} ) ) {
+		names.forEach( function ( n ) {
+			if ( saved[ n ] ) {
+				fields[ n ].val( saved[ n ] ).trigger( 'change' );
+			}
+		} );
+		api.restored = true;
+		mw.notify( $( '<span></span>' ).append( document.createTextNode( ronda.msg( 'core-rascunho-recuperado' ) + ' ' ),
+			$( '<a href="#"></a>' ).text( ronda.msg( 'core-rascunho-descartar' ) ).on( 'click', function ( e ) {
+				e.preventDefault();
+				names.forEach( function ( n ) {
+					fields[ n ].val( '' ).trigger( 'change' );
+				} );
+				mw.storage.remove( sk );
+			} ) ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-rascunho' } );
+	}
+
+	names.forEach( function ( n ) {
+		fields[ n ].on( 'input.rondaDraft change.rondaDraft', function () {
+			clearTimeout( timer );
+			timer = setTimeout( save, 400 );
+		} );
+	} );
+	return api;
+};
+
+ronda.ui.panelLayout = function () {
+	var rows = [],
+		groups = [];
+
+	return {
+		row: function ( label ) {
+			var $td = $( '<td></td>' );
+
+			rows.push( $( '<tr></tr>' ).append( $( '<th scope="row"></th>' ).text( label ), $td ) );
+			return $td;
+		},
+		group: function ( label ) {
+			var $items = $( '<div class="ronda-up-items"></div>' );
+
+			groups.push( $( '<div class="ronda-up-group"></div>' ).append( $( '<div class="ronda-up-heading"></div>' ).text( label ), $items ) );
+			return $items;
+		},
+		build: function () {
+			var $rows = rows.filter( function ( $tr ) {
+					return $tr.children( 'td' ).contents().length;
+				} ),
+				$groups = groups.filter( function ( $g ) {
+					return $g.find( '.ronda-up-items' ).contents().length;
+				} );
+
+			return $( '<div class="ronda-up-grid"></div>' ).append(
+				$( '<table class="ronda-up-table"></table>' ).append( $( '<tbody></tbody>' ).append( $rows ) ),
+				$groups.length ? $( '<div class="ronda-up-side"></div>' ).append( $groups ) : null
+			);
+		}
+	};
+};
+
+ronda.ui.addTo = function ( $el, nodes ) {
+	if ( $el.contents().length ) {
+		$el.append( document.createTextNode( ' · ' ) );
+	}
+	$el.append( nodes );
+};
+
+ronda.ui.checkbox = function ( label, checked ) {
+	var id = ronda.ui.id( 'cb' ),
+		$input = $( '<input type="checkbox">' ).attr( 'id', id ).prop( 'checked', !!checked );
+
+	return {
+		$element: $( '<div class="ronda-check"></div>' ).append( $input, $( '<label>' ).attr( 'for', id ).text( label ) ),
+		$input: $input,
+		isChecked: function () {
+			return $input.prop( 'checked' );
+		},
+		setChecked: function ( value ) {
+			$input.prop( 'checked', !!value );
+			if ( $input.is( ':ui-button' ) ) {
+				$input.button( 'refresh' );
+			}
+		}
+	};
+};
+
+ronda.ui.radios = function ( options, value ) {
+	var name = ronda.ui.id( 'rd' ),
+		$el = $( '<div class="ronda-radios"></div>' );
+
+	options.forEach( function ( o ) {
+		var id = name + '-' + String( o[ 0 ] ).replace( /[^\w-]/g, '_' );
+
+		$el.append( $( '<div class="ronda-radio"></div>' ).append(
+			$( '<input type="radio">' ).attr( { name: name, id: id } ).val( o[ 0 ] ).prop( 'checked', o[ 0 ] === value ),
+			$( '<label>' ).attr( 'for', id ).text( o[ 1 ] ) ) );
+	} );
+	return {
+		$element: $el,
+		value: function () {
+			return $el.find( 'input:checked' ).val() || '';
+		},
+		set: function ( v ) {
+			$el.find( 'input' ).each( function () {
+				$( this ).prop( 'checked', this.value === v );
+			} );
+		},
+		onChange: function ( fn ) {
+			$el.on( 'change', 'input', fn );
+		}
+	};
+};
+
+ronda.ui.message = function ( type, content ) {
+	return $( '<div class="ui-state-' + type + ' ui-corner-all ronda-msg"></div>' ).append(
+		$( '<span class="ui-icon"></span>' ).addClass( type === 'error' ? 'ui-icon-alert' : 'ui-icon-info' ),
+		content
+	);
+};
+
+ronda.errorText = function ( code, data, extras ) {
+	var own = extras && ( typeof extras === 'function' ? extras( code, data ) : extras[ code ] ),
+		t;
+
+	if ( own && own !== code ) {
+		return own;
+	}
+	if ( data && typeof data === 'object' && typeof api.getErrorMessage === 'function' ) {
+		try {
+			t = api.getErrorMessage( data ).text();
+		} catch ( e ) {
+			t = '';
+		}
+		if ( t ) {
+			return t;
+		}
+	}
+	return String( code || '?' );
+};
+
+ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
+	opts = opts || {};
+
+	function log( type, text ) {
+		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
+	}
+
+	return function ( tasks, onFinish ) {
+		var done = 0;
+
+		ronda.ui.setBusy( $dlg, true );
+		$dlg.find( ':input' ).prop( 'disabled', true );
+		$progress.show().progressbar( { value: 0 } );
+
+		( function next( i ) {
+			var task = tasks[ i ];
+
+			if ( !task ) {
+				onFinish( true, log );
+				return;
+			}
+
+			$.when( task.fn() ).then( function ( info ) {
+				log( '', task.label + ( typeof info === 'string' ? ': ' + info : ronda.msg( 'core-feito' ) ) );
+				return true;
+			}, function ( code, data ) {
+				log( 'error', task.label + ': ' + ronda.errorText( code, data, errorText ) );
+				return !task.critical;
+			} ).then( function ( goOn ) {
+				done++;
+				$progress.progressbar( 'value', Math.round( done / tasks.length * 100 ) );
+				if ( goOn ) {
+					next( i + 1 );
+				} else {
+					if ( opts.abortText ) {
+						log( 'error', opts.abortText );
+					}
+					onFinish( false, log );
+				}
+			} );
+		}( 0 ) );
+	};
+};
+
+ronda.ui.confirm = function ( content, okLabel, opts ) {
+	var d = $.Deferred(),
+		$dlg;
+
+	opts = opts || {};
+	$dlg = ronda.ui.dialog( {
+		title: opts.title || ronda.msg( 'patrulha-confirmar' ),
+		width: opts.width || 440,
+		content: typeof content === 'string' ? $( '<p></p>' ).text( content ) : content,
+		buttons: [ { text: okLabel, 'class': 'ui-priority-primary ' + ( opts.danger === false ? 'ui-button-blue' : 'ui-button-red' ), click: function () {
+			d.resolve();
+			ronda.ui.close( $dlg );
+		} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
+			ronda.ui.close( $dlg );
+		} } ]
+	} );
+	$dlg.on( 'dialogclose', function () {
+		if ( d.state() === 'pending' ) {
+			d.reject( 'ronda-cancelled' );
+		}
+	} );
+	return d.promise();
+};
+
+ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
+	$dlg.dialog( 'option', 'buttons', ( extra || [] ).concat( [ {
+		text: ronda.msg( 'core-fechar' ),
+		'class': extra && extra.length ? '' : 'ui-priority-primary ui-button-blue',
+		click: function () {
+			ronda.ui.close( $dlg );
+			if ( ok && !ronda.inEditForm() ) {
+				location.reload();
+			}
+		}
+	} ] ) );
+};
+
+var panels = {};
+
+ronda.ui.alignPanels = function () {
+	var bar = document.getElementById( 'ronda-toolbar' ),
+		admin = bar && bar.querySelector( '.ronda-toolbar-admin' ),
+		first = bar && bar.querySelector( '.ronda-toolbar-group' );
+
+	if ( !bar ) {
+		return;
+	}
+	$( bar ).find( '.ronda-up-side' ).each( function () {
+		var side = this,
+			table = side.parentNode.querySelector( '.ronda-up-table' ),
+			a, s, w;
+
+		side.style.flexBasis = '';
+		if ( !admin || !first || admin === first || !table || !side.offsetParent ) {
+			return;
+		}
+		a = admin.getBoundingClientRect();
+		s = side.getBoundingClientRect();
+		if ( Math.abs( a.top - first.getBoundingClientRect().top ) > 4 || s.top > table.getBoundingClientRect().top + 4 ) {
+			return;
+		}
+		w = s.right - a.left;
+		if ( w > 120 && w < bar.clientWidth * 0.6 ) {
+			side.style.flexBasis = w.toFixed( 2 ) + 'px';
+		}
+	} );
+};
+
+( function () {
+	var pending = false;
+
+	function schedule() {
+		if ( !pending ) {
+			pending = true;
+			( window.requestAnimationFrame || setTimeout )( function () {
+				pending = false;
+				ronda.ui.alignPanels();
+			} );
+		}
+	}
+	mw.hook( 'ronda.ready' ).add( function () {
+		var bar = document.getElementById( 'ronda-toolbar' );
+
+		if ( bar && window.MutationObserver ) {
+			new MutationObserver( schedule ).observe( bar, { childList: true, subtree: true } );
+		}
+		$( window ).on( 'resize.ronda-align', schedule );
+	} );
+}() );
+
+ronda.ui.togglePanel = function ( id, build, key ) {
+	var $panel = panels[ id ];
+
+	$.each( panels, function ( k, $p ) {
+		if ( k !== id ) {
+			$p.hide();
+		}
+	} );
+
+	key = key === undefined ? null : String( key );
+	if ( $panel && $panel.data( 'rondaKey' ) === key ) {
+		$panel.toggle();
+	} else {
+		$panel = $panel ? $panel.empty().show() : panels[ id ] = $( '<div class="ronda-userpanel"></div>' ).appendTo( '#ronda-toolbar' );
+		$panel.data( 'rondaKey', key );
+		build( $panel );
+	}
+	$( '#ronda-toolbar .ronda-btn' ).removeClass( 'ronda-btn-on' );
+	if ( $panel.is( ':visible' ) ) {
+		$( '#ronda-toolbar .ronda-btn-' + id ).addClass( 'ronda-btn-on' );
+	}
+	return $panel;
+};
+
+ronda.ui.require = function ( $field, valid ) {
+	$field.toggleClass( 'ui-state-error', !valid );
+	return valid;
+};
+
+ronda.ui.onChange = function ( $el, fn ) {
+	$el.on( 'change', fn );
+};
+
+ronda.ui.refreshSelect = function ( $select ) {
+	$select.trigger( 'change' );
+};
+
+ronda.ui.reasonSelect = function ( groups, suggested ) {
+	var $select = $( '<select></select>' ).append( $( '<option value=""></option>' ).text( ronda.msg( 'core-outro-motivo' ) ) );
+
+	ronda.ui.fillReasons( $select, groups, suggested );
+	return $select;
+};
+
+ronda.ui.fillReasons = function ( $select, groups, suggested ) {
+	function option( o ) {
+		return $( '<option></option>' ).val( o.value ).text( o.label );
+	}
+
+	$select.children().not( ':first' ).remove();
+
+	if ( suggested ) {
+		$( '<optgroup label="Motivo sugerido"></optgroup>' ).append( option( suggested ) ).appendTo( $select );
+	}
+
+	groups.forEach( function ( g ) {
+		var $target = g.label ? $( '<optgroup></optgroup>' ).attr( 'label', g.label ) : $select;
+
+		g.options.forEach( function ( o ) {
+			if ( !suggested || o.value !== suggested.value ) {
+				$target.append( option( o ) );
+			}
+		} );
+
+		if ( g.label && $target.children().length ) {
+			$select.append( $target );
+		}
+	} );
+
+	$select.val( suggested ? suggested.value : '' );
+	ronda.ui.refreshSelect( $select );
+};
+
+ronda.ui.reasonSearch = function ( $input, $select, groups ) {
+	var all = [];
+
+	groups.forEach( function ( g ) {
+		g.options.forEach( function ( o ) {
+			all.push( { label: o.label, value: o.value } );
+		} );
+	} );
+
+	if ( $input.is( ':ui-autocomplete' ) ) {
+		$input.autocomplete( 'destroy' );
+	}
+
+	$input.autocomplete( {
+		minLength: 2,
+		source: function ( request, response ) {
+			var term = request.term.toLowerCase();
+
+			response( all.filter( function ( o ) {
+				return o.label.toLowerCase().indexOf( term ) !== -1;
+			} ).slice( 0, 15 ) );
+		},
+		focus: function () {
+			return false;
+		},
+		select: function ( e, ui ) {
+			if ( $select.val() ) {
+				$input.val( ui.item.value ).trigger( 'input' );
+			} else {
+				$select.val( ui.item.value );
+				ronda.ui.refreshSelect( $select );
+				$input.val( '' );
+			}
+			return false;
+		}
+	} );
+};
+
+ronda.ui.reasonFields = function ( msgName, ctx, groups, suggested ) {
+	var $select = ronda.ui.reasonSelect( groups, suggested ),
+		$extra = ronda.ui.text( '', ronda.msg( 'core-detalhes-opcional-digite-para-buscar-um' ) ),
+		$refresh = $( '<button type="button"></button>' )
+			.text( ronda.msg( 'core-atualizar-lista-de-motivos' ) )
+			.button( { icons: { primary: 'ui-icon-refresh' }, text: false } )
+			.on( 'click', function () {
+				$refresh.button( 'disable' );
+				( typeof msgName === 'function' ? msgName( true ) : ronda.reasons( msgName, ctx, true ) ).then( function ( fresh ) {
+					groups = fresh;
+					ronda.ui.fillReasons( $select, fresh, suggested );
+					ronda.ui.reasonSearch( $extra, $select, fresh );
+					mw.notify( ronda.msg( 'core-lista-de-motivos-atualizada' ), { title: ronda.msg( 'core-nome' ) } );
+				}, ronda.fail ).always( function () {
+					$refresh.button( 'enable' );
+				} );
+			} ),
+		$selectRow = ronda.ui.row( ronda.msg( 'core-motivo' ), $select ),
+		$clear = $( '<button type="button"></button>' )
+			.text( ronda.msg( 'core-limpar' ) )
+			.attr( 'title', ronda.msg( 'core-limpar-detalhes' ) )
+			.button( { icons: { primary: 'ui-icon-close' }, text: false } )
+			.on( 'click', function () {
+				$extra.val( '' ).trigger( 'input' ).trigger( 'focus' );
+			} ),
+		$extraRow = ronda.ui.row( ronda.msg( 'core-detalhes' ), $extra );
+
+	$selectRow.append( $( '<div class="ronda-refresh"></div>' ).append( $refresh ) );
+	$extraRow.append( $( '<div class="ronda-refresh"></div>' ).append( $clear ) );
+	ronda.ui.reasonSearch( $extra, $select, groups );
+
+	return {
+		$element: $( '<div></div>' ).append( $selectRow, $extraRow ),
+		$select: $select,
+		$extra: $extra,
+		value: function () {
+			return ronda.joinReason( $select.val(), $extra.val() );
+		}
+	};
+};
+
+ronda.ui.expirySelect = function ( msgName, prepend ) {
+	var $select = $( '<select></select>' );
+
+	( prepend || [] ).forEach( function ( o ) {
+		$( '<option></option>' ).val( o.value ).text( o.label ).appendTo( $select );
+	} );
+
+	if ( mw.message( msgName ).exists() ) {
+		mw.message( msgName ).plain().split( ',' ).forEach( function ( pair ) {
+			var idx = pair.lastIndexOf( ':' ),
+				label = ( idx === -1 ? pair : pair.slice( 0, idx ) ).trim(),
+				value = ( idx === -1 ? pair : pair.slice( idx + 1 ) ).trim();
+
+			if ( label && value ) {
+				$( '<option></option>' ).val( value ).text( label ).appendTo( $select );
+			}
+		} );
+	}
+
+	$( '<option value="other"></option>' ).text( ronda.msg( 'core-outra-duracao' ) ).appendTo( $select );
+	return $select;
+};
+
+ronda.ui.expiryValue = function ( $select, $other ) {
+	return $select.val() === 'other' ? $other.val().trim() : $select.val();
+};
+
+ronda.ui.expiryLabel = function ( $select, $other ) {
+	return $select.val() === 'other' ? $other.val().trim() : $select.find( 'option:selected' ).text();
+};
+
+function placeToolbar( $bar ) {
+	var $target;
+
+	if ( mw.config.get( 'skin' ) === 'vector-2022' && ( $target = $( '.vector-body-before-content' ) ).length ) {
+		$target.before( $bar );
+	} else if ( mw.config.get( 'skin' ) === 'minerva' && ( $target = $( '#bodyContent' ) ).length ) {
+		$target.prepend( $bar );
+	} else if ( ( $target = $( '#contentSub' ) ).length ) {
+		$target.before( $bar );
+	} else {
+		mw.util.$content.before( $bar );
+	}
+}
+
+function brand() {
+	var $brand = $( '<span class="ronda-brand"></span>' ).attr( 'title', ronda.msg( 'core-nome-versao', ronda.version ) );
+
+	if ( ronda.config.icon ) {
+		$( '<img alt="" height="18">' )
+			.attr( 'src', mw.util.getUrl( 'Special:FilePath/' + ronda.config.icon, { width: 36 } ) )
+			.on( 'error', function () {
+				$( this ).remove();
+			} )
+			.appendTo( $brand );
+	}
+	return $brand.append( document.createTextNode( ronda.msg( 'core-nome' ) ) );
+}
+
+ronda.toolbarSort = function ( mods, order ) {
+	order = order || [];
+
+	function rank( m ) {
+		var k = order.indexOf( ronda.moduleKey( m ) );
+
+		return k === -1 ? order.length : k;
+	}
+	return mods.map( function ( m, i ) {
+		return { m: m, i: i };
+	} ).sort( function ( a, b ) {
+		return ( rank( a.m ) - rank( b.m ) ) || ( ( a.m.order || 0 ) - ( b.m.order || 0 ) ) || ( a.i - b.i );
+	} ).map( function ( x ) {
+		return x.m;
+	} );
+};
+
+ronda.renderToolbar = function ( place ) {
+	var $group, $adminGroup, $bar, $more, $firstMore,
+		ctx = ronda.ctx,
+		tb = ronda.config.toolbar || {},
+		hidden = tb.hidden || [],
+		more = tb.more || [],
+		available = ronda.toolbarSort( ronda.modules.filter( function ( m ) {
+			if ( m.hidden || hidden.indexOf( ronda.moduleKey( m ) ) !== -1 ) {
+				return false;
+			}
+			try {
+				return m.isAvailable( ctx );
+			} catch ( e ) {
+				console.error( '[Ronda] módulo "' + m.id + '" ignorado:', e );
+				return false;
+			}
+		} ), tb.order );
+
+	if ( !available.length ) {
+		return null;
+	}
+
+	function moreLabel( open ) {
+		return [ document.createTextNode( ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) + ' ' ),
+			$( '<span class="ronda-caret" aria-hidden="true"></span>' ).text( open ? '▴' : '▾' )[ 0 ] ];
+	}
+
+	function inMore( mod ) {
+		return more.indexOf( ronda.moduleKey( mod ) ) !== -1;
+	}
+
+	$group = $( '<div class="ronda-toolbar-group"></div>' );
+	$adminGroup = $( '<div class="ronda-toolbar-group ronda-toolbar-admin"></div>' );
+
+	available.filter( function ( mod ) {
+		return !inMore( mod );
+	} ).concat( available.filter( inMore ) ).forEach( function ( mod ) {
+		$( '<button type="button"></button>' )
+			.addClass( 'ronda-btn ronda-btn-' + mod.id + ( mod.admin ? ' ronda-btn-admin' : '' ) + ( inMore( mod ) ? ' ronda-btn-mais-item' : '' ) )
+			.toggle( !inMore( mod ) )
+			.text( mod.label )
+			.attr( 'title', ( mod.title || '' ) + ( ctx && ctx.type === 'diff' && ronda.shortcuts && ronda.shortcuts.labelFor( mod.id )
+				? ' [' + ronda.shortcuts.labelFor( mod.id ) + ']' : '' ) )
+			.on( 'click', function () {
+				mod.open( ctx );
+			} )
+			.one( 'mouseenter focus', function () {
+				if ( prefetchMode() !== 'off' ) {
+					prefetchModule( mod, ctx );
+				}
+			} )
+			.appendTo( mod.admin ? $adminGroup : $group );
+	} );
+
+	if ( available.some( inMore ) ) {
+		$more = $( '<button type="button" class="ronda-btn ronda-btn-mais"></button>' )
+			.append( moreLabel( false ) )
+			.attr( { title: ronda.msg( 'core-barra-mais-dica' ), 'aria-expanded': 'false' } )
+			.on( 'click', function () {
+				var open = $more.attr( 'aria-expanded' ) !== 'true',
+					$label = $more.children( '.ui-button-text' );
+
+				$more.attr( 'aria-expanded', String( open ) );
+				( $label.length ? $label : $more ).empty().append( moreLabel( open ) );
+				$more.closest( '#ronda-toolbar' ).find( '.ronda-btn-mais-item' ).toggle( open );
+			} );
+		$firstMore = $group.children( '.ronda-btn-mais-item' ).first();
+		if ( $firstMore.length ) {
+			$more.insertBefore( $firstMore );
+		} else {
+			$more.appendTo( $group.children().length ? $group : $adminGroup );
+		}
+	}
+
+	$bar = $( '<div id="ronda-toolbar" class="ui-widget noprint"></div>' ).append(
+		brand()
+	);
+	[ $group, $adminGroup ].forEach( function ( $g ) {
+		if ( $g.children().length ) {
+			$bar.append( $g );
+		}
+	} );
+	( place || placeToolbar )( $bar );
+	$bar.children( '.ronda-toolbar-group' ).buttonset();
+	if ( !ronda.isMobile() ) {
+		$bar.tooltip( { tooltipClass: 'ronda-tooltip' } );
+	}
+
+	return $bar;
+};
+
+ronda.HOST_PAGES = [ 'Atalaia' ];
+
+ronda.isHostPage = function () {
+	var title = String( mw.config.get( 'wgTitle' ) || '' );
+
+	return mw.config.get( 'wgCanonicalSpecialPageName' ) === 'Blankpage' && ronda.HOST_PAGES.some( function ( name ) {
+		return title.slice( -( name.length + 1 ) ) === '/' + name;
+	} );
+};
+
+ronda.contextFor = function ( o ) {
+	var page = String( o.page || '' ).replace( /_/g, ' ' ),
+		ns = Number( o.ns ) || 0;
+
+	return {
+		type: 'diff',
+		isRevision: false,
+		ns: ns,
+		action: 'view',
+		special: false,
+		page: page,
+		title: ns && page.indexOf( ':' ) > 0 ? page.slice( page.indexOf( ':' ) + 1 ) : page,
+		exists: o.exists !== false,
+		isRedirect: !!o.isRedirect,
+		isMainPage: page === String( mw.config.get( 'wgMainPageTitle' ) || '' ).replace( /_/g, ' ' ),
+		oldId: o.oldId || null,
+		newId: o.newId || null,
+		targetUser: o.user || null,
+		rights: ronda.ctx ? ronda.ctx.rights : []
+	};
+};
+
+ronda.useContext = function ( ctx ) {
+	ronda.ctx = $.extend( { rights: ronda.ctx ? ronda.ctx.rights : [] }, ctx );
+	return ronda.ctx;
+};
+
+function addBadges( $bar ) {
+	if ( ronda.config.dryRun ) {
+		$bar.find( '.ronda-brand' ).after(
+			$( '<span class="ui-state-highlight ui-corner-all ronda-dry"></span>' )
+				.text( ronda.msg( 'core-simulacao' ) )
+				.attr( 'title', ronda.msg( 'core-nada-e-gravado-na-wiki-as' ) )
+		);
+	}
+	if ( ronda.isMobile() ) {
+		$bar.addClass( 'ronda-mobile' );
+	}
+}
+
+var $mountedIn = null;
+
+ronda.mountToolbar = function ( $container, ctx ) {
+	var $bar;
+
+	$( '#ronda-toolbar' ).remove();
+	panels = {};
+	ronda.useContext( ctx );
+	$mountedIn = $container;
+	$bar = ronda.renderToolbar( function ( $b ) {
+		$container.empty().append( $b );
+	} );
+	if ( !$bar ) {
+		$container.empty();
+		return null;
+	}
+	addBadges( $bar );
+	$bar.addClass( 'ronda-mounted' );
+	pressable( $bar.find( '.ronda-brand' ).addClass( 'ronda-brand-toggle' )
+		.attr( 'title', ronda.msg( 'core-meta-dica', ronda.version ) ), function () {
+		ronda.openMeta();
+	} );
+	return $bar;
+};
+
+ronda.refreshToolbar = function () {
+	var $bar = $( '#ronda-toolbar' ),
+		$novo, groups, $anchor;
+
+	if ( !ronda.ctx ) {
+		return null;
+	}
+	if ( $mountedIn && $.contains( document.documentElement, $mountedIn[ 0 ] ) ) {
+		return ronda.mountToolbar( $mountedIn, ronda.ctx );
+	}
+	if ( !$bar.length ) {
+		if ( ronda.isHostPage() || mw.util.getParamValue( 'printable' ) === 'yes' ) {
+			return null;
+		}
+		$bar = ronda.renderToolbar();
+		if ( $bar ) {
+			addBadges( $bar );
+			addControls( $bar );
+		}
+		return $bar;
+	}
+	$novo = ronda.renderToolbar( function () {} );
+	if ( !$novo ) {
+		return $bar;
+	}
+	groups = $novo.children( '.ronda-toolbar-group' ).detach();
+	$bar.children( '.ronda-toolbar-group' ).remove();
+	$anchor = $bar.children( '.ronda-userpanel' ).first();
+	if ( $anchor.length ) {
+		$anchor.before( groups );
+	} else {
+		$bar.append( groups );
+	}
+	return $bar;
+};
+
+ronda.THEMES = [
+	[ '', 'Padrão (cartão com título)' ],
+	[ 'original', 'Ronda original (jQuery UI)' ],
+	[ 'codex', 'Codex (wiki moderna)' ],
+	[ 'previsao', 'Previsão do tempo' ],
+	[ 'prova', 'Prova (preto e branco)' ],
+	[ 'passaporte', 'Passaporte' ],
+	[ 'volante', 'Volante de aposta' ],
+	[ 'bula', 'Bula' ],
+	[ 'bauhaus', 'Bauhaus' ],
+	[ 'planta', 'Planta baixa' ],
+	[ 'synthwave', 's y n t h w a v e' ],
+	[ 'brutalismo', 'Brutalismo' ],
+	[ 'relevo', 'Clássico em relevo' ],
+	[ 'listrado', 'Retrô listrado' ],
+	[ 'terminal', 'Terminal' ],
+	[ 'metro', 'Metrô' ],
+	[ 'ocorrencia', 'Boletim de ocorrência' ],
+	[ 'onibus', 'Ônibus' ],
+	[ 'web1', 'Web 1.0' ],
+	[ 'azulejo', 'Azulejo português' ],
+	[ 'newton', 'Newton' ],
+	[ 'pregao', 'Pregão' ]
+];
+
+ronda.applyTheme = function ( id ) {
+	var known = ronda.THEMES.some( function ( t ) {
+			return t[ 0 ] === id;
+		} ),
+		root = document.documentElement;
+
+	ronda.THEMES.forEach( function ( t ) {
+		if ( t[ 0 ] ) {
+			root.classList.remove( 'ronda-tema-' + t[ 0 ] );
+		}
+	} );
+	if ( !id || !known ) {
+		return null;
+	}
+	root.classList.add( 'ronda-tema-' + id );
+	if ( !ronda.themesLoaded ) {
+		ronda.themesLoaded = {};
+	}
+	if ( !ronda.themesLoaded[ id ] ) {
+		ronda.themesLoaded[ id ] = true;
+		mw.loader.load( mw.config.get( 'wgScript' ) + '?' + $.param( {
+			title: ronda.config.themePath + 'Ronda-tema-' + id + '.css',
+			action: 'raw',
+			ctype: 'text/css'
+		} ), 'text/css' );
+	}
+	return id;
+};
+
+function watchExpiryOptions() {
+	return ronda.WATCH_EXPIRIES.map( function ( o ) {
+		return [ o[ 0 ], ronda.msg( o[ 1 ] ) ];
+	} );
+}
+
+ronda.PREFS = [
+	{ section: 'Geral' },
+	[ 'theme', ronda.msg( 'core-tema' ), 'select', ronda.THEMES ],
+	[ 'icon', ronda.msg( 'core-mostrar-o-icone-na-barra' ), 'icon' ],
+	[ 'dryRun', ronda.msg( 'core-modo-de-simulacao-nada-e-gravado' ), 'check' ],
+	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'select', [ [ 'hover', ronda.msg( 'core-pre-carregar-hover' ) ],
+		[ 'always', ronda.msg( 'core-pre-carregar-sempre' ) ], [ 'off', ronda.msg( 'core-pre-carregar-nunca' ) ] ] ],
+	[ 'strips', ronda.msg( 'core-faixas-mostrar' ), 'strips' ],
+	{ section: 'Vigilância' },
+	[ 'watchlist', ronda.msg( 'core-paginas-editadas' ), 'select', [ [ 'preferences', ronda.msg( 'core-seguir-as-minhas-preferencias-do-mediawiki' ) ],
+		[ 'watch', ronda.msg( 'core-sempre-vigiar' ) ], [ 'nochange', ronda.msg( 'core-nao-mudar-a-vigilancia' ) ], [ 'unwatch', ronda.msg( 'core-deixar-de-vigiar' ) ] ] ],
+	{ note: ronda.msg( 'core-prazo-nota' ) },
+	[ 'watchExpiry.revert', ronda.msg( 'core-prazo-revert' ), 'select', watchExpiryOptions() ],
+	[ 'watchExpiry.warn', ronda.msg( 'core-prazo-warn' ), 'select', watchExpiryOptions() ],
+	[ 'watchExpiry.tag', ronda.msg( 'core-prazo-tag' ), 'select', watchExpiryOptions() ],
+	[ 'watchExpiry.deletion', ronda.msg( 'core-prazo-deletion' ), 'select', watchExpiryOptions() ],
+	[ 'watchExpiry.request', ronda.msg( 'core-prazo-request' ), 'select', watchExpiryOptions() ],
+	[ 'watchExpiry.move', ronda.msg( 'core-prazo-move' ), 'select', watchExpiryOptions() ],
+	{ section: 'Reversão' },
+	[ 'revert.confirm', ronda.msg( 'core-pedir-confirmacao-antes-de-reverter-pelos' ), 'check' ],
+	[ 'revert.experienced', ronda.msg( 'core-reverter-experiente' ), 'number', { min: 0 } ],
+	[ 'revert.vandalWarn', ronda.msg( 'core-abrir-o-avisar-depois-de-reverter' ), 'check' ],
+	[ 'revert.links.diff', ronda.msg( 'core-links-rapidos-em-diffs-e-versoes' ), 'check' ],
+	[ 'revert.links.history', ronda.msg( 'core-links-rapidos-no-historico' ), 'check' ],
+	[ 'revert.links.contribs', ronda.msg( 'core-links-rapidos-nas-contribuicoes' ), 'check' ],
+	[ 'revert.links.recentchanges', ronda.msg( 'core-links-rapidos-nas-mudancas-recentes' ), 'check' ],
+	[ 'revert.links.watchlist', ronda.msg( 'core-links-rapidos-nas-paginas-vigiadas' ), 'check' ],
+	{ section: 'Filas' },
+	[ 'removals.bytes', ronda.msg( 'core-fila-remocoes-bytes' ), 'number' ],
+	[ 'adminQueues.er', ronda.msg( 'core-fila-er' ), 'check' ],
+	[ 'adminQueues.esr', ronda.msg( 'core-fila-esr' ), 'check' ],
+	[ 'adminQueues.unblock', ronda.msg( 'core-fila-desbloqueio' ), 'check' ],
+	[ 'adminQueues.protection', ronda.msg( 'core-fila-pedidos-protecao' ), 'check' ],
+	[ 'adminQueues.undelete', ronda.msg( 'core-fila-pedidos-restauro' ), 'check' ],
+	[ 'adminQueues.vandalism', ronda.msg( 'core-fila-pedidos-vandalismo' ), 'check' ],
+	[ 'adminQueues.incident', ronda.msg( 'core-fila-pedidos-incidentes' ), 'check' ],
+	[ 'abuseLog.filters', ronda.msg( 'core-fila-abusos-filtros' ), 'list' ],
+	[ 'abuseLog.alert', ronda.msg( 'core-fila-abusos-alerta' ), 'list' ],
+	[ 'abuseLog', ronda.msg( 'core-fila-abusos-escolher' ), 'afpicker' ],
+	[ 'smallPages.bytes', ronda.msg( 'core-fila-pequenas-bytes' ), 'number' ],
+	[ 'newAccounts.days', ronda.msg( 'core-fila-contas-dias' ), 'number' ],
+	[ 'newAccounts.edits', ronda.msg( 'core-fila-contas-edicoes' ), 'number' ],
+	{ section: 'Avisos' },
+	[ 'warnings.window', ronda.msg( 'core-dias-considerados-para-sugerir-o-nivel' ), 'number' ],
+	[ 'warnings.marker', ronda.msg( 'core-deixar-marca-oculta-depois-de-cada' ), 'check' ],
+	[ 'warnings.confirm', ronda.msg( 'core-confirmar-aviso-repetido-em-24-h' ), 'check' ],
+	[ 'warnings.experienced', ronda.msg( 'core-avisos-experiente' ), 'number', { min: 0 } ],
+	{ section: 'Eliminação rápida' },
+	[ 'speedy.oldDays', ronda.msg( 'core-er-antiga-dias' ), 'number', { min: 0 } ],
+	[ 'speedy.oldInterwikis', ronda.msg( 'core-er-antiga-iw' ), 'number', { min: 0 } ],
+	{ section: 'Outros' },
+	[ 'unlink.namespaces', ronda.msg( 'core-dominios-onde-o-desligar-remove-ligacoes' ), 'text' ],
+	[ 'unlink.currentNamespace', ronda.msg( 'core-desligar-tambem-no-dominio-da-propria' ), 'check' ],
+	[ 'maintenance.namespaces', ronda.msg( 'core-dominios-do-botao-manutencao-ex-0' ), 'list' ],
+	{ section: 'Barra' },
+	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
+	{ note: ronda.msg( 'core-atalhos-nota' ) },
+	[ 'shortcuts.reverter', ronda.msg( 'core-atalho-reverter' ), 'text' ],
+	[ 'shortcuts.vandalismo', ronda.msg( 'core-atalho-vandalismo' ), 'text' ],
+	[ 'shortcuts.avisar', ronda.msg( 'core-atalho-avisar' ), 'text' ],
+	[ 'shortcuts.bloqueio', ronda.msg( 'core-atalho-bloqueio' ), 'text' ],
+	[ 'shortcuts.info', ronda.msg( 'core-atalho-info' ), 'text' ],
+	[ 'shortcuts.proxima', ronda.msg( 'core-atalho-proxima' ), 'text' ],
+	[ 'toolbar', ronda.msg( 'core-barra-intro' ), 'toolbar' ]
+];
+
+ronda.PREFS_TABS = [
+	{ label: 'Geral', help: ronda.msg( 'core-prefs-aba-geral' ), sections: [ 'Geral' ] },
+	{ label: 'Patrulha', help: ronda.msg( 'core-prefs-aba-patrulha' ), sections: [ 'Reversão', 'Avisos' ] },
+	{ label: 'Vigilância', help: ronda.msg( 'core-prefs-aba-vigilancia' ), sections: [ 'Vigilância' ] },
+	{ label: 'Filas', help: ronda.msg( 'core-prefs-aba-filas' ), sections: [ 'Filas' ] },
+	{ label: 'Eliminação e outros', help: ronda.msg( 'core-prefs-aba-outros' ), sections: [ 'Eliminação rápida', 'Outros' ] },
+	{ label: 'Barra', help: ronda.msg( 'core-prefs-aba-barra' ), sections: [ 'Barra' ] }
+];
+
+function getPath( obj, path ) {
+	return path.split( '.' ).reduce( function ( o, k ) {
+		return o === undefined || o === null ? undefined : o[ k ];
+	}, obj );
+}
+
+function setPath( obj, path, value ) {
+	var keys = path.split( '.' ),
+		last = keys.pop();
+
+	keys.reduce( function ( o, k ) {
+		return ( o[ k ] = o[ k ] && typeof o[ k ] === 'object' ? o[ k ] : {} );
+	}, obj )[ last ] = value;
+}
+
+ronda.prefs = { getPath: getPath, setPath: setPath };
+
+function numberMin( f ) {
+	return f[ 3 ] && typeof f[ 3 ].min === 'number' ? f[ 3 ].min : 1;
+}
+
+function toolbarEditor( cur, intro ) {
+	var $el = $( '<div class="ronda-pref-barra"></div>' ),
+		mods = ronda.modules.filter( function ( m ) {
+			return !m.hidden && ( !m.rights || m.rights.some( function ( r ) {
+				return ronda.can( r );
+			} ) );
+		} ),
+		byDefault = ronda.toolbarSort( mods ),
+		defaultKeys = byDefault.filter( function ( m ) {
+			return !m.admin;
+		} ).concat( byDefault.filter( function ( m ) {
+			return !!m.admin;
+		} ) ).map( function ( m ) {
+			return ronda.moduleKey( m );
+		} );
+
+	function arrow( text, msg, dir, $li ) {
+		return $( '<button type="button" class="ronda-pref-barra-seta"></button>' ).text( text )
+			.attr( { title: ronda.msg( msg ), 'aria-label': ronda.msg( msg ) } )
+			.button()
+			.on( 'click', function () {
+				var $btn = $( this ),
+					$other = dir < 0 ? $li.prev() : $li.next();
+
+				if ( $other.length ) {
+					$li[ dir < 0 ? 'insertBefore' : 'insertAfter' ]( $other );
+				}
+				$btn.trigger( 'focus' );
+			} );
+	}
+
+	function row( m, conf ) {
+		var key = ronda.moduleKey( m ),
+			$li = $( '<li></li>' ).attr( 'data-key', key ),
+			$sel = $( '<select></select>' ).append(
+				$( '<option value="bar"></option>' ).text( ronda.msg( 'core-barra-na-barra' ) ),
+				$( '<option value="more"></option>' ).text( ronda.msg( 'core-barra-no-mais' ) ),
+				$( '<option value="hidden"></option>' ).text( ronda.msg( 'core-barra-escondido' ) )
+			).attr( 'aria-label', m.label );
+
+		$sel.val( ( conf.hidden || [] ).indexOf( key ) !== -1 ? 'hidden'
+			: ( conf.more || [] ).indexOf( key ) !== -1 ? 'more' : 'bar' );
+		$li.toggleClass( 'ronda-pref-barra-off', $sel.val() === 'hidden' );
+		$sel.on( 'change', function () {
+			$li.toggleClass( 'ronda-pref-barra-off', $sel.val() === 'hidden' );
+		} );
+		return $li.append(
+			arrow( '▲', 'core-barra-subir', -1, $li ),
+			arrow( '▼', 'core-barra-descer', 1, $li ),
+			$( '<span class="ronda-pref-barra-nome"></span>' ).text( m.label ).attr( 'title', m.title || '' ),
+			$sel
+		);
+	}
+
+	function build( conf ) {
+		var sorted = ronda.toolbarSort( mods, conf.order );
+
+		$el.empty().append( $( '<p class="ronda-pref-barra-intro"></p>' ).text( intro ) );
+		[ [ false, 'core-barra-grupo-patrulha' ], [ true, 'core-barra-grupo-admin' ] ].forEach( function ( g ) {
+			var group = sorted.filter( function ( m ) {
+					return !!m.admin === g[ 0 ];
+				} ),
+				$list = $( '<ol class="ronda-pref-barra-lista"></ol>' );
+
+			if ( !group.length ) {
+				return;
+			}
+			group.forEach( function ( m ) {
+				$list.append( row( m, conf ) );
+			} );
+			$el.append( $( '<div class="ronda-pref-barra-grupo"></div>' ).text( ronda.msg( g[ 1 ] ) ), $list );
+		} );
+		$( '<button type="button" class="ronda-pref-barra-padrao"></button>' ).text( ronda.msg( 'core-barra-padrao' ) )
+			.button()
+			.on( 'click', function () {
+				build( {} );
+			} )
+			.appendTo( $el );
+	}
+
+	build( cur );
+
+	return {
+		$element: $el,
+		value: function () {
+			var out = { order: [], more: [], hidden: [] };
+
+			$el.find( 'li[data-key]' ).each( function () {
+				var key = $( this ).attr( 'data-key' ),
+					v = $( this ).find( 'select' ).val();
+
+				out.order.push( key );
+				if ( v === 'more' ) {
+					out.more.push( key );
+				} else if ( v === 'hidden' ) {
+					out.hidden.push( key );
+				}
+			} );
+			if ( out.order.join( '|' ) === defaultKeys.join( '|' ) ) {
+				out.order = [];
+			}
+			return out;
+		}
+	};
+}
+
+ronda.openPreferences = function () {
+	var base = $.extend( true, {}, ronda.defaults, ronda.savedPrefs ),
+		fields = [],
+		$content = $( '<div></div>' ),
+		$fs = null,
+		sections = {},
+		stripsStart = !stripsOff(),
+		saved = false,
+		startTheme = ronda.config.theme || '',
+		stripsBox = null,
+		initial, $dlg;
+
+	ronda.PREFS.forEach( function ( f ) {
+		var path, label, type, cur, $input, cb;
+
+		if ( f.section ) {
+			$fs = sections[ f.section ] = $( '<fieldset class="ui-widget-content ui-corner-all"></fieldset>' )
+				.append( $( '<legend></legend>' ).text( f.section ) );
+			return;
+		}
+		if ( f.note ) {
+			$fs.append( $( '<p class="ronda-pref-nota"></p>' ).text( f.note ) );
+			return;
+		}
+		path = f[ 0 ];
+		label = f[ 1 ];
+		type = f[ 2 ];
+		cur = getPath( base, path );
+
+		if ( type === 'strips' ) {
+			stripsBox = ronda.ui.checkbox( label, stripsStart );
+			$fs.append( stripsBox.$element );
+			return;
+		}
+		if ( type === 'check' || type === 'icon' ) {
+			cb = ronda.ui.checkbox( label, type === 'icon' ? !!cur : !!cur );
+			$fs.append( cb.$element );
+			fields.push( { path: path, type: type, read: cb.isChecked } );
+			return;
+		}
+		if ( type === 'afpicker' ) {
+			if ( ronda.abuse && ronda.can( 'abusefilter-log' ) ) {
+				$fs.append( $( '<div class="ronda-refresh"></div>' ).append( $( '<button type="button"></button>' ).text( label ).button()
+					.on( 'click', function () {
+						var $f = $fs.find( '[data-pref="abuseLog.filters"]' ),
+							$a = $fs.find( '[data-pref="abuseLog.alert"]' ),
+							nums = function ( $i ) {
+								return String( $i.val() ).split( /[,\s|]+/ ).filter( Boolean ).map( Number );
+							};
+
+						ronda.abuse.openPicker( { filters: nums( $f ), alert: nums( $a ) }, function ( out ) {
+							$f.val( out.filters.join( ', ' ) );
+							$a.val( out.alert.join( ', ' ) );
+						} );
+					} ) ) );
+			}
+			return;
+		}
+		if ( type === 'toolbar' ) {
+			cb = toolbarEditor( cur || {}, label );
+			$fs.append( cb.$element );
+			fields.push( { path: path, type: type, read: cb.value } );
+			return;
+		}
+		if ( type === 'select' ) {
+			$input = $( '<select></select>' );
+			f[ 3 ].forEach( function ( o ) {
+				$( '<option></option>' ).val( o[ 0 ] ).text( o[ 1 ] ).appendTo( $input );
+			} );
+			$input.val( cur );
+			if ( path === 'theme' ) {
+				$input.val( cur || '' ).on( 'change', function () {
+					ronda.applyTheme( $( this ).val() );
+				} );
+			}
+		} else {
+			$input = type === 'number'
+				? $( '<input type="number" class="ui-widget ui-widget-content ui-corner-all ronda-input">' ).attr( 'min', numberMin( f ) ).val( cur )
+				: ronda.ui.text( type === 'list' ? ( cur || [] ).join( ', ' ) : ( cur === undefined ? '' : String( cur ) ), '' );
+		}
+		$input.attr( 'data-pref', path );
+		$fs.append( ronda.ui.row( label, $input ) );
+		fields.push( { path: path, type: type, min: numberMin( f ), read: function () {
+			return $input.val();
+		} } );
+	} );
+
+	( function () {
+		var id = ronda.ui.id( 'prefs' ),
+			$search = ronda.ui.text( '', ronda.msg( 'core-prefs-buscar' ) ).addClass( 'ronda-prefs-busca' ),
+			$tabs = $( '<div class="ronda-prefs-abas"></div>' ),
+			$nav = $( '<ul></ul>' ).appendTo( $tabs ),
+			$found = $( '<div class="ronda-prefs-achados"></div>' ).hide(),
+			used = {};
+
+		ronda.PREFS_TABS.forEach( function ( t, i ) {
+			var $panel = $( '<div></div>' ).attr( 'id', id + '-' + i ).append( $( '<p class="ronda-pref-nota ronda-prefs-ajuda"></p>' ).text( t.help ) );
+
+			t.sections.forEach( function ( name ) {
+				if ( sections[ name ] ) {
+					$panel.append( sections[ name ] );
+					used[ name ] = true;
+				}
+			} );
+			$nav.append( $( '<li></li>' ).append( $( '<a></a>' ).attr( 'href', '#' + id + '-' + i ).text( t.label ) ) );
+			$tabs.append( $panel );
+		} );
+		Object.keys( sections ).forEach( function ( name ) {
+			if ( !used[ name ] ) {
+				$tabs.children( 'div' ).last().append( sections[ name ] );
+			}
+		} );
+
+		$search.on( 'input', function () {
+			var q = $search.val().toLowerCase().trim();
+
+			$tabs.find( 'fieldset' ).children().not( 'legend' ).each( function () {
+				$( this ).toggleClass( 'ronda-prefs-oculto', !!q && $( this ).text().toLowerCase().indexOf( q ) === -1 );
+			} );
+			$tabs.find( 'fieldset' ).each( function () {
+				$( this ).toggleClass( 'ronda-prefs-oculto', !!q && !$( this ).children().not( 'legend' ).not( '.ronda-prefs-oculto' ).length );
+			} );
+			$tabs.toggleClass( 'ronda-prefs-buscando', !!q );
+			$found.toggle( !!q && !$tabs.find( 'fieldset' ).not( '.ronda-prefs-oculto' ).length ).text( ronda.msg( 'core-prefs-nada' ) );
+		} );
+
+		$content.append( $search, $found, $tabs );
+		$content.data( 'tabs', $tabs );
+	}() );
+
+	function collect() {
+		var prefs = { _v: ronda.PREFS_VERSION };
+
+		fields.forEach( function ( f ) {
+			var v = f.read();
+
+			if ( f.type === 'number' ) {
+				v = parseInt( v, 10 );
+				v = Math.max( f.min, isNaN( v ) ? f.min : v );
+			} else if ( f.type === 'list' ) {
+				v = String( v ).split( /[,\s|]+/ ).filter( Boolean ).map( Number ).filter( function ( n ) {
+					return !isNaN( n );
+				} );
+			} else if ( f.type === 'icon' ) {
+				v = v ? 'UserScript Ronda Icon.svg' : null;
+			}
+			setPath( prefs, f.path, v );
+		} );
+		return prefs;
+	}
+
+	function save() {
+		var prefs = collect(),
+			strips = stripsBox ? stripsBox.isChecked() : stripsStart,
+			onlyTheme = JSON.stringify( $.extend( {}, prefs, { theme: '' } ) ) === JSON.stringify( $.extend( {}, initial, { theme: '' } ) );
+
+		ronda.ui.setBusy( $dlg, true );
+		saveOption( ronda.PREFS_OPTION, JSON.stringify( prefs ) ).then( function () {
+			return strips === stripsStart ? null : saveOption( ronda.STRIPS_OPTION, strips ? '' : 'off' );
+		} ).then( function () {
+			saved = true;
+			if ( onlyTheme ) {
+				ronda.savedPrefs = prefs;
+				ronda.config.theme = prefs.theme || '';
+				ronda.applyTheme( ronda.config.theme );
+				mw.notify( ronda.msg( 'core-tema-aplicado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+				ronda.ui.close( $dlg );
+				return;
+			}
+			mw.notify( ronda.msg( 'core-preferencias-salvas-a-pagina-sera-recarregada' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			ronda.ui.close( $dlg );
+			location.reload();
+		}, function ( code, data ) {
+			ronda.ui.setBusy( $dlg, false );
+			ronda.fail( code, data );
+		} );
+	}
+
+	function reset() {
+		ronda.ui.setBusy( $dlg, true );
+		saveOption( ronda.PREFS_OPTION, null ).then( function () {
+			mw.notify( ronda.msg( 'core-preferencias-restauradas-para-o-padrao' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			location.reload();
+		}, function ( code, data ) {
+			ronda.ui.setBusy( $dlg, false );
+			ronda.fail( code, data );
+		} );
+	}
+
+	if ( window.rondaConfig && Object.keys( window.rondaConfig ).length ) {
+		$content.prepend( ronda.ui.message( 'highlight', $( '<span></span>' ).text(
+			ronda.msg( 'core-o-seu-common-js-ou-o' )
+		) ) );
+	}
+
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'core-preferencias-do-ronda' ),
+		width: 620,
+		content: $content,
+		buttons: [ { text: ronda.msg( 'core-salvar' ), 'class': 'ui-priority-primary ui-button-blue', click: save },
+			{ text: ronda.msg( 'core-restaurar-padroes' ), click: reset },
+			{ text: ronda.msg( 'core-cancelar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+	} );
+	$content.data( 'tabs' ).tabs();
+	initial = collect();
+	$dlg.on( 'dialogclose', function () {
+		if ( !saved ) {
+			ronda.applyTheme( startTheme );
+		}
+	} );
+};
+
+ronda.PREFS_OPTION = 'userjs-ronda';
+
+ronda.savePrefs = function ( changes, opts ) {
+	return savePrefs( changes, opts );
+};
+ronda.LOCKED_PREFS = [ 'summarySuffix', 'tag' ];
+ronda.PREFS_VERSION = 2;
+ronda.savedPrefs = ( function () {
+	var prefs;
+
+	try {
+		prefs = JSON.parse( mw.user.options.get( ronda.PREFS_OPTION ) || '{}' ) || {};
+	} catch ( e ) {
+		prefs = {};
+	}
+	if ( !prefs._v && prefs.watchlist === 'nochange' ) {
+		delete prefs.watchlist;
+	}
+	delete prefs._v;
+	ronda.LOCKED_PREFS.forEach( function ( key ) {
+		delete prefs[ key ];
+	} );
+	return prefs;
+}() );
+ronda.FAVORITES_OPTION = 'userjs-ronda-favoritos';
+ronda.favorites = ( function () {
+	var list;
+
+	try {
+		list = JSON.parse( mw.user.options.get( ronda.FAVORITES_OPTION ) || '[]' );
+	} catch ( e ) {
+		list = [];
+	}
+	if ( !Array.isArray( list ) ) {
+		list = [];
+	}
+
+	return {
+		has: function ( id ) {
+			return list.indexOf( id ) !== -1;
+		},
+		list: function () {
+			return list.slice();
+		},
+		toggle: function ( id ) {
+			var i = list.indexOf( id ),
+				value;
+
+			if ( i === -1 ) {
+				list.push( id );
+			} else {
+				list.splice( i, 1 );
+			}
+			value = JSON.stringify( list );
+			return saveOption( ronda.FAVORITES_OPTION, value );
+		}
+	};
+}() );
+
+ronda.RECENT_TAGS_OPTION = 'userjs-ronda-recentes';
+ronda.recentTags = ( function () {
+	var MAX = 8,
+		list;
+
+	try {
+		list = JSON.parse( mw.user.options.get( ronda.RECENT_TAGS_OPTION ) || '[]' );
+	} catch ( e ) {
+		list = [];
+	}
+	if ( !Array.isArray( list ) ) {
+		list = [];
+	}
+
+	return {
+		list: function () {
+			return list.slice();
+		},
+		push: function ( ids ) {
+			var value;
+
+			if ( !ids || !ids.length ) {
+				return $.Deferred().resolve().promise();
+			}
+			list = ids.concat( list.filter( function ( id ) {
+				return ids.indexOf( id ) === -1;
+			} ) ).slice( 0, MAX );
+			value = JSON.stringify( list );
+			return saveOption( ronda.RECENT_TAGS_OPTION, value );
+		}
+	};
+}() );
+
+ronda.defaults = $.extend( true, {}, ronda.config );
+$.extend( true, ronda.config, ronda.savedPrefs, window.rondaConfig || {} );
+
+if ( ronda.config.dryRun ) {
+	ronda.api.postWithToken = function ( tokenType, params ) {
+		var p = $.extend( {}, params );
+
+		console.log( '[Ronda] SIMULAÇÃO — ' + p.action + ( p.title ? ' em "' + p.title + '"' : '' ), p );
+		mw.notify(
+			ronda.msg( 'core-simulacao-nada-foi-salvo', p.action, p.title || p.user ? ' — ' + ( p.title || p.user ) : '' ),
+			{ title: ronda.msg( 'core-nome' ), type: 'warn' }
+		);
+
+		return $.Deferred().resolve( {
+			edit: { result: 'Success', newrevid: 0 },
+			'delete': {},
+			block: {},
+			protect: {},
+			move: {},
+			rollback: {},
+			patrol: {}
+		} ).promise();
+	};
+}
+
+( function () {
+	var post = ronda.api.postWithToken;
+
+	ronda.api.postWithToken = function ( type, params ) {
+		var p = params || {},
+			hit = ( p.action === 'delete' && ronda.isLocked( p.title ) && p.title ) ||
+				( p.action === 'move' && ( ronda.isLocked( p.from ) && p.from || ronda.isLocked( p.to ) && p.to ) );
+
+		if ( hit ) {
+			mw.notify( ronda.msg( 'core-blindada', hit ), { type: 'error', title: ronda.msg( 'core-nome' ) } );
+			return $.Deferred().reject( 'ronda-blindada', { error: { code: 'ronda-blindada', info: ronda.msg( 'core-blindada', hit ) } } ).promise();
+		}
+		return post.apply( this, arguments );
+	};
+}() );
+
+var UNDO_KEY = 'ronda-desfazer',
+	UNDO_GAP = 30 * 1000,
+	UNDO_TTL = 10 * 60 * 1000,
+	undoPaused = false,
+	undoTimer = null;
+
+function undoStore() {
+	return mw.storage && mw.storage.session ? mw.storage.session : null;
+}
+
+function undoGroup() {
+	var st = undoStore(),
+		g = st && st.getObject( UNDO_KEY );
+
+	return g && g.edits && !g.done && Date.now() - g.last < UNDO_TTL ? g : null;
+}
+
+function undoSave( g ) {
+	var st = undoStore();
+
+	if ( st ) {
+		if ( g ) {
+			st.setObject( UNDO_KEY, g );
+		} else {
+			st.remove( UNDO_KEY );
+		}
+	}
+}
+
+function undoLabel( g ) {
+	var titles = [];
+
+	g.edits.forEach( function ( e ) {
+		if ( titles.indexOf( e.title ) === -1 ) {
+			titles.push( e.title );
+		}
+	} );
+	return ronda.msg( g.edits.length === 1 ? 'core-desfazer-uma' : 'core-desfazer-varias', g.edits.length,
+		titles.slice( 0, 3 ).join( ', ' ) + ( titles.length > 3 ? '…' : '' ) );
+}
+
+function undoRecord( e ) {
+	var g = undoGroup(),
+		now = Date.now();
+
+	if ( !g || now - g.last > UNDO_GAP ) {
+		g = { first: now, last: now, edits: [] };
+	}
+	g.last = now;
+	g.edits.push( e );
+	undoSave( g );
+	ronda.undo.current = g;
+
+	clearTimeout( undoTimer );
+	undoTimer = setTimeout( function () {
+		ronda.undo.offer();
+	}, 1500 );
+}
+
+ronda.undo = {
+	current: null,
+
+	available: function () {
+		return !!undoGroup();
+	},
+
+	runCurrent: function () {
+		var g = undoGroup();
+
+		if ( g ) {
+			ronda.undo.run( g );
+		}
+	},
+
+	offer: function ( afterLoad ) {
+		var g = undoGroup(),
+			$msg;
+
+		if ( !g || ( afterLoad && g.offeredAfterLoad ) ) {
+			return;
+		}
+		if ( afterLoad ) {
+			g.offeredAfterLoad = true;
+			undoSave( g );
+		}
+		$msg = $( '<div></div>' ).append(
+			$( '<span></span>' ).text( undoLabel( g ) + ' ' ),
+			$( '<a href="#" role="button" class="ronda-undo"></a>' ).text( ronda.msg( 'core-desfazer' ) ).on( 'click', function ( ev ) {
+				ev.preventDefault();
+				$( this ).replaceWith( document.createTextNode( ronda.msg( 'core-desfazendo' ) ) );
+				ronda.undo.run( g );
+			} )
+		);
+		mw.notify( $msg, { title: ronda.msg( 'core-nome' ), tag: 'ronda-undo', autoHideSeconds: 'long' } );
+	},
+
+	run: function ( g ) {
+		var done = 0,
+			manual = [],
+			failed = [];
+
+		undoPaused = true;
+		g.done = true;
+		undoSave( null );
+
+		return ronda.sequence( g.edits.slice().reverse(), function ( e ) {
+			var req;
+
+			if ( e.created ) {
+				if ( !ronda.can( 'delete' ) ) {
+					manual.push( e.title );
+					return $.Deferred().resolve().promise();
+				}
+				req = ronda.post( { action: 'delete', title: e.title, reason: ronda.msg( 'core-desfazer-motivo-criacao' ) } );
+			} else {
+				req = ronda.post( { action: 'edit', title: e.title, undo: e.newrevid, undoafter: e.oldrevid,
+					nocreate: true, summary: ronda.msg( 'core-desfazer-resumo' ) } );
+			}
+			return req.then( function () {
+				done++;
+			}, function () {
+				failed.push( e.title );
+				return $.Deferred().resolve().promise();
+			} );
+		} ).always( function () {
+			var cur = ronda.ctx && ronda.ctx.page,
+				$m = $( '<div></div>' ).append( $( '<p></p>' ).text( ronda.msg( 'core-desfeitas', done ) ) );
+
+			undoPaused = false;
+			if ( failed.length ) {
+				$m.append( $( '<p></p>' ).text( ronda.msg( 'core-desfazer-falhou', failed.join( ', ' ) ) ) );
+			}
+			if ( manual.length ) {
+				$m.append( $( '<p></p>' ).text( ronda.msg( 'core-desfazer-criadas', manual.join( ', ' ) ) ) );
+			}
+			mw.notify( $m, { title: ronda.msg( 'core-nome' ), type: failed.length || manual.length ? 'warn' : 'success',
+				autoHide: !( failed.length || manual.length ), tag: 'ronda-undo' } );
+			if ( done && cur && g.edits.some( function ( e ) {
+				return e.title === cur;
+			} ) ) {
+				setTimeout( function () {
+					location.reload();
+				}, 1200 );
+			}
+		} );
+	}
+};
+
+( function () {
+	var post = api.postWithToken;
+
+	function saved( params, res, undoing ) {
+		var e = res && res.edit,
+			r = res && res.rollback,
+			d = null;
+
+		if ( params.action === 'edit' && e && e.result === 'Success' && e.nochange === undefined ) {
+			d = {
+				action: 'edit',
+				title: e.title || params.title,
+				newrevid: e.newrevid || null,
+				oldrevid: e.oldrevid || null,
+				undo: params.undo || null,
+				created: e[ 'new' ] === true || e[ 'new' ] === ''
+			};
+		} else if ( params.action === 'rollback' && r ) {
+			d = {
+				action: 'rollback',
+				title: r.title || params.title,
+				newrevid: r.revid || null,
+				oldrevid: r.last_revid || null,
+				undo: null,
+				created: false
+			};
+		}
+		if ( d ) {
+			mw.hook( 'ronda.saved' ).fire( $.extend( d, {
+				summary: params.summary || '',
+				user: params.user || null,
+				undoing: undoing
+			} ) );
+		}
+	}
+
+	api.postWithToken = function ( type, params ) {
+		var req = post.apply( this, arguments ),
+			undoing = undoPaused;
+
+		if ( params && ( params.action === 'edit' || params.action === 'rollback' ) ) {
+			req.then( function ( res ) {
+				saved( params, res, undoing );
+			} );
+		}
+		if ( !undoPaused && params && params.action === 'edit' ) {
+			req.then( function ( res ) {
+				var e = res && res.edit;
+
+				if ( e && e.result === 'Success' && e.newrevid && !e.nochange ) {
+					undoRecord( {
+						title: e.title || params.title,
+						oldrevid: e.oldrevid || 0,
+						newrevid: e.newrevid,
+						created: e[ 'new' ] === true || e[ 'new' ] === ''
+					} );
+				}
+			} );
+		}
+		return req;
+	};
+}() );
+
+ronda.history = ( function () {
+	var KEY = 'ronda-historico',
+		MAX_ITEMS = 50,
+		ACTIONS = [ 'edit', 'rollback', 'delete', 'undelete', 'protect', 'block', 'unblock', 'move', 'patrol' ];
+
+	function list() {
+		try {
+			return JSON.parse( mw.storage.get( KEY ) || '[]' ) || [];
+		} catch ( e ) {
+			return [];
+		}
+	}
+
+	function add( entry ) {
+		mw.storage.set( KEY, JSON.stringify( [ entry ].concat( list() ).slice( 0, MAX_ITEMS ) ) );
+	}
+
+	function fromResponse( params, res ) {
+		var a = params.action,
+			r = res && res[ a ],
+			title = ( r && ( r.title || r.from ) ) || params.title || params.from || '';
+
+		if ( !r || r.result === 'Failure' || ( a === 'edit' && ( r.result !== 'Success' || r.nochange !== undefined ) ) ) {
+			return null;
+		}
+		return {
+			t: new Date().toISOString(),
+			a: a,
+			title: a === 'block' || a === 'unblock' ? '' : title,
+			user: a === 'block' || a === 'unblock' ? ( r.user || params.user || '' ) : ( a === 'rollback' ? params.user || '' : '' ),
+			to: a === 'move' ? ( r.to || params.to || '' ) : '',
+			rev: r.newrevid || r.revid || 0,
+			summary: String( params.summary || params.reason || '' ).slice( 0, 160 )
+		};
+	}
+
+	function label( a ) {
+		return {
+			edit: ronda.msg( 'core-hist-edicao' ), rollback: ronda.msg( 'core-hist-reversao' ), 'delete': ronda.msg( 'core-hist-eliminacao' ),
+			undelete: ronda.msg( 'core-hist-restauro' ), protect: ronda.msg( 'core-hist-protecao' ), block: ronda.msg( 'core-hist-bloqueio' ),
+			unblock: ronda.msg( 'core-hist-desbloqueio' ), move: ronda.msg( 'core-hist-mocao' ), patrol: ronda.msg( 'core-hist-patrulha' )
+		}[ a ] || a;
+	}
+
+	function open() {
+		var items = list(),
+			$ul = $( '<ul class="ronda-hist"></ul>' ),
+			$dlg;
+
+		if ( !items.length ) {
+			$ul.append( $( '<li class="ronda-feed-muted"></li>' ).text( ronda.msg( 'core-hist-vazio' ) ) );
+		}
+		items.forEach( function ( e ) {
+			var target = e.user ? $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contributions/' + e.user ) ).text( e.user )
+				: $( '<a></a>' ).attr( 'href', mw.util.getUrl( e.title ) ).text( e.title );
+
+			$ul.append( $( '<li></li>' ).append(
+				$( '<span class="ronda-feed-muted"></span>' ).text( new Date( e.t ).toLocaleString( 'pt-BR', { dateStyle: 'short', timeStyle: 'short' } ) + ' · ' ),
+				$( '<b></b>' ).text( label( e.a ) ), ' ', target,
+				e.to ? [ ' → ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( e.to ) ).text( e.to ) ] : null,
+				e.rev ? [ ' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + e.rev ) ).text( 'diff' ) ] : null,
+				e.summary ? $( '<span class="ronda-feed-comment"></span>' ).text( ' — ' + e.summary.replace( /\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1' ) ) : null
+			) );
+		} );
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'core-hist-titulo' ),
+			width: 640,
+			content: [ $( '<p class="ronda-feed-muted"></p>' ).text( ronda.msg( 'core-hist-ajuda' ) ), $ul ],
+			buttons: [ { text: ronda.msg( 'core-hist-limpar' ), click: function () {
+				mw.storage.remove( KEY );
+				ronda.ui.close( $dlg );
+			} }, { text: ronda.msg( 'core-fechar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+		} );
+	}
+
+	( function () {
+		var post = api.postWithToken;
+
+		api.postWithToken = function ( type, params ) {
+			var req = post.apply( this, arguments );
+
+			if ( params && ACTIONS.indexOf( params.action ) !== -1 && !ronda.config.dryRun ) {
+				req.then( function ( res ) {
+					var e = fromResponse( params, res );
+
+					if ( e ) {
+						add( e );
+					}
+				} );
+			}
+			return req;
+		};
+	}() );
+
+	return { list: list, open: open, fromResponse: fromResponse };
+}() );
+
+ronda.isMobile = function () {
+	return mw.config.get( 'skin' ) === 'minerva' || document.body.classList.contains( 'mw-mf' );
+};
+
+function resolveMobileDiff( ctx ) {
+	var m = /^MobileDiff\/(?:(\d+)\.\.\.)?(\d+)/.exec( mw.config.get( 'wgTitle' ) || '' );
+
+	if ( ctx.special !== 'MobileDiff' || !m ) {
+		return $.Deferred().resolve( ctx ).promise();
+	}
+
+	return api.get( {
+		action: 'query',
+		revids: m[ 2 ],
+		prop: 'revisions|info',
+		rvprop: 'ids|user'
+	} ).then( function ( data ) {
+		var p = ( data.query.pages || [] )[ 0 ] || {},
+			rev = ( p.revisions || [] )[ 0 ] || {};
+
+		return $.extend( ctx, {
+			type: 'diff',
+			ns: p.ns,
+			page: p.title,
+			title: ( p.title || '' ).replace( /^[^:]+:/, p.ns ? '' : '$&' ),
+			exists: !p.missing,
+			newId: rev.revid,
+			oldId: m[ 1 ] ? Number( m[ 1 ] ) : rev.parentid,
+			targetUser: rev.user || null
+		} );
+	}, function () {
+		return ctx;
+	} );
+}
+
+function pressable( $el, fn ) {
+	return $el.attr( { role: 'button', tabindex: 0 } ).on( 'click', fn ).on( 'keydown', function ( e ) {
+		if ( e.key === 'Enter' || e.key === ' ' ) {
+			e.preventDefault();
+			fn( e );
+		}
+	} );
+}
+
+function addControls( $bar ) {
+	var collapsed = mw.storage.get( 'ronda-hidden' ) === '1',
+		toggleLink = $bar && mw.util.addPortletLink( 'p-cactions', '#', ronda.msg( 'core-nome' ), 'ca-ronda-toggle', ronda.msg( 'core-exibir-ocultar-a-barra-do-ronda' ) ),
+		prefsLink = !$bar && mw.util.addPortletLink( 'p-cactions', '#', ronda.msg( 'core-preferencias-do-ronda' ), 'ca-ronda-prefs', ronda.msg( 'core-configurar-o-ronda' ) ),
+		inBar = !toggleLink;
+
+	function setCollapsed( value ) {
+		collapsed = value;
+		mw.storage.set( 'ronda-hidden', value ? '1' : '0' );
+		if ( inBar ) {
+			$bar.toggleClass( 'ronda-collapsed', value );
+		} else {
+			$bar.toggle( !value );
+		}
+	}
+
+	if ( prefsLink ) {
+		$( prefsLink ).on( 'click', function ( e ) {
+			e.preventDefault();
+			ronda.openPreferences();
+		} );
+	}
+	if ( !$bar ) {
+		return;
+	}
+
+	ronda.toggleBar = function () {
+		setCollapsed( !collapsed );
+	};
+	ronda.barInMenu = !inBar;
+
+	if ( toggleLink ) {
+		$bar.toggle( !collapsed );
+		$( toggleLink ).on( 'click', function ( e ) {
+			e.preventDefault();
+			setCollapsed( !collapsed );
+		} );
+	} else {
+		$bar.toggleClass( 'ronda-collapsed', collapsed );
+	}
+
+	pressable( $bar.find( '.ronda-brand' ).addClass( 'ronda-brand-toggle' )
+		.attr( 'title', ronda.msg( 'core-meta-dica', ronda.version ) )
+		.append( $( '<span class="ronda-brand-caret" aria-hidden="true"></span>' ).text( ' ▾' ) ), function () {
+		if ( inBar && collapsed ) {
+			setCollapsed( false );
+			return;
+		}
+		ronda.openMeta();
+	} );
+}
+
+ronda.NEWS_OPTION = 'userjs-ronda-novidades';
+ronda.STRIPS_OPTION = 'userjs-ronda-faixas';
+ronda.REPORT_PAGE = 'Usuário Discussão:Little Sunshine/Ronda';
+ronda.CHANGELOG_PAGE = 'Usuário:Little Sunshine/Ronda/Changelog';
+ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
+
+	ronda.news = [
+	[ '0.17.7', 'Discussões de usuário: eliminar e propor eliminação só em subpáginas e em discussões de usuários que não existem' ],
+	[ '0.17.7', 'Fila ER: "sem aviso ao criador" só aparece nas regras em que o aviso é obrigatório' ],
+	[ '0.17.6', 'O ✕ de fechar as janelas volta a ficar dentro da barra de título' ],
+	[ '0.17.5', 'Reverter, links rápidos, Reverter várias e restaurar marcam sempre como patrulhadas as edições desfeitas' ],
+	[ '0.17.4', 'Marcar como patrulhada também leva a etiqueta "Ronda"' ],
+	[ '0.17.3', 'As edições do Ronda agora acompanham a etiqueta de edições "Ronda"' ],
+	[ '0.17.2', 'Informações do usuário: linha Verificação, com o caso em Pedidos a verificadores (aberto ou encerrado) e as categorias de fantoches' ],
+	[ '0.17.2', 'Informações pela paleta (Ctrl+K): pedir outro usuário com um painel aberto mostra o novo, em vez de fechar' ],
+	[ '0.17.1', 'Filas de pedidos: aberto ou respondido como no AssistenteEncerramentos ({{Respondido}} no começo da seção); nova fila Notificações de incidentes' ],
+	[ '0.17.0', 'Atalhos no diff (Alt+Shift): 1 reverter, 2 vandalismo, A avisar, B bloquear, 3 Informações, 4 próxima da fila; mudam nas Preferências › Barra' ],
+	[ '0.17.0', 'Reverter e links rápidos: se outra pessoa já reverteu, o Ronda avisa quem e quando, em vez de reverter de novo' ],
+	[ '0.17.0', 'Notificação de vandalismo (no Avisar e no Pedido) com os diffs das edições revertidas do usuário' ],
+	[ '0.17.0', 'Filas › Minhas propostas: as páginas que você propôs para eliminação e o desfecho de cada uma' ],
+	[ '0.17.0', 'Fila ER com sinais: eliminada antes, criador avisado ou não, impugnação na discussão' ],
+	[ '0.17.0', 'Recusar ER (quem elimina): retira a marcação com o motivo, avisa quem marcou e pode abrir a ESR ou o consenso' ],
+	[ '0.17.0', 'Filas de pedidos sem resposta: proteção, restauro e notificações de vandalismo' ],
+	[ '0.17.0', 'Bloquear: duração sugerida pelos bloqueios anteriores e botão de prazo indeterminado; Proteger: nível e duração sugeridos' ],
+	[ '0.17.0', 'Ocultar: ocultar (ou suprimir) a versão direto no diff' ],
+	[ '0.17.0', 'Informações do usuário: estatutos (para quem pode alterar) e, para verificadores, contas marcadas uma a uma para abrir uma investigação' ]
+];
+
+function compareVersions( a, b ) {
+	var x = String( a || '0' ).split( '.' ).map( Number ),
+		y = String( b || '0' ).split( '.' ).map( Number ),
+		i;
+
+	for ( i = 0; i < 3; i++ ) {
+		if ( ( x[ i ] || 0 ) !== ( y[ i ] || 0 ) ) {
+			return ( x[ i ] || 0 ) - ( y[ i ] || 0 );
+		}
+	}
+	return 0;
+}
+
+function newsGroups( since ) {
+	var groups = [];
+
+	ronda.news.forEach( function ( n ) {
+		var v = Array.isArray( n ) ? n[ 0 ] : ronda.version,
+			text = Array.isArray( n ) ? n[ 1 ] : n,
+			g = groups.filter( function ( x ) {
+				return x.version === v;
+			} )[ 0 ];
+
+		if ( since && compareVersions( v, since ) <= 0 ) {
+			return;
+		}
+		if ( !g ) {
+			g = { version: v, items: [] };
+			groups.push( g );
+		}
+		g.items.push( text );
+	} );
+	return groups.sort( function ( a, b ) {
+		return compareVersions( b.version, a.version );
+	} );
+}
+
+function newsList( groups, unread ) {
+	var $list = $( '<div class="ronda-news-list"></div>' );
+
+	groups.forEach( function ( g ) {
+		var isNew = unread && compareVersions( g.version, unread ) > 0;
+
+		$list.append(
+			$( '<div class="ronda-news-version"></div>' ).toggleClass( 'ronda-news-new', !!isNew ).append(
+				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + g.version ).text( g.version ),
+				isNew ? $( '<span class="ronda-news-tag"></span>' ).text( ronda.msg( 'core-novidades-selo' ) ) : '' ),
+			$( '<ul class="ronda-meta-news"></ul>' ).append( g.items.map( function ( t ) {
+				return $( '<li></li>' ).text( t );
+			} ) ) );
+	} );
+	return $list;
+}
+
+ronda.newsGroups = newsGroups;
+ronda.compareVersions = compareVersions;
+
+function saveOption( name, value ) {
+	if ( mw.user.options && mw.user.options.set ) {
+		mw.user.options.set( name, value );
+	}
+	return new mw.Api().postWithToken( 'csrf', value === null
+		? { action: 'options', optionname: name }
+		: { action: 'options', optionname: name, optionvalue: value } );
+}
+
+ronda.SEEN_OPTION = 'userjs-ronda-vistos';
+
+ronda.seen = {
+	all: function () {
+		try {
+			return JSON.parse( mw.user.options.get( ronda.SEEN_OPTION ) || '{}' ) || {};
+		} catch ( e ) {
+			return {};
+		}
+	},
+	get: function ( key ) {
+		return ronda.seen.all()[ key ];
+	},
+	set: function ( changes ) {
+		var cur = ronda.seen.all(),
+			next = $.extend( {}, cur, changes );
+
+		if ( JSON.stringify( next ) === JSON.stringify( cur ) ) {
+			return $.Deferred().resolve().promise();
+		}
+		return saveOption( ronda.SEEN_OPTION, JSON.stringify( next ) );
+	},
+	refresh: function ( d ) {
+		var opts = d && d.query && d.query.userinfo && d.query.userinfo.options;
+
+		if ( opts && opts[ ronda.SEEN_OPTION ] !== undefined ) {
+			mw.user.options.set( ronda.SEEN_OPTION, opts[ ronda.SEEN_OPTION ] );
+		}
+	},
+	sync: function () {
+		return api.get( { action: 'query', meta: 'userinfo', uiprop: 'options' } ).then( function ( d ) {
+			ronda.seen.refresh( d );
+		}, function () {} );
+	}
+};
+
+ronda.saveOption = saveOption;
+
+ronda.PROPOSALS_OPTION = 'userjs-ronda-propostas';
+
+ronda.proposals = {
+	MAX: 100,
+	DAYS: 180,
+	all: function () {
+		var v;
+
+		try {
+			v = JSON.parse( mw.user.options.get( ronda.PROPOSALS_OPTION ) || '[]' );
+		} catch ( e ) {
+			v = [];
+		}
+		return Array.isArray( v ) ? v : [];
+	},
+	add: function ( list, entry, now ) {
+		var limit = now - ronda.proposals.DAYS * 864e5;
+
+		return [ entry ].concat( ( list || [] ).filter( function ( e ) {
+			return e && !( e.t === entry.t && e.k === entry.k ) && !( Date.parse( e.d ) < limit );
+		} ) ).slice( 0, ronda.proposals.MAX );
+	},
+	record: function ( title, kind, rule ) {
+		var next = ronda.proposals.add( ronda.proposals.all(), {
+			t: title, k: kind, r: String( rule || '' ).slice( 0, 80 ), d: new Date().toISOString()
+		}, Date.now() );
+
+		if ( ronda.config.dryRun ) {
+			return $.Deferred().resolve().promise();
+		}
+		return saveOption( ronda.PROPOSALS_OPTION, JSON.stringify( next ) ).then( null, function () {
+			return $.Deferred().resolve().promise();
+		} );
+	}
+};
+
+function stripsOff() {
+	return mw.user.options.get( ronda.STRIPS_OPTION ) === 'off';
+}
+
+function notAgain( after ) {
+	return pressable( $( '<a href="#" class="ronda-not-again"></a>' ).text( ronda.msg( 'core-nao-mostrar-mais' ) )
+		.attr( 'title', ronda.msg( 'core-nao-mostrar-mais-dica' ) ), function ( e ) {
+		e.preventDefault();
+		saveOption( ronda.STRIPS_OPTION, 'off' );
+		saveOption( ronda.NEWS_OPTION, ronda.version );
+		after();
+	} );
+}
+
+ronda.errors = [];
+
+function noteError( text ) {
+	ronda.errors.push( new Date().toISOString().slice( 11, 19 ) + ' ' + String( text ).slice( 0, 300 ) );
+	if ( ronda.errors.length > 10 ) {
+		ronda.errors.shift();
+	}
+}
+
+window.addEventListener( 'error', function ( e ) {
+	if ( /Ronda/i.test( ( e.filename || '' ) + ( ( e.error && e.error.stack ) || '' ) ) ) {
+		noteError( e.message );
+	}
+} );
+
+( function () {
+	var fail = ronda.fail;
+
+	ronda.fail = function ( code, data ) {
+		noteError( 'API: ' + ( code || '?' ) + ( data && data.error && data.error.info ? ' — ' + data.error.info : '' ) );
+		return fail.apply( this, arguments );
+	};
+}() );
+
+function savePrefs( changes, opts ) {
+	var prefs = $.extend( true, { _v: ronda.PREFS_VERSION }, ronda.savedPrefs );
+
+	Object.keys( changes ).forEach( function ( path ) {
+		setPath( prefs, path, changes[ path ] );
+	} );
+	return saveOption( ronda.PREFS_OPTION, JSON.stringify( prefs ) ).then( function () {
+		if ( opts && opts.reload === false ) {
+			ronda.savedPrefs = prefs;
+			Object.keys( changes ).forEach( function ( path ) {
+				setPath( ronda.config, path, changes[ path ] );
+			} );
+			return;
+		}
+		if ( Object.keys( changes ).join() === 'theme' ) {
+			ronda.savedPrefs = prefs;
+			ronda.config.theme = changes.theme;
+			ronda.applyTheme( changes.theme );
+			mw.notify( ronda.msg( 'core-tema-aplicado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			return;
+		}
+		mw.notify( ronda.msg( 'core-preferencias-salvas-a-pagina-sera-recarregada' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+		location.reload();
+	}, ronda.fail );
+}
+
+function environment() {
+	var ctx = ronda.ctx || {};
+
+	return [
+		[ 'Versão', ronda.version ],
+		[ 'Página', mw.config.get( 'wgPageName' ) + ( mw.config.get( 'wgAction' ) !== 'view' ? ' (' + mw.config.get( 'wgAction' ) + ')' : '' ) ],
+		[ 'Contexto', ctx.type || '?' ],
+		[ 'Tema', mw.config.get( 'skin' ) || '?' ],
+		[ 'Simulação', ronda.config.dryRun ? 'sim' : 'não' ],
+		[ 'Navegador', navigator.userAgent ],
+		[ 'Erros recentes', ronda.errors.length ? ronda.errors.join( ' / ' ) : 'nenhum' ]
+	].concat( loadState().map( function ( row ) {
+		return [ row[ 0 ], row[ 1 ] ];
+	} ) );
+}
+
+function loadState() {
+	var L = window.rondaLoader,
+		failed = L && L.failed ? Object.keys( L.failed ) : [],
+		rows = [];
+
+	rows.push( [ ronda.msg( 'core-diag-carregamento' ), L ? ronda.msg( 'core-diag-pelo-carregador' ) : ronda.msg( 'core-diag-outro-caminho' ), true ] );
+	if ( L && L.loaded ) {
+		rows.push( [ ronda.msg( 'core-diag-arquivos' ), L.loaded.length + '/' + L.files.filter( function ( f ) {
+			return /\.js$/.test( f );
+		} ).length + ( L.loaded.length ? ' (' + L.loaded.join( ', ' ) + ')' : '' ), !failed.length ] );
+	}
+	if ( failed.length ) {
+		rows.push( [ ronda.msg( 'core-diag-falhas' ), failed.map( function ( f ) {
+			return f + ': ' + L.failed[ f ];
+		} ).join( ' / ' ), false ] );
+	}
+	rows.push( [ ronda.msg( 'core-diag-modulos' ), ronda.msg( 'core-diag-modulos-valor', ronda.modules.length, ronda.modules.filter( function ( m ) {
+		try {
+			return !!ronda.ctx && m.isAvailable( ronda.ctx );
+		} catch ( e ) {
+			return false;
+		}
+	} ).length ), ronda.modules.length > 0 ] );
+	return rows;
+}
+
+ronda.publishedVersion = function () {
+	var base = ( window.rondaLoader && window.rondaLoader.base ) || DEFAULT_FILES.base;
+
+	return ronda.api.get( { action: 'query', titles: base + 'Ronda-core.js', prop: 'revisions', rvprop: 'timestamp|comment', rvlimit: 1 } )
+		.then( function ( data ) {
+			var rev = ( ( data.query.pages[ 0 ] || {} ).revisions || [] )[ 0 ] || {},
+				m = /(\d+\.\d+\.\d+)/.exec( rev.comment || '' );
+
+			return { version: m ? m[ 1 ] : null, timestamp: rev.timestamp || null };
+		} );
+};
+
+ronda.openDiagnostics = function () {
+	var $list = $( '<ul class="ronda-diag"></ul>' ),
+		$pub = $( '<li></li>' ).text( ronda.msg( 'core-diag-verificando' ) ),
+		$dlg, rows;
+
+	function line( label, value, ok ) {
+		return $( '<li></li>' ).addClass( ok === false ? 'ronda-diag-erro' : ok === true ? 'ronda-diag-ok' : '' ).append(
+			$( '<b></b>' ).text( label + ': ' ), document.createTextNode( value ) );
+	}
+
+	rows = [ [ ronda.msg( 'core-meta-versao' ), ronda.version, null ] ].concat( loadState(),
+		[ [ ronda.msg( 'core-diag-erros' ), ronda.errors.length ? ronda.errors.join( ' / ' ) : ronda.msg( 'core-diag-nenhum' ), !ronda.errors.length ],
+			[ ronda.msg( 'core-diag-simulacao' ), ronda.config.dryRun ? ronda.msg( 'core-diag-sim' ) : ronda.msg( 'core-diag-nao' ), null ] ] );
+	rows.forEach( function ( r ) {
+		$list.append( line( r[ 0 ], r[ 1 ], r[ 2 ] ) );
+	} );
+	$list.append( $pub );
+
+	ronda.publishedVersion().then( function ( p ) {
+		var behind = p.version && compareVersions( p.version, ronda.version ) > 0;
+
+		$pub.replaceWith( line( ronda.msg( 'core-diag-publicada' ),
+			( p.version || '?' ) + ( p.timestamp ? ' (' + ronda.util.formatDate( p.timestamp ) + ')' : '' ) +
+			( behind ? ' — ' + ronda.msg( 'core-diag-desatualizado' ) : p.version ? ' — ' + ronda.msg( 'core-diag-em-dia' ) : '' ),
+			p.version ? !behind : null ) );
+		if ( behind && $dlg ) {
+			$dlg.parent().find( '.ronda-diag-atualizar' ).show();
+		}
+	}, function () {
+		$pub.replaceWith( line( ronda.msg( 'core-diag-publicada' ), ronda.msg( 'core-diag-nao-consultada' ), null ) );
+	} );
+
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'core-diag-titulo' ),
+		width: 560,
+		content: $list,
+		buttons: [
+			{ text: ronda.msg( 'core-atualizar' ), 'class': 'ronda-diag-atualizar', click: ronda.refresh },
+			{ text: ronda.msg( 'core-meta-informar-erro' ), click: function () {
+				ronda.ui.close( $dlg );
+				ronda.openReport();
+			} },
+			{ text: ronda.msg( 'core-fechar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+	} );
+	$dlg.parent().find( '.ronda-diag-atualizar' ).hide();
+	return $dlg;
+};
+
+var REFRESH_KEY = 'ronda-atualizar-de',
+	DEFAULT_FILES = { base: 'Usuário:Little Sunshine/Scripts/',
+		files: [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda-catalogo.js', 'Ronda-patrulha.js', 'Ronda-paginas.js', 'Ronda-admin.js', 'Ronda.css' ] };
+
+ronda.refreshUrls = function () {
+	var src = window.rondaLoader && window.rondaLoader.files ? window.rondaLoader : DEFAULT_FILES;
+
+	return src.files.map( function ( f ) {
+		return mw.config.get( 'wgScript' ) + '?' + $.param( {
+			title: src.base + f,
+			action: 'raw',
+			ctype: /\.css$/.test( f ) ? 'text/css' : 'text/javascript'
+		} );
+	} );
+};
+
+ronda.refresh = function () {
+	var reqs;
+
+	mw.notify( ronda.msg( 'core-atualizar-baixando' ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-atualizar' } );
+	reqs = ronda.refreshUrls().map( function ( u ) {
+		return window.fetch
+			? $.when( window.fetch( u, { cache: 'reload', credentials: 'same-origin' } ) )
+			: $.ajax( { url: u, dataType: 'text', cache: true, headers: { 'Cache-Control': 'no-cache' } } );
+	} );
+	return $.when.apply( $, reqs ).then( function () {
+		try {
+			window.sessionStorage.setItem( REFRESH_KEY, ronda.version );
+		} catch ( e ) {}
+		location.reload();
+	}, function () {
+		mw.notify( ronda.msg( 'core-atualizar-falhou' ), { type: 'error', title: ronda.msg( 'core-nome' ), tag: 'ronda-atualizar' } );
+	} );
+};
+
+function refreshResult() {
+	var from = null;
+
+	try {
+		from = window.sessionStorage.getItem( REFRESH_KEY );
+		window.sessionStorage.removeItem( REFRESH_KEY );
+	} catch ( e ) {}
+	if ( from ) {
+		mw.notify( from === ronda.version
+			? ronda.msg( 'core-atualizar-igual', ronda.version )
+			: ronda.msg( 'core-atualizar-feito', from, ronda.version ),
+		{ type: from === ronda.version ? 'info' : 'success', title: ronda.msg( 'core-nome' ), autoHideSeconds: 'long' } );
+	}
+}
+
+ronda.openReport = function () {
+	var $title = ronda.ui.text( '', ronda.msg( 'core-relato-titulo-exemplo' ) ),
+		$text = ronda.ui.textarea( '', ronda.msg( 'core-relato-texto-exemplo' ) ).attr( 'rows', 6 ),
+		cbEnv = ronda.ui.checkbox( ronda.msg( 'core-relato-incluir-ambiente' ), true ),
+		env = environment(),
+		$env = $( '<ul class="ronda-report-env"></ul>' ).append( env.map( envLine ) ),
+		draft = ronda.ui.draft( 'relato', { assunto: $title, texto: $text } ),
+		$dlg;
+
+	function envLine( e ) {
+		return $( '<li></li>' ).append( $( '<b></b>' ).text( e[ 0 ] + ': ' ), document.createTextNode( e[ 1 ] ) );
+	}
+
+	ronda.publishedVersion().then( function ( p ) {
+		var row = [ ronda.msg( 'core-diag-publicada' ), ( p.version || '?' ) + ( p.timestamp ? ' (' + p.timestamp + ')' : '' ) ];
+
+		env.push( row );
+		$env.append( envLine( row ) );
+	} );
+
+	cbEnv.$input.on( 'change', function () {
+		$env.toggle( cbEnv.isChecked() );
+	} );
+
+	function send() {
+		var title = $title.val().trim(),
+			text = $text.val().trim(),
+			ok = ronda.ui.require( $title, !!title );
+
+		ok = ronda.ui.require( $text, !!text ) && ok;
+		if ( !ok ) {
+			return;
+		}
+		ronda.ui.setBusy( $dlg, true );
+		ronda.post( {
+			action: 'edit',
+			title: ronda.REPORT_PAGE,
+			section: 'new',
+			sectiontitle: title,
+			text: text + ( cbEnv.isChecked() ? '\n\n' + env.map( function ( e ) {
+				return '* ' + e[ 0 ] + ': <nowiki>' + String( e[ 1 ] ).replace( /<\/?nowiki>/gi, '' ) + '</nowiki>';
+			} ).join( '\n' ) + '\n\n~~' + '~~' : ' ~~' + '~~' ),
+			summary: ronda.msg( 'core-relato-resumo', title )
+		} ).then( function () {
+			draft.clear();
+			ronda.ui.close( $dlg );
+			mw.notify( $( '<span></span>' ).append( document.createTextNode( ronda.msg( 'core-relato-enviado' ) ),
+				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.REPORT_PAGE ) ).text( ronda.REPORT_PAGE ) ),
+			{ type: 'success', title: ronda.msg( 'core-nome' ) } );
+		}, function ( code, data ) {
+			ronda.ui.setBusy( $dlg, false );
+			ronda.fail( code, data );
+		} );
+	}
+
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'core-relato-titulo' ),
+		width: 600,
+		content: $( '<div></div>' ).append(
+			ronda.ui.message( 'highlight', $( '<span></span>' ).append(
+				document.createTextNode( ronda.msg( 'core-relato-explicacao' ) ),
+				$( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( ronda.REPORT_PAGE ) ).text( ronda.REPORT_PAGE )
+			) ),
+			ronda.ui.row( ronda.msg( 'core-relato-assunto' ), $title ),
+			ronda.ui.row( ronda.msg( 'core-relato-o-que-aconteceu' ), $text ),
+			cbEnv.$element,
+			$env
+		),
+		buttons: [ { text: ronda.msg( 'core-relato-enviar' ), 'class': 'ui-priority-primary ui-button-blue', click: send },
+			{ text: ronda.msg( 'core-cancelar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+	} );
+	$title.trigger( 'focus' );
+};
+
+ronda.openMeta = function () {
+	var unread = mw.user.options.get( ronda.NEWS_READ_OPTION ) || null;
+
+	markNewsRead();
+
+	return ronda.ui.togglePanel( 'meta', function ( $panel ) {
+		var L = ronda.ui.panelLayout(),
+			$version = L.row( ronda.msg( 'core-meta-versao' ) ),
+			$news = L.row( ronda.msg( 'core-meta-novidades' ) ),
+			$quick = L.row( ronda.msg( 'core-meta-rapido' ) ),
+			$links = L.group( ronda.msg( 'core-nome' ) ),
+			LINK_KEYS = [ 'diff', 'history', 'contribs', 'recentchanges', 'watchlist' ],
+			links = ronda.config.revert.links || {},
+			quick = [
+				[ 'dryRun', ronda.msg( 'core-modo-de-simulacao' ), !!ronda.config.dryRun ],
+				[ 'prefetch', ronda.msg( 'core-meta-segundo-plano' ), prefetchMode() === 'always' ],
+				[ 'revert.links', ronda.msg( 'core-meta-links-rapidos' ), LINK_KEYS.every( function ( k ) {
+					return links[ k ] !== false;
+				} ) ]
+			];
+
+		function item( text, fn, main ) {
+			$links.append( $( '<div></div>' ).append( pressable( $( '<a href="#"></a>' ).text( text ).toggleClass( 'ronda-up-main', !!main ), function ( e ) {
+				e.preventDefault();
+				fn();
+			} ) ) );
+		}
+
+		function page( href, text, ext ) {
+			$links.append( $( '<div></div>' ).append( $( ext ? '<a target="_blank" rel="noopener"></a>' : '<a></a>' ).attr( 'href', href ).text( text ) ) );
+		}
+
+		$version.append( $( '<b></b>' ).text( ronda.version ), document.createTextNode( ' · ' ),
+			$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version ).text( ronda.msg( 'core-meta-novidades-desta-versao' ) ) );
+		( function () {
+			var all = newsGroups(),
+				series = String( ronda.version ).split( '.' ).slice( 0, 2 ).join( '.' ),
+				cur = all.filter( function ( g ) {
+					return String( g.version ).split( '.' ).slice( 0, 2 ).join( '.' ) === series;
+				} );
+
+			$news.append( newsList( cur, unread && unread !== ronda.version ? unread : null ) );
+			if ( cur.length < all.length ) {
+				$news.append( $( '<div class="ronda-news-older"></div>' ).append(
+					$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) ).text( ronda.msg( 'core-novidades-anteriores' ) ) ) );
+			}
+		}() );
+
+		quick.forEach( function ( q ) {
+			var cb = ronda.ui.checkbox( q[ 1 ], q[ 2 ] );
+
+			cb.$element.addClass( 'ronda-meta-quick' );
+			cb.$input.on( 'change', function () {
+				var changes = {},
+					on = cb.isChecked();
+
+				if ( q[ 0 ] === 'revert.links' ) {
+					LINK_KEYS.forEach( function ( k ) {
+						changes[ 'revert.links.' + k ] = on;
+					} );
+				} else if ( q[ 0 ] === 'prefetch' ) {
+					changes.prefetch = on ? 'always' : 'hover';
+				} else {
+					changes[ q[ 0 ] ] = on;
+				}
+				$quick.find( 'input' ).prop( 'disabled', true );
+				savePrefs( changes );
+			} );
+			$quick.append( cb.$element );
+		} );
+		( function () {
+			var $sel = $( '<select class="ronda-meta-theme"></select>' );
+
+			ronda.THEMES.forEach( function ( t ) {
+				$( '<option></option>' ).val( t[ 0 ] ).text( t[ 1 ] ).appendTo( $sel );
+			} );
+			$sel.val( ronda.config.theme || '' ).on( 'change', function () {
+				ronda.applyTheme( $sel.val() );
+				savePrefs( { theme: $sel.val() } );
+			} );
+			$quick.append( $( '<label class="ronda-meta-quick"></label>' ).append(
+				document.createTextNode( ronda.msg( 'core-meta-tema' ) + ' ' ), $sel ) );
+		}() );
+
+		( function () {
+			var cb = ronda.ui.checkbox( ronda.msg( 'core-faixas-mostrar' ), !stripsOff() );
+
+			cb.$element.addClass( 'ronda-meta-quick' );
+			cb.$input.on( 'change', function () {
+				saveOption( ronda.STRIPS_OPTION, cb.isChecked() ? '' : 'off' ).then( function () {
+					mw.notify( ronda.msg( cb.isChecked() ? 'core-faixas-ligadas' : 'core-faixas-desligadas' ), { title: ronda.msg( 'core-nome' ), type: 'success' } );
+				}, ronda.fail );
+			} );
+			$quick.append( cb.$element );
+		}() );
+
+		item( ronda.msg( 'core-meta-preferencias' ), ronda.openPreferences, true );
+		item( ronda.msg( 'core-paleta-meta', ronda.palette.keyLabel() ), ronda.palette.open );
+		item( ronda.msg( 'core-hist-titulo' ), ronda.history.open );
+		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
+		page( mw.util.getUrl( ronda.CHANGELOG_PAGE ), ronda.msg( 'core-meta-historico' ) );
+		item( ronda.msg( 'core-meta-informar-erro' ), ronda.openReport, true );
+		item( ronda.msg( 'core-atualizar' ), ronda.refresh );
+		item( ronda.msg( 'core-diag-titulo' ), ronda.openDiagnostics );
+		page( ronda.REPO_URL, ronda.msg( 'core-meta-github' ), true );
+		if ( ronda.toggleBar && !ronda.barInMenu ) {
+			item( ronda.msg( 'core-recolher-a-barra' ), ronda.toggleBar );
+		}
+
+		$panel.addClass( 'ronda-meta' ).append( L.build() );
+	} );
+};
+
+ronda.NEWS_READ_OPTION = 'userjs-ronda-novidades-lidas';
+
+function knowsRonda() {
+	return !!( mw.user.options.get( ronda.NEWS_OPTION ) || mw.user.options.get( ronda.NEWS_READ_OPTION ) ||
+		mw.user.options.get( ronda.WELCOME_OPTION ) || mw.user.options.get( ronda.PREFS_OPTION ) );
+}
+
+function markNewsRead() {
+	var $badge = $( '#ronda-toolbar .ronda-news-badge' );
+
+	if ( $badge.length ) {
+		$badge.remove();
+		saveOption( ronda.NEWS_READ_OPTION, ronda.version );
+	}
+}
+
+function showNews( $bar ) {
+	var $strip, seen, groups;
+
+	if ( !$bar || mw.user.isAnon() || !knowsRonda() ) {
+		return;
+	}
+	if ( mw.user.options.get( ronda.NEWS_READ_OPTION ) !== ronda.version ) {
+		$bar.find( '.ronda-brand-caret' ).before( $( '<span class="ronda-news-badge"></span>' )
+			.text( ronda.msg( 'core-novidades-selo' ) ).attr( 'title', ronda.msg( 'core-novidades-selo-dica', ronda.version ) ) );
+	}
+	seen = mw.user.options.get( ronda.NEWS_OPTION );
+	if ( stripsOff() || seen === ronda.version ||
+		$bar.hasClass( 'ronda-collapsed' ) || $bar.css( 'display' ) === 'none' ) {
+		return;
+	}
+	saveOption( ronda.NEWS_OPTION, ronda.version );
+	groups = newsGroups( seen && compareVersions( seen, ronda.version ) < 0 ? seen : null );
+	if ( !groups.length ) {
+		return;
+	}
+
+	$strip = ronda.ui.togglePanel( 'news', function ( $panel ) {
+		$panel.addClass( 'ronda-news ui-state-highlight ui-corner-all' ).append(
+			$( '<b></b>' ).text( groups.length > 1
+				? ronda.msg( 'core-novidades-desde', groups[ groups.length - 1 ].version, ronda.version )
+				: ronda.msg( 'core-novidades-da-versao', ronda.version ) ),
+			newsList( groups ),
+			$( '<div class="ronda-news-actions"></div>' ).append(
+				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version )
+					.text( ronda.msg( 'core-novidades-historico' ) )
+					.on( 'click', markNewsRead ),
+				document.createTextNode( ' · ' ),
+				pressable( $( '<a href="#"></a>' ).text( ronda.msg( 'core-fechar' ) ), function ( e ) {
+					e.preventDefault();
+					$strip.remove();
+				} ),
+				document.createTextNode( ' · ' ),
+				notAgain( function () {
+					$strip.remove();
+				} )
+			)
+		);
+	} );
+}
+
+ronda.meta = { environment: environment, showNews: showNews };
+
+ronda.WELCOME_OPTION = 'userjs-ronda-boasvindas';
+ronda.DOC_PAGE = 'Usuário:Little Sunshine/Ronda';
+
+function addWelcome( $bar ) {
+	var $strip;
+
+	if ( !$bar || mw.user.isAnon() || mw.user.options.get( ronda.WELCOME_OPTION ) ||
+		mw.user.options.get( ronda.PREFS_OPTION ) || stripsOff() ) {
+		return;
+	}
+	if ( $bar.hasClass( 'ronda-collapsed' ) || $bar.css( 'display' ) === 'none' ) {
+		return;
+	}
+	function dismiss() {
+		$strip.remove();
+		saveOption( ronda.WELCOME_OPTION, '1' );
+		saveOption( ronda.NEWS_OPTION, ronda.version );
+		saveOption( ronda.NEWS_READ_OPTION, ronda.version );
+	}
+
+	$strip = $( '<div class="ronda-welcome ui-state-highlight ui-corner-all"></div>' ).append(
+		$( '<p></p>' ).text( ronda.msg( 'core-boasvindas-texto' ) + ' ' + ronda.msg( 'core-boasvindas-onde-meta' ) ),
+		$( '<div class="ronda-welcome-actions"></div>' ).append(
+			$( '<button type="button" class="ui-priority-primary ui-button-blue"></button>' )
+				.text( ronda.msg( 'core-boasvindas-abrir' ) )
+				.button()
+				.on( 'click', function () {
+					dismiss();
+					ronda.openPreferences();
+				} ),
+			$( '<a target="_blank"></a>' )
+				.attr( 'href', mw.util.getUrl( ronda.DOC_PAGE ) )
+				.text( ronda.msg( 'core-boasvindas-documentacao' ) ),
+			$( '<button type="button"></button>' )
+				.text( ronda.msg( 'core-boasvindas-entendi' ) )
+				.button()
+				.on( 'click', dismiss ),
+			notAgain( function () {
+				$strip.remove();
+			} )
+		)
+	).appendTo( $bar );
+
+}
+
+ronda.welcome = { show: addWelcome };
+
+var memoCache = {};
+
+ronda.memo = function ( key, fn ) {
+	if ( !memoCache[ key ] ) {
+		memoCache[ key ] = fn();
+		memoCache[ key ].then( null, function () {
+			delete memoCache[ key ];
+		} );
+	}
+	return memoCache[ key ];
+};
+
+ronda.forget = function ( key ) {
+	delete memoCache[ key ];
+};
+
+function prefetchModule( mod, ctx ) {
+	try {
+		if ( mod.prefetch && mod.isAvailable( ctx ) ) {
+			mod.prefetch( ctx );
+		}
+	} catch ( e ) {
+		console.warn( '[Ronda] pré-carregamento de ' + mod.id, e );
+	}
+}
+
+function prefetchMode() {
+	var p = ronda.config.prefetch;
+
+	return p === false || p === 'off' ? 'off' : p === 'always' ? 'always' : 'hover';
+}
+
+ronda.prefetchMode = prefetchMode;
+
+function schedulePrefetch( ctx ) {
+	if ( prefetchMode() !== 'always' ) {
+		return;
+	}
+	setTimeout( function () {
+		var idle = window.requestIdleCallback || function ( fn ) {
+			return setTimeout( fn, 0 );
+		};
+
+		idle( function () {
+			ronda.modules.forEach( function ( mod ) {
+				prefetchModule( mod, ctx );
+			} );
+		}, { timeout: 4000 } );
+	}, 1500 );
+}
+
+ronda.prefetchModule = prefetchModule;
+
+ronda.start = function () {
+	if ( ronda.started ) {
+		return;
+	}
+	ronda.started = true;
+
+	mw.user.getRights().then( function ( rights ) {
+		return resolveMobileDiff( ronda.buildContext( rights ) );
+	} ).then( function ( ctx ) {
+		var $bar;
+
+		ronda.ctx = ctx;
+
+		if ( mw.util.getParamValue( 'printable' ) === 'yes' ) {
+			return;
+		}
+
+		ronda.applyTheme( ronda.config.theme );
+
+		$bar = ronda.isHostPage() ? null : ronda.renderToolbar();
+
+		if ( $bar ) {
+			addBadges( $bar );
+		}
+
+		addControls( $bar );
+		addWelcome( $bar );
+		showNews( $bar );
+		ronda.undo.offer( true );
+		refreshResult();
+		if ( mw.config.get( 'wgPostEdit' ) ) {
+			ronda.pending.run( ronda.pending.pageName() );
+		}
+		if ( $bar ) {
+			schedulePrefetch( ctx );
+		}
+
+		ronda.barReady = true;
+		mw.hook( 'ronda.ready' ).fire( ronda );
+	} );
+};
+
+ronda.palette = ( function () {
+	var USE_KEY = 'ronda-comandos-uso',
+		$open = null;
+
+	function parseKey( text ) {
+		var parts = String( text || '' ).toLowerCase().split( '+' ).map( function ( x ) {
+				return x.trim();
+			} ).filter( Boolean ),
+			k = { ctrl: false, alt: false, shift: false, key: parts.pop() || '' };
+
+		parts.forEach( function ( m ) {
+			if ( m === 'ctrl' || m === 'control' || m === 'cmd' || m === 'meta' ) {
+				k.ctrl = true;
+			} else if ( m === 'alt' || m === 'option' ) {
+				k.alt = true;
+			} else if ( m === 'shift' ) {
+				k.shift = true;
+			}
+		} );
+		return k.key ? k : null;
+	}
+
+	function matches( e, k ) {
+		return !!k && ( e.ctrlKey || e.metaKey ) === k.ctrl && e.altKey === k.alt && e.shiftKey === k.shift &&
+			String( e.key || '' ).toLowerCase() === k.key;
+	}
+
+	function typing( el ) {
+		return !!el && ( /^(input|textarea|select)$/i.test( el.nodeName ) || el.isContentEditable ||
+			$( el ).closest( '[contenteditable="true"], .ve-ce-surface, .CodeMirror, .cm-editor' ).length > 0 );
+	}
+
+	function keyLabel() {
+		return String( ronda.config.paletteKey || '' ).trim() || ronda.msg( 'core-paleta-sem-atalho' );
+	}
+
+	function usage() {
+		try {
+			return JSON.parse( mw.storage.get( USE_KEY ) || '{}' ) || {};
+		} catch ( e ) {
+			return {};
+		}
+	}
+
+	function used( id ) {
+		var u = usage();
+
+		u[ id ] = ( u[ id ] || 0 ) + 1;
+		mw.storage.set( USE_KEY, JSON.stringify( u ) );
+	}
+
+	function norm( t ) {
+		return String( t ).toLowerCase().normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' );
+	}
+
+	function commands() {
+		var ctx = ronda.ctx || {},
+			list = [];
+
+		ronda.modules.forEach( function ( m ) {
+			var ok;
+
+			try {
+				ok = m.isAvailable( ctx );
+			} catch ( e ) {
+				ok = false;
+			}
+			if ( ok ) {
+				list.push( { id: 'mod:' + m.id, label: m.label, group: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
+					hint: m.title || '', run: function () {
+						m.open( ctx );
+					} } );
+			}
+		} );
+		( ronda.lists && ronda.lists.available ? ronda.lists.available() : [] ).forEach( function ( q ) {
+			list.push( { id: 'fila:' + q.id, label: ronda.msg( 'core-paleta-fila', q.label ), group: ronda.msg( 'core-paleta-grupo-filas' ),
+				hint: q.title || '', run: function () {
+					ronda.lists.open( q.id );
+				} } );
+		} );
+		if ( ronda.undo.available() ) {
+			list.push( { id: 'desfazer', label: ronda.msg( 'core-desfazer' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.undo.runCurrent } );
+		}
+		list.push(
+			{ id: 'prefs', label: ronda.msg( 'core-meta-preferencias' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openPreferences },
+			{ id: 'meta', label: ronda.msg( 'core-paleta-meta-painel' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openMeta },
+			{ id: 'historico-acoes', label: ronda.msg( 'core-hist-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.history.open },
+			{ id: 'simulacao', label: ronda.msg( ronda.config.dryRun ? 'core-paleta-simulacao-desligar' : 'core-paleta-simulacao-ligar' ),
+				group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+					savePrefs( { dryRun: !ronda.config.dryRun } );
+				} },
+			{ id: 'doc', label: ronda.msg( 'core-meta-documentacao' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+				location.href = mw.util.getUrl( ronda.DOC_PAGE );
+			} },
+			{ id: 'historico', label: ronda.msg( 'core-meta-historico' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+				location.href = mw.util.getUrl( ronda.CHANGELOG_PAGE );
+			} },
+			{ id: 'erro', label: ronda.msg( 'core-meta-informar-erro' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openReport },
+			{ id: 'atualizar', label: ronda.msg( 'core-atualizar' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.refresh },
+			{ id: 'diagnostico', label: ronda.msg( 'core-diag-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openDiagnostics }
+		);
+		ronda.THEMES.forEach( function ( t ) {
+			if ( t[ 0 ] !== ( ronda.config.theme || '' ) ) {
+				list.push( { id: 'tema:' + t[ 0 ], label: ronda.msg( 'core-paleta-tema', t[ 1 ] ), group: ronda.msg( 'core-paleta-grupo-temas' ), run: function () {
+					ronda.applyTheme( t[ 0 ] );
+					savePrefs( { theme: t[ 0 ] } );
+				} } );
+			}
+		} );
+		return list;
+	}
+
+	var USER_PREFIX = /^\s*(?:usu[aá]ri[oa](?:\(a\))?|user)\s*:\s*(.+?)\s*$/i,
+		searchCache = {};
+
+	function go( title, params ) {
+		return function () {
+			location.href = mw.util.getUrl( title, params );
+		};
+	}
+
+	function userCommands( name ) {
+		var ns2 = mw.config.get( 'wgFormattedNamespaces' )[ 2 ],
+			uctx = { type: 'view', ns: 2, page: ns2 + ':' + name, title: name, exists: true, targetUser: name },
+			g = ronda.msg( 'core-paleta-grupo-usuario' ),
+			list = [
+				{ id: 'u-ir', label: ronda.msg( 'core-paleta-ir', ns2 + ':' + name ), group: g, run: go( ns2 + ':' + name ) },
+				{ id: 'u-contrib', label: ronda.msg( 'core-paleta-contribuicoes', name ), group: g, run: go( 'Special:Contributions/' + name ) }
+			],
+			info = ronda.getModule( 'info' ),
+			warn = ronda.getModule( 'avisar' ),
+			block = ronda.getModule( 'bloqueio' );
+
+		if ( info ) {
+			list.push( { id: 'u-info', label: ronda.msg( 'core-paleta-informacoes', name ), group: g, run: function () {
+				info.open( uctx );
+			} } );
+		}
+		if ( warn && ronda.can( 'edit' ) && name !== mw.config.get( 'wgUserName' ) ) {
+			list.push( { id: 'u-avisar', label: ronda.msg( 'core-paleta-avisar', name ), group: g, run: function () {
+				warn.open( $.extend( {}, uctx, { page: '' } ) );
+			} } );
+		}
+		if ( block && ronda.can( 'block' ) ) {
+			list.push( { id: 'u-bloquear', label: ronda.msg( 'core-paleta-bloquear', name ), group: g, run: function () {
+				block.open( uctx );
+			} } );
+		}
+		return list;
+	}
+
+	function pageCommands( title, ns ) {
+		var names = mw.config.get( 'wgFormattedNamespaces' ),
+			bare = ns && names[ ns ] ? title.slice( names[ ns ].length + 1 ) : title,
+			pctx = { type: 'view', ns: ns || 0, page: title, title: bare, exists: true },
+			g = ronda.msg( 'core-paleta-grupo-pagina' ),
+			info = ronda.getModule( 'info' ),
+			del = ronda.getModule( 'eliminar' ),
+			prot = ronda.getModule( 'protecao' ),
+			list = [ { id: 'p-ir', label: ronda.msg( 'core-paleta-ir', title ), group: g, run: go( title ) } ];
+
+		if ( info ) {
+			list.push( { id: 'p-info', label: ronda.msg( 'core-paleta-informacoes', title ), group: g, run: function () {
+				info.open( pctx );
+			} } );
+		}
+		if ( del && ronda.can( 'delete' ) ) {
+			list.push( { id: 'p-eliminar', label: ronda.msg( 'core-paleta-eliminar', title ), group: g, run: function () {
+				del.open( pctx );
+			} } );
+		}
+		if ( prot && ronda.can( 'protect' ) ) {
+			list.push( { id: 'p-proteger', label: ronda.msg( 'core-paleta-proteger', title ), group: g, run: function () {
+				prot.open( pctx );
+			} } );
+		}
+		return list;
+	}
+
+	function targetCommands( q ) {
+		var text = String( q || '' ).trim(),
+			m = USER_PREFIX.exec( text ),
+			list = [];
+
+		if ( text.length < 2 ) {
+			return list;
+		}
+		if ( m || mw.util.isIPAddress( text, true ) ) {
+			return userCommands( m ? m[ 1 ] : text );
+		}
+		if ( /^\d+$/.test( text ) ) {
+			return [
+				{ id: 'n-rev', label: ronda.msg( 'core-paleta-revisao', text ), group: ronda.msg( 'core-paleta-grupo-numero' ), run: go( 'Special:Diff/' + text ) },
+				{ id: 'n-filtro', label: ronda.msg( 'core-paleta-filtro', text ), group: ronda.msg( 'core-paleta-grupo-numero' ), run: go( 'Special:AbuseFilter/' + text ) }
+			];
+		}
+		( searchCache[ text ] || [] ).forEach( function ( p, i ) {
+			list = list.concat( pageCommands( p.title, p.ns ).slice( 0, i ? 2 : 4 ) );
+		} );
+		return list;
+	}
+
+	function searchPages( q ) {
+		var text = String( q || '' ).trim();
+
+		if ( text.length < 2 || searchCache[ text ] || USER_PREFIX.test( text ) || /^\d+$/.test( text ) || mw.util.isIPAddress( text, true ) ) {
+			return $.Deferred().resolve( searchCache[ text ] || [] ).promise();
+		}
+		return api.get( { action: 'query', list: 'prefixsearch', pssearch: text, pslimit: 4 } ).then( function ( d ) {
+			searchCache[ text ] = ( ( d.query || {} ).prefixsearch || [] ).map( function ( p ) {
+				return { title: p.title, ns: p.ns };
+			} );
+			return searchCache[ text ];
+		}, function () {
+			return [];
+		} );
+	}
+
+	function filter( list, q ) {
+		var words = norm( q ).split( /\s+/ ).filter( Boolean ),
+			u = usage();
+
+		return list.filter( function ( c ) {
+			var text = norm( c.label + ' ' + c.group + ' ' + ( c.hint || '' ) );
+
+			return words.every( function ( w ) {
+				return text.indexOf( w ) !== -1;
+			} );
+		} ).map( function ( c, i ) {
+			return { c: c, i: i, starts: words.length && norm( c.label ).indexOf( words[ 0 ] ) === 0 ? 1 : 0 };
+		} ).sort( function ( a, b ) {
+			return ( b.starts - a.starts ) || ( ( u[ b.c.id ] || 0 ) - ( u[ a.c.id ] || 0 ) ) || ( a.i - b.i );
+		} ).map( function ( x ) {
+			return x.c;
+		} );
+	}
+
+	function open() {
+		var all, shown = [], sel = 0, timer,
+			$input = $( '<input type="text" class="ui-widget ui-widget-content ui-corner-all ronda-input ronda-paleta-busca">' )
+				.attr( { placeholder: ronda.msg( 'core-paleta-buscar' ), 'aria-label': ronda.msg( 'core-paleta-buscar' ), autocomplete: 'off' } ),
+			$list = $( '<ul class="ronda-paleta-lista" role="listbox"></ul>' ),
+			$dlg;
+
+		if ( $open ) {
+			ronda.ui.close( $open );
+			return;
+		}
+		all = commands();
+
+		function paint() {
+			$list.children().removeClass( 'ronda-paleta-sel' ).attr( 'aria-selected', 'false' )
+				.eq( sel ).addClass( 'ronda-paleta-sel' ).attr( 'aria-selected', 'true' );
+			if ( $list.children().eq( sel )[ 0 ] && $list.children().eq( sel )[ 0 ].scrollIntoView ) {
+				$list.children().eq( sel )[ 0 ].scrollIntoView( { block: 'nearest' } );
+			}
+		}
+
+		function render() {
+			shown = filter( all, $input.val() ).concat( targetCommands( $input.val() ) );
+			sel = 0;
+			$list.empty();
+			if ( !shown.length ) {
+				$list.append( $( '<li class="ronda-paleta-vazio"></li>' ).text( ronda.msg(
+					searchCache[ $input.val().trim() ] || $input.val().trim().length < 2 ? 'core-paleta-nada' : 'core-paleta-procurando' ) ) );
+				return;
+			}
+			shown.forEach( function ( c, i ) {
+				$( '<li role="option"></li>' ).append(
+					$( '<span class="ronda-paleta-rotulo"></span>' ).text( c.label ),
+					$( '<span class="ronda-paleta-grupo"></span>' ).text( c.group )
+				).attr( 'title', c.hint || '' ).on( 'mousemove', function () {
+					if ( sel !== i ) {
+						sel = i;
+						paint();
+					}
+				} ).on( 'click', function () {
+					run( i );
+				} ).appendTo( $list );
+			} );
+			paint();
+		}
+
+		function run( i ) {
+			var c = shown[ i ];
+
+			if ( !c ) {
+				return;
+			}
+			used( c.id );
+			ronda.ui.close( $dlg );
+			c.run();
+		}
+
+		$input.on( 'input', function () {
+			var q = $input.val();
+
+			render();
+			clearTimeout( timer );
+			timer = setTimeout( function () {
+				searchPages( q ).then( function () {
+					if ( $input.val() === q ) {
+						render();
+					}
+				} );
+			}, 250 );
+		} ).on( 'keydown', function ( e ) {
+			if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+				e.preventDefault();
+				sel = ( sel + ( e.key === 'ArrowDown' ? 1 : -1 ) + shown.length ) % Math.max( shown.length, 1 );
+				paint();
+			} else if ( e.key === 'Enter' ) {
+				e.preventDefault();
+				run( sel );
+			}
+		} );
+
+		$dlg = $open = ronda.ui.dialog( {
+			title: ronda.msg( 'core-paleta-titulo' ),
+			width: 480,
+			content: [ $input, $list ],
+			buttons: []
+		} );
+		$dlg.dialog( 'widget' ).addClass( 'ronda-paleta' );
+		$dlg.on( 'dialogclose', function () {
+			$open = null;
+			clearTimeout( timer );
+		} );
+		render();
+		$input.trigger( 'focus' );
+	}
+
+	$( document ).on( 'keydown.rondaPaleta', function ( e ) {
+		if ( matches( e, parseKey( ronda.config.paletteKey ) ) && ( $open || !typing( e.target ) ) && ronda.ctx ) {
+			e.preventDefault();
+			open();
+		}
+	} );
+
+	return { open: open, commands: commands, filter: filter, parseKey: parseKey, matches: matches, typing: typing, keyLabel: keyLabel,
+		targetCommands: targetCommands, searchPages: searchPages };
+}() );
+
+ronda.shortcuts = ( function () {
+	function parse( text ) {
+		var k = ronda.palette.parseKey( text ),
+			key = k && k.key;
+
+		if ( !key || key.length !== 1 || !/[a-z0-9]/.test( key ) ) {
+			return null;
+		}
+		return { ctrl: k.ctrl, alt: k.alt, shift: k.shift, code: /\d/.test( key ) ? 'Digit' + key : 'Key' + key.toUpperCase() };
+	}
+
+	function matches( e, k ) {
+		return !!k && ( e.ctrlKey || e.metaKey ) === k.ctrl && e.altKey === k.alt && e.shiftKey === k.shift && e.code === k.code;
+	}
+
+	function labelFor( id ) {
+		var t = ( ronda.config.shortcuts || {} )[ id ];
+
+		return t && parse( t ) ? String( t ) : '';
+	}
+
+	function actionFor( e ) {
+		var map = ronda.config.shortcuts || {},
+			found = null;
+
+		Object.keys( map ).some( function ( id ) {
+			if ( matches( e, parse( map[ id ] ) ) ) {
+				found = id;
+				return true;
+			}
+			return false;
+		} );
+		return found;
+	}
+
+	function run( id ) {
+		var ctx = ronda.ctx,
+			mod, $link;
+
+		if ( id === 'vandalismo' ) {
+			$link = $( '.ronda-quick .ronda-quick-vandal' ).first();
+			if ( $link.length ) {
+				$link.trigger( 'click' );
+				return true;
+			}
+			return false;
+		}
+		mod = ronda.getModule( id );
+		if ( mod && ctx ) {
+			try {
+				if ( !mod.isAvailable( ctx ) ) {
+					return false;
+				}
+			} catch ( err ) {
+				return false;
+			}
+			mod.open( ctx );
+			return true;
+		}
+		return false;
+	}
+
+	$( document ).on( 'keydown.rondaAtalhos', function ( e ) {
+		var id;
+
+		if ( !ronda.ctx || ronda.ctx.type !== 'diff' || ronda.palette.typing( e.target ) || $( '.ui-dialog:visible' ).length ) {
+			return;
+		}
+		id = actionFor( e );
+		if ( id && run( id ) ) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+		}
+	} );
+
+	return { parse: parse, matches: matches, labelFor: labelFor, actionFor: actionFor, run: run };
+}() );
+
+$( function () {
+	ronda.start();
+} );
+
+}() );
+//</nowiki>
