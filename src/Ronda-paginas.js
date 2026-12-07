@@ -966,7 +966,9 @@ ronda.registerModule( {
  * Portado do FastButtons, para quem marca a página (não elimina):
  * - Rápida: regras de ronda.catalog.speedy filtradas pelo domínio da página
  *   (redirecionamentos só veem R1/R2; discussões, D1/D2), num menu, com observação.
- *   Gera {{ER|<regra>|3=<obs>|2=~~~~}} no topo.
+ *   Gera {{ER|<regra>|3=<obs>|2=~~~~}} no topo. Com mais de uma regra ("+ Outra
+ *   regra", até 10, sem repetir), {{Er-múltipla|<regra>|<regra>|proponente=~~~~|obs=<obs>}};
+ *   o aviso ao criador segue a regra mais exigente.
  * - Semirrápida (artigos e ficheiros): assunto com justificativa-padrão
  *   (ronda.catalog.esrSubjects), predefinição própria do assunto quando
  *   houver (ESR-banda, ESR-bio), má tradução (ESR-matrad) e ESR-arquivo.
@@ -1025,6 +1027,23 @@ function buildER( rule, obs ) {
 	return '{{ER|' + rule + ( obs ? '|3=' + paramSafe( obs ) : '' ) + '|2=' + SIG + '}}';
 }
 
+/** {{Er-múltipla}}: regras posicionais; assinatura e observação sempre nomeadas */
+function buildMultiple( rules, obs ) {
+	obs = ( obs || '' ).trim();
+	return '{{' + ronda.speedy.MULTI + '|' + rules.join( '|' ) + '|proponente=' + SIG + ( obs ? '|obs=' + paramSafe( obs ) : '' ) + '}}';
+}
+
+/** Resumo da marcação: "pela regra [[WP:A4|A4]]" ou "pelas regras [[WP:G6|G6]] e [[WP:A4|A4]]" */
+function speedySummary( rules ) {
+	var links = rules.map( function ( r ) {
+		return '[[WP:' + r + '|' + r + ']]';
+	} );
+
+	return links.length > 1
+		? 'Eliminação rápida: proposta pelas regras ' + links.slice( 0, -1 ).join( ', ' ) + ' e ' + links[ links.length - 1 ]
+		: 'Eliminação rápida: proposta pela regra ' + links[ 0 ];
+}
+
 /**
  * @param {Object} o { ns, subject: { label, template } | null, text, matrad: boolean, language }
  */
@@ -1075,6 +1094,8 @@ ronda.proposal = {
 	paramSafe: paramSafe,
 	rulesFor: rulesFor,
 	buildER: buildER,
+	buildMultiple: buildMultiple,
+	speedySummary: speedySummary,
 	buildESR: buildESR,
 	afterHatnotes: afterHatnotes,
 	place: place,
@@ -1397,7 +1418,11 @@ function oldPageAlert( page, $content ) {
 
 function showSpeedy( ctx, page ) {
 	var rules = rulesFor( page ),
-		$rule = $( '<select></select>' ).append( $( '<option value=""></option>' ).text( ronda.msg( 'paginas-escolha-a-regra' ) ) ),
+		$rule = ruleSelect(),
+		$rules = $( '<div class="ronda-er-regras"></div>' ).append( $rule ),
+		// Mais regras: {{Er-múltipla}} (até ronda.speedy.MAX)
+		$more = $( '<button type="button" class="ronda-er-mais"></button>' ).text( ronda.msg( 'paginas-er-mais-uma-regra' ) )
+			.attr( 'title', ronda.msg( 'paginas-er-mais-uma-regra-dica' ) ),
 		$obs = ronda.ui.text( '', ronda.msg( 'paginas-observacao-para-quem-for-eliminar-opcional' ) ),
 		$warn = $( '<select></select>' ).append(
 			$( '<option value="er"></option>' ).text( ronda.msg( 'paginas-aviso-de-eliminacao-rapida-aviso-er' ) ),
@@ -1410,34 +1435,94 @@ function showSpeedy( ctx, page ) {
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
 		$content = $( '<div></div>' ),
+		lastMode = null,
 		$dlg;
 
-	rules.forEach( function ( r ) {
-		$( '<option></option>' ).val( r.rule ).text( r.rule + ' — ' + r.title ).appendTo( $rule );
-	} );
+	function ruleSelect() {
+		var $s = $( '<select class="ronda-er-regra"></select>' )
+			.append( $( '<option value=""></option>' ).text( ronda.msg( 'paginas-escolha-a-regra' ) ) );
 
+		rules.forEach( function ( r ) {
+			$( '<option></option>' ).val( r.rule ).text( r.rule + ' — ' + r.title ).appendTo( $s );
+		} );
+		ronda.ui.onChange( $s, refresh );
+		return $s;
+	}
+
+	/** Regras escolhidas, na ordem e sem repetição */
 	function selected() {
-		var v = $rule.val();
+		var out = [];
 
-		return rules.filter( function ( r ) {
-			return r.rule === v;
-		} )[ 0 ] || null;
+		$rules.find( 'select.ronda-er-regra' ).each( function () {
+			var v = $( this ).val(),
+				r = v && rules.filter( function ( x ) {
+					return x.rule === v;
+				} )[ 0 ];
+
+			if ( r && out.indexOf( r ) === -1 ) {
+				out.push( r );
+			}
+		} );
+		return out;
 	}
 
-	/** Aviso ao criador conforme a regra: obrigatório (sem "Não avisar"), opcional ou nenhum */
-	function warnMode( r ) {
-		return r ? r.warn || 'required' : 'none';
+	function codes( rs ) {
+		return rs.map( function ( r ) {
+			return r.rule;
+		} );
 	}
 
-	ronda.ui.onChange( $rule, function () {
-		var r = selected(),
-			mode = warnMode( r );
+	/** Aviso ao criador conforme as regras: obrigatório (sem "Não avisar"), opcional ou nenhum */
+	function warnMode( rs ) {
+		return rs.length ? ronda.speedy.warnMode( codes( rs ) ) : 'none';
+	}
+
+	function addRule() {
+		var $s = ruleSelect(),
+			$line = $( '<div class="ronda-er-linha"></div>' ).append( $s, ' ',
+				$( '<button type="button"></button>' ).text( ronda.msg( 'paginas-er-tirar-regra' ) )
+					.button( { icons: { primary: 'ui-icon-close' }, text: false } )
+					.on( 'click', function () {
+						$line.remove();
+						refresh();
+					} ) );
+
+		$rules.append( $line );
+		refresh();
+		$s.trigger( 'focus' );
+	}
+
+	/** Cada regra uma vez só; o aviso segue a mais exigente; até ronda.speedy.MAX regras */
+	function refresh() {
+		var $selects = $rules.find( 'select.ronda-er-regra' ),
+			rs = selected(),
+			mode = warnMode( rs );
 
 		ronda.ui.require( $rule, true );
+		$selects.each( function () {
+			var $s = $( this ),
+				mine = $s.val();
+
+			$s.find( 'option' ).each( function () {
+				var v = this.value;
+
+				this.disabled = !!v && v !== mine && $selects.not( $s ).filter( function () {
+					return $( this ).val() === v;
+				} ).length > 0;
+			} );
+		} );
+		$more.toggle( rules.length > 1 && $selects.length < Math.min( ronda.speedy.MAX, rules.length ) );
+
 		$warnRow.toggle( mode !== 'none' );
 		$warn.find( 'option[value=""]' ).prop( 'disabled', mode === 'required' ).toggle( mode !== 'required' );
-		$warn.val( mode === 'off' ? '' : 'er' ).trigger( 'change' );
-	} );
+		// Só reposiciona o aviso quando o modo muda (não desfaz a escolha a cada regra)
+		if ( mode !== lastMode ) {
+			$warn.val( mode === 'off' || mode === 'none' ? '' : 'er' ).trigger( 'change' );
+			lastMode = mode;
+		}
+	}
+
+	$more.on( 'click', addRule );
 
 	if ( page.isRedirect && page.backlinks.length ) {
 		$content.append( ronda.ui.message( 'highlight', $( '<span></span>' ).append(
@@ -1446,41 +1531,53 @@ function showSpeedy( ctx, page ) {
 		) ) );
 	}
 
-	$content.append( ronda.ui.row( ronda.msg( 'paginas-regra' ), $rule ), ronda.ui.row( ronda.msg( 'paginas-observacao' ), $obs ), $warnRow, $extraRow, $progress, $log );
+	$rule.attr( 'id', ronda.ui.id( 'er' ) );
+	$content.append(
+		$( '<div class="ronda-row"></div>' ).append(
+			$( '<label>' ).attr( 'for', $rule.attr( 'id' ) ).text( ronda.msg( 'paginas-regra' ) ),
+			$( '<div></div>' ).append( $rules, $more )
+		),
+		ronda.ui.row( ronda.msg( 'paginas-observacao' ), $obs ), $warnRow, $extraRow, $progress, $log );
 	oldPageAlert( page, $content );
 
+	/** Marcação: {{ER}} com uma regra, {{Er-múltipla}} com mais */
+	function code( rs ) {
+		return rs.length > 1 ? buildMultiple( codes( rs ), $obs.val() ) : buildER( rs[ 0 ].rule, $obs.val() );
+	}
+
 	function submit() {
-		var r = selected(),
+		var rs = selected(),
 			obs = $obs.val(),
 			warnType = $warn.val(),
+			list = codes( rs ).join( ', ' ),
 			tasks = [];
 
-		if ( !ronda.ui.require( $rule, !!r ) ) {
+		if ( !ronda.ui.require( $rule, rs.length > 0 ) ) {
 			return;
 		}
 
 		tasks = tasksFor( page, function () {
-			return tagPage( page, buildER( r.rule, obs ),
-				'Eliminação rápida: proposta pela regra [[WP:' + r.rule + '|' + r.rule + ']]', false, { kind: 'er', rule: r.rule } );
-		}, warnMode( r ) !== 'none' && warnType ? ( warnType === 'er'
-			? 'Aviso-ER|' + page.title + '|' + r.rule + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
+			return tagPage( page, code( rs ), speedySummary( codes( rs ) ), false, { kind: 'er', rule: list } );
+		}, warnMode( rs ) !== 'none' && warnType ? ( warnType === 'er'
+			? 'Aviso-ER|' + page.title + '|' + list + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
 			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ) );
-		tasks[ 0 ].label += ' (' + r.rule + ')';
+		tasks[ 0 ].label += ' (' + list + ')';
 
 		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-rapida' ) );
 	}
 
 	/** Prévia da marcação na página (opcional, como a dos avisos) */
 	function preview() {
-		var r = selected();
+		var rs = selected();
 
-		if ( !ronda.ui.require( $rule, !!r ) ) {
+		if ( !ronda.ui.require( $rule, rs.length > 0 ) ) {
 			return;
 		}
-		ronda.ui.previewEdit( page.title, place( page.content, buildER( r.rule, $obs.val() ),
+		ronda.ui.previewEdit( page.title, place( page.content, code( rs ),
 			{ noinclude: ronda.useNoinclude( page ), hatnotes: false } ) );
 	}
 
+	refresh();
 	$warnRow.hide();
 	$dlg = ronda.ui.dialog( {
 		title: ronda.msg( 'paginas-eliminacao-rapida', page.title ),
@@ -4721,7 +4818,7 @@ function openUnsigned() {
  * (desmarcado). Quem propôs vê "Retirar". Detecção pelas categorias da página.
  */
 var IMP = {
-	er: { label: 'ER', name: 'eliminação rápida', re: /^ER$/i, cat: /^!Páginas para eliminação rápida(\/|$)/ },
+	er: { label: 'ER', name: 'eliminação rápida', re: /^(?:ER|Er-múltipla)$/i, cat: /^!Páginas para eliminação rápida(\/|$)/ },
 	esr: { label: 'ESR', name: 'eliminação semirrápida', re: /^ESR(2|-.+)?$/i, cat: /^!Páginas para eliminação semirrápida(\/|$)/ }
 };
 
@@ -4811,6 +4908,12 @@ function splitParams( s ) {
  * uma data (a ESR guarda a data do prazo, ex.: "1=3 de dezembro"), sem o "nome=".
  */
 function reasonOf( tag ) {
+	var er = /^Er-múltipla$/i.test( tag.name || '' ) && ronda.speedy.parse( '{{' + ronda.speedy.MULTI + '|' + ( tag.params || [] ).join( '|' ) + '}}' );
+
+	// {{Er-múltipla}}: todas as regras ("G6, A4"), não só a primeira
+	if ( er ) {
+		return er.rules.join( ', ' );
+	}
 	return ( tag.params || [] ).map( function ( p ) {
 		return p.replace( /^\s*[\w-]+\s*=\s*/, '' ).trim();
 	} ).filter( function ( p ) {
@@ -5196,7 +5299,7 @@ ronda.wikidataItem = function ( title ) {
 	} );
 };
 
-ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags, endorsers: endorsers };
+ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags, reasonOf: reasonOf, endorsers: endorsers };
 
 /* ---------------- Registro ---------------- */
 

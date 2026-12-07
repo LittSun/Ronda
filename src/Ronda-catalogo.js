@@ -482,6 +482,29 @@ ronda.catalog.speedy = [
 	{ rule: 'G7', title: 'Eliminação a pedido do autor', warn: 'none' }
 ];
 
+/*
+ * Atalhos de regra aceitos pela {{ER}} e pela {{Er-múltipla}} (via {{Er/código}}),
+ * em minúsculas → código. Os códigos (a4, g6…) são reconhecidos pelo catálogo acima.
+ * Os atalhos de discussão (disc, 18…) viram D1 ou D2 conforme a página principal
+ * exista; sem essa informação, ficam como D2.
+ */
+ronda.catalog.speedyAliases = {
+	dpr: 'G1', 8: 'G1',
+	'impróprio': 'G2', improprio: 'G2', 20: 'G2',
+	vda: 'G3', 13: 'G3',
+	lta: 'G4', 'lta spam': 'G4',
+	recorrente: 'G5', 5: 'G5',
+	spam: 'G6', website: 'G6', 2: 'G6', 6: 'G6', 'crosswiki spam': 'G6', 'cross-wiki spam': 'G6',
+	engano: 'G7', 1: 'G7', 7: 'G7', 12: 'G7', 'subpágina': 'G7',
+	cat: 'C1', categ: 'C1', categoria: 'C1',
+	disc: 'D2', discussao: 'D2', 'discussão': 'D2', 18: 'D2',
+	'usuário': 'U1',
+	predef: 'P1', 'predefinição': 'P1',
+	14: 'F1',
+	redir: 'R1', redirect: 'R1', salto: 'R1', 17: 'R1',
+	9: 'R2'
+};
+
 /* ================================================================== *
  * Eliminação semirrápida (módulo Semirrápida)
  *

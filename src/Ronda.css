@@ -638,6 +638,23 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-welcome {
 	margin: 0.4em 0 0.6em 1.4em;
 }
 
+/* ER com várias regras ({{Er-múltipla}}): uma linha por regra, × para tirar */
+.ronda-form .ronda-er-linha {
+	display: flex;
+	align-items: center;
+	gap: 0.3em;
+	margin-top: 0.3em;
+}
+
+.ronda-form .ronda-er-linha select {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.ronda-form .ronda-er-mais {
+	margin-top: 0.3em;
+}
+
 .ronda-form .ronda-progress {
 	height: 1em;
 	margin-top: 0.6em;

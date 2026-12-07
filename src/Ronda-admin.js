@@ -149,13 +149,21 @@ function deleteReasons( ctx, refresh ) {
 }
 
 function suggestReason( ctx, page, text, groups ) {
-	var er = text.match( /\{\{\s*ER\s*\|\s*([A-Za-z]\d+)/ ),
+	var er = ronda.speedy.parse( text ),
+		rules = er ? er.rules.filter( function ( r ) {
+			return r !== '0';
+		} ) : [],
 		isTalk = ctx.ns % 2 === 1;
 
-	if ( er ) {
+	// {{Er-múltipla}}: o motivo é a lista de regras, como no resumo que a própria caixa sugere
+	if ( rules.length > 1 ) {
+		return { rule: rules.join( ', ' ), rules: rules, option: null };
+	}
+	if ( rules.length ) {
 		return {
-			rule: er[ 1 ].toUpperCase(),
-			option: ronda.findReason( groups, ruleRegExp( er[ 1 ].toUpperCase() ) )
+			rule: rules[ 0 ],
+			rules: rules,
+			option: ronda.findReason( groups, ruleRegExp( rules[ 0 ] ) )
 		};
 	}
 
@@ -172,8 +180,8 @@ function suggestReason( ctx, page, text, groups ) {
 
 function showForm( ctx, page, groups ) {
 	var text = ( page.revisions && page.revisions[ 0 ] && page.revisions[ 0 ].slots.main.content ) || '',
-		erParams = ronda.templateParams( text, 'ER' ),
-		erNote = erParams && erParams[ '3' ] ? erParams[ '3' ] : '',
+		erTag = ronda.speedy.parse( text ),
+		erNote = erTag ? erTag.obs : '',
 		otherProcess = /\{\{\s*(?:subst:)?(?:ESR[\w\-]*|apagar\d*|Página para eliminar)\s*[|}]/i.test( text ),
 		// Redirecionamentos para a página vêm da tabela de redirecionamentos (prop=redirects):
 		// um afluente marcado como redirecionamento pode apontar para outra página e só
@@ -198,13 +206,21 @@ function showForm( ctx, page, groups ) {
 		$content = $( '<div></div>' ),
 		cbTalk, cbRedirects, cbUnlink, $dlg;
 
-	if ( suggestion && suggestion.rule.charAt( 0 ) !== 'D' ) {
+	if ( suggestion && suggestion.rules && suggestion.rules.length > 1 ) {
+		$content.append( ronda.ui.message( 'highlight', $( '<span></span>' ).text(
+			ronda.msg( 'admin-marcada-para-eliminacao-rapida-pelas-regras', suggestion.rule )
+		) ) );
+	} else if ( suggestion && suggestion.rule.charAt( 0 ) !== 'D' ) {
 		$content.append( ronda.ui.message( 'highlight', $( '<span></span>' ).text(
 			ronda.msg( 'admin-marcada-para-eliminacao-rapida-pela-regra', suggestion.rule, suggestion.option ? '' : ronda.msg( 'admin-a-regra-nao-foi-encontrada-no' ) )
 		) ) );
 	}
 
-	if ( suggestion && !suggestion.option ) {
+	if ( suggestion && suggestion.rules && suggestion.rules.length > 1 ) {
+		reasonFields.$extra.val( suggestion.rules.map( function ( r ) {
+			return '[[WP:ER|' + r + ']]';
+		} ).join( ', ' ) );
+	} else if ( suggestion && !suggestion.option ) {
 		reasonFields.$extra.val( '[[WP:ER|ER]] ' + suggestion.rule );
 	}
 

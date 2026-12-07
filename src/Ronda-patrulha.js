@@ -3107,16 +3107,12 @@ function erSignalsFor( title, d, rule ) {
 }
 
 /**
- * Aviso ao criador na regra de ER (ronda.catalog.speedy, campo warn): 'required' (padrão),
- * 'on' e 'off' (opcional), 'none' (não se avisa). Regra desconhecida ou vazia: 'required'.
+ * Aviso ao criador nas regras de ER (ronda.catalog.speedy, campo warn): 'required' (padrão),
+ * 'on' e 'off' (opcional), 'none' (não se avisa). Várias regras ("G6, A4"): vale a mais
+ * exigente. Regra desconhecida ou vazia: 'required'.
  */
 function speedyWarnMode( rule ) {
-	var code = String( rule || '' ).trim().split( /[\s,;|]/ )[ 0 ].toUpperCase(),
-		entry = ( ronda.catalog.speedy || [] ).filter( function ( r ) {
-			return String( r.rule ).toUpperCase() === code;
-		} )[ 0 ];
-
-	return entry && entry.warn ? entry.warn : 'required';
+	return ronda.speedy.warnMode( String( rule || '' ) );
 }
 
 /** Sinais da fila ER: uma consulta para avisos e discussões e uma por página no registro de eliminação */
@@ -3180,7 +3176,7 @@ function speedySignals( list ) {
 	} );
 }
 
-/** Regra da marcação {{ER|regra}} de cada página da fila */
+/** Regra(s) da marcação {{ER|regra}} ou {{Er-múltipla|regra|…}} de cada página da fila ("G6, A4") */
 function speedyRules( list ) {
 	if ( !list.length ) {
 		return list;
@@ -3192,9 +3188,9 @@ function speedyRules( list ) {
 
 		( ( d.query || {} ).pages || [] ).forEach( function ( p ) {
 			var text = ( ( ( p.revisions || [] )[ 0 ] || {} ).slots || {} ).main,
-				m = text && /\{\{\s*(?:Predefinição:|Template:)?ER\s*\|\s*([^|}]+)/i.exec( text.content || '' );
+				tag = text && ronda.speedy.parse( text.content || '' );
 
-			rules[ p.title ] = m ? m[ 1 ].trim() : '';
+			rules[ p.title ] = tag ? tag.rules.join( ', ' ) : '';
 		} );
 		return list.map( function ( x ) {
 			return $.extend( {}, x, { rule: rules[ x.title ] || '' } );
