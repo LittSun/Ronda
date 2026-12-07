@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.9 — 07/12/2026
+- **Mover e o redirecionamento da discussão**: desmarcar "Criar um redirecionamento" agora vale também para a página de discussão movida junto, numa operação só. Antes, sem marcar também "Suprimir redirecionamento da página de discussão", a discussão ficava com redirecionamento. Essa segunda opção só aparece com o redirecionamento da página marcado (e com a discussão sendo movida), para suprimir só o da discussão; nesse caso, a página e a discussão são movidas em duas operações. Regra em `ronda.move.plan`.
+
 ## 0.17.8 — 05/12/2026
 - **Complementos**: outras ferramentas acrescentam botões à barra com `ronda.addons.add( { id, label, title, source, order, isAvailable, open } )`, no hook `ronda.ready`. Os botões ficam no menu **Complementos**, que só aparece quando algum complemento vale para a página, escondidos até o menu ser aberto. Um complemento com erro é isolado: se `isAvailable` falhar, o botão some; se `open` falhar, aparece uma notificação. Os complementos entram na paleta (grupo Complementos), no Diagnóstico (com a origem) e em Preferências › Barra, onde podem ser escondidos (sem a opção "Mais"). `ronda.addons.list()` e `ronda.API_VERSION` (1) completam a parte estável para integrações, descrita na referência para desenvolvedores.
 - O Atalaia passa a usar o menu Complementos para o botão dele (PR no repositório do Atalaia). Com um Atalaia anterior, o botão continua na barra, como antes.

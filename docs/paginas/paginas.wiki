@@ -38,7 +38,7 @@ Outros botões de edição:
 '''Avisos ao criador.''' Nas marcações e propostas que avisam o criador, o Ronda não avisa você mesmo, IPs que criaram a página há mais de 24 horas nem autores de páginas originadas por moção.
 
 == Mover ==
-{{Usuário:Little Sunshine/Ronda/Botão|Mover}} verifica a disponibilidade do novo título durante o preenchimento e antes de mover. Se o destino existir, quem pode eliminar pode eliminá-lo pela regra R2, inclusive a discussão, quando for o caso. Essa eliminação nunca vem marcada: é preciso marcar a opção e, se o destino não for um redirecionamento simples para a página, marcar também uma segunda confirmação. Com o destino ocupado, Enter não move nada. A opção de suprimir o redirecionamento da discussão aparece para quem tem esse direito. Ao mover a página raiz de um usuário, a discussão nunca é movida junto.
+{{Usuário:Little Sunshine/Ronda/Botão|Mover}} verifica a disponibilidade do novo título durante o preenchimento e antes de mover. Se o destino existir, quem pode eliminar pode eliminá-lo pela regra R2, inclusive a discussão, quando for o caso. Essa eliminação nunca vem marcada: é preciso marcar a opção e, se o destino não for um redirecionamento simples para a página, marcar também uma segunda confirmação. Com o destino ocupado, Enter não move nada. Para quem pode suprimir redirecionamentos, desmarcar o redirecionamento da página vale também para a discussão; com ele marcado, aparece a opção de suprimir só o da discussão. Ao mover a página raiz de um usuário, a discussão nunca é movida junto.
 
 == Eliminação ==
 === Propor eliminação ===

@@ -89,7 +89,7 @@ Substitui os avisos do Reversão e Avisos e o menu "Aviso" do FastButtons, com u
 Portado do "Mover" do FastButtons: domínio e novo título, motivo (do `MediaWiki:Movepage-reason-dropdown`, se existir), mover a discussão e criar redirecionamento.
 - O destino é verificado ao sair do campo de título ou trocar o domínio, e de novo ao clicar em Mover. O diálogo mostra se ele está livre, se é um redirecionamento (e para onde) e se a discussão do destino existe.
 - Destino existente: quem pode eliminar elimina-o antes, com R2 (`move.deleteReason`), e também a discussão do destino, se a discussão for movida junto. Há um alerta se o destino não for um redirecionamento simples para a página. Quem não pode eliminar é avisado e a moção não é feita.
-- **Suprimir redirecionamento da página de discussão** (com `suppressredirect`): quando a escolha difere da página principal, a página e a discussão são movidas em duas operações, cada uma com o seu redirecionamento. Todas as combinações de opções funcionam juntas.
+- **Suprimir redirecionamento da página de discussão** (com `suppressredirect`): sem o redirecionamento da página, a discussão também fica sem, numa operação só, e esta opção some. Com o redirecionamento da página marcado, ela aparece para suprimir só o da discussão; aí a página e a discussão são movidas em duas operações.
 - Se a discussão do destino existir e não for eliminada, só a página principal é movida.
 - Numa página de usuário raiz, a discussão do usuário nunca é movida junto, e as opções sobre a discussão não aparecem.
 
