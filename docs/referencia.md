@@ -89,7 +89,7 @@ Substitui os avisos do Reversão e Avisos e o menu "Aviso" do FastButtons, com u
 Portado do "Mover" do FastButtons: domínio e novo título, motivo (do `MediaWiki:Movepage-reason-dropdown`, se existir), mover a discussão e criar redirecionamento.
 - O destino é verificado ao sair do campo de título ou trocar o domínio, e de novo ao clicar em Mover. O diálogo mostra se ele está livre, se é um redirecionamento (e para onde) e se a discussão do destino existe.
 - Destino existente: quem pode eliminar elimina-o antes, com R2 (`move.deleteReason`), e também a discussão do destino, se a discussão for movida junto. Há um alerta se o destino não for um redirecionamento simples para a página. Quem não pode eliminar é avisado e a moção não é feita.
-- **Suprimir redirecionamento da página de discussão** (com `suppressredirect`): quando a escolha difere da página principal, a página e a discussão são movidas em duas operações, cada uma com o seu redirecionamento. Todas as combinações de opções funcionam juntas.
+- **Suprimir redirecionamento da página de discussão** (com `suppressredirect`): sem o redirecionamento da página, a discussão também fica sem, numa operação só, e esta opção some. Com o redirecionamento da página marcado, ela aparece para suprimir só o da discussão; aí a página e a discussão são movidas em duas operações.
 - Se a discussão do destino existir e não for eliminada, só a página principal é movida.
 - Numa página de usuário raiz, a discussão do usuário nunca é movida junto, e as opções sobre a discussão não aparecem.
 
@@ -406,9 +406,35 @@ Para atualizar os motivos, use o botão ⟳ ao lado do menu. Para atualizar os n
 
 O gadget expõe `window.ronda` e dispara o hook `ronda.ready` com ele, e `ronda.saved` a cada edição ou reversão gravada (veja [Integração com outras ferramentas](#integração-com-outras-ferramentas-atalaia)).
 
+### Complementos
+
+Outra ferramenta (script de usuário ou gadget) acrescenta botões ao menu **Complementos** da barra pelo hook `ronda.ready`. O menu só aparece quando algum complemento vale para a página; os botões ficam escondidos até ele ser aberto.
+
+```js
+mw.hook( 'ronda.ready' ).add( function ( ronda ) {
+	if ( !ronda.addons ) {
+		return; // Ronda anterior à 0.17.8
+	}
+	ronda.addons.add( {
+		id: 'minha-ferramenta',          // letras, números e hífen; não pode repetir um módulo
+		label: 'Minha ferramenta',
+		title: 'Dica do botão',
+		source: 'Usuário:Fulano/Minha.js', // aparece no Diagnóstico
+		order: 100,                        // ordem dentro do menu
+		isAvailable: function ( ctx ) { return ctx.ns === 0; }, // opcional (padrão: sempre)
+		open: function ( ctx ) { /* … */ }
+	} );
+} );
+```
+
+- O hook é disparado uma vez, com a barra pronta; um script que se registra depois recebe na hora (`mw.hook` guarda o disparo). Um complemento acrescentado com a barra já montada aparece sem recarregar.
+- Erro isolado: se `isAvailable` lançar uma exceção, o botão some; se `open` lançar, aparece uma notificação. O resto da barra não é afetado.
+- Os complementos entram na paleta (Ctrl+K, grupo Complementos), no Diagnóstico (com a origem) e em **Preferências › Barra**, onde podem ser escondidos.
+- `ronda.addons.list()` devolve os registrados; `ronda.API_VERSION` (hoje 1) só muda quando algo desta seção ou da de integração deixar de ser compatível.
+
 ### Integração com outras ferramentas (Atalaia)
 
-O [Atalaia](https://github.com/eduardogott/Atalaia) (patrulha de mudanças recentes em tempo real) usa o Ronda quando ele está instalado; nenhum dos dois depende do outro.
+O [Atalaia](https://github.com/eduardogott/Atalaia) (patrulha de mudanças recentes em tempo real) usa o Ronda quando ele está instalado; nenhum dos dois depende do outro. O botão **Atalaia** é um complemento (veja acima); com um Atalaia mais antigo, ele é registrado direto com `registerModule`.
 
 | API | Para quê |
 |---|---|

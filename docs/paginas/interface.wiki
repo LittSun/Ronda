@@ -52,6 +52,8 @@ A barra fica acima do título da página. Os botões mudam conforme a página e 
 
 '''Ordem e lugar dos botões.''' Em '''Preferências › Barra''', escolha a ordem dos botões (setas ▲ ▼) e onde cada um fica: '''na barra''', no menu '''Mais''' ou '''escondido'''. O menu '''Mais''' aparece no fim da barra quando há botões guardados nele. As ações administrativas têm a sua própria lista, porque ficam sempre à direita. Cada botão continua aparecendo só nas páginas em que pode ser usado. '''Voltar à barra padrão''' desfaz as escolhas.
 
+'''Complementos.''' Outras ferramentas instaladas, como o [https://github.com/eduardogott/Atalaia Atalaia], podem acrescentar botões à barra. Eles ficam no menu '''Complementos''', que só aparece quando há algum para a página. Em '''Preferências › Barra''', cada complemento pode ser escondido; o '''Diagnóstico''' lista os complementos carregados e de onde vêm.
+
 '''Recolher a barra.''' A barra pode ser recolhida e reaberta pelo link '''Ronda''' no menu de ações ou pelo meta-painel; um clique no nome reabre a barra recolhida. A escolha fica salva no navegador. Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações.
 
 '''No celular.''' No tema Minerva, a barra fica no início do conteúdo, com botões maiores e diálogos adaptados à largura da tela. {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}} também funcionam nas diferenças do modo móvel.
