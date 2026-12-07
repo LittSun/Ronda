@@ -967,7 +967,7 @@ ronda.registerModule( {
  * - Rápida: regras de ronda.catalog.speedy filtradas pelo domínio da página
  *   (redirecionamentos só veem R1/R2; discussões, D1/D2), num menu, com observação.
  *   Gera {{ER|<regra>|3=<obs>|2=~~~~}} no topo. Com mais de uma regra ("+ Outra
- *   regra", até 10, sem repetir), {{Er-múltipla|<regra>|<regra>|proponente=~~~~|obs=<obs>}};
+ *   regra", até 10, sem repetir), {{ER-múltipla|<regra>|<regra>|proponente=~~~~|obs=<obs>}};
  *   o aviso ao criador segue a regra mais exigente.
  * - Semirrápida (artigos e ficheiros): assunto com justificativa-padrão
  *   (ronda.catalog.esrSubjects), predefinição própria do assunto quando
@@ -1027,7 +1027,7 @@ function buildER( rule, obs ) {
 	return '{{ER|' + rule + ( obs ? '|3=' + paramSafe( obs ) : '' ) + '|2=' + SIG + '}}';
 }
 
-/** {{Er-múltipla}}: regras posicionais; assinatura e observação sempre nomeadas */
+/** {{ER-múltipla}}: regras posicionais; assinatura e observação sempre nomeadas */
 function buildMultiple( rules, obs ) {
 	obs = ( obs || '' ).trim();
 	return '{{' + ronda.speedy.MULTI + '|' + rules.join( '|' ) + '|proponente=' + SIG + ( obs ? '|obs=' + paramSafe( obs ) : '' ) + '}}';
@@ -1420,7 +1420,7 @@ function showSpeedy( ctx, page ) {
 	var rules = rulesFor( page ),
 		$rule = ruleSelect(),
 		$rules = $( '<div class="ronda-er-regras"></div>' ).append( $rule ),
-		// Mais regras: {{Er-múltipla}} (até ronda.speedy.MAX)
+		// Mais regras: {{ER-múltipla}} (até ronda.speedy.MAX)
 		$more = $( '<button type="button" class="ronda-er-mais"></button>' ).text( ronda.msg( 'paginas-er-mais-uma-regra' ) )
 			.attr( 'title', ronda.msg( 'paginas-er-mais-uma-regra-dica' ) ),
 		$obs = ronda.ui.text( '', ronda.msg( 'paginas-observacao-para-quem-for-eliminar-opcional' ) ),
@@ -1540,7 +1540,7 @@ function showSpeedy( ctx, page ) {
 		ronda.ui.row( ronda.msg( 'paginas-observacao' ), $obs ), $warnRow, $extraRow, $progress, $log );
 	oldPageAlert( page, $content );
 
-	/** Marcação: {{ER}} com uma regra, {{Er-múltipla}} com mais */
+	/** Marcação: {{ER}} com uma regra, {{ER-múltipla}} com mais */
 	function code( rs ) {
 		return rs.length > 1 ? buildMultiple( codes( rs ), $obs.val() ) : buildER( rs[ 0 ].rule, $obs.val() );
 	}
@@ -4818,7 +4818,7 @@ function openUnsigned() {
  * (desmarcado). Quem propôs vê "Retirar". Detecção pelas categorias da página.
  */
 var IMP = {
-	er: { label: 'ER', name: 'eliminação rápida', re: /^(?:ER|Er-múltipla)$/i, cat: /^!Páginas para eliminação rápida(\/|$)/ },
+	er: { label: 'ER', name: 'eliminação rápida', re: /^(?:ER|ER-múltipla)$/i, cat: /^!Páginas para eliminação rápida(\/|$)/ },
 	esr: { label: 'ESR', name: 'eliminação semirrápida', re: /^ESR(2|-.+)?$/i, cat: /^!Páginas para eliminação semirrápida(\/|$)/ }
 };
 
@@ -4908,9 +4908,9 @@ function splitParams( s ) {
  * uma data (a ESR guarda a data do prazo, ex.: "1=3 de dezembro"), sem o "nome=".
  */
 function reasonOf( tag ) {
-	var er = /^Er-múltipla$/i.test( tag.name || '' ) && ronda.speedy.parse( '{{' + ronda.speedy.MULTI + '|' + ( tag.params || [] ).join( '|' ) + '}}' );
+	var er = /^ER-múltipla$/i.test( tag.name || '' ) && ronda.speedy.parse( '{{' + ronda.speedy.MULTI + '|' + ( tag.params || [] ).join( '|' ) + '}}' );
 
-	// {{Er-múltipla}}: todas as regras ("G6, A4"), não só a primeira
+	// {{ER-múltipla}}: todas as regras ("G6, A4"), não só a primeira
 	if ( er ) {
 		return er.rules.join( ', ' );
 	}

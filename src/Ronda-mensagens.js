@@ -696,7 +696,7 @@ window.rondaMessages = {
 	'paginas-a-marcacao-nao-foi-feita-veja': 'A marcação não foi feita; veja o registro.',
 	'paginas-escolha-a-regra': 'Escolha a regra…',
 	'paginas-er-mais-uma-regra': '+ Outra regra',
-	'paginas-er-mais-uma-regra-dica': 'A página se enquadra em mais de uma regra: marca com {{Er-múltipla}} (basta uma regra valer)',
+	'paginas-er-mais-uma-regra-dica': 'A página se enquadra em mais de uma regra: marca com {{ER-múltipla}} (basta uma regra valer)',
 	'paginas-er-tirar-regra': 'Tirar esta regra',
 	'paginas-observacao-para-quem-for-eliminar-opcional': 'Observação para quem for eliminar (opcional)',
 	'paginas-aviso-de-eliminacao-rapida-aviso-er': 'Aviso de eliminação rápida (Aviso-ER)',

@@ -3176,7 +3176,7 @@ function speedySignals( list ) {
 	} );
 }
 
-/** Regra(s) da marcação {{ER|regra}} ou {{Er-múltipla|regra|…}} de cada página da fila ("G6, A4") */
+/** Regra(s) da marcação {{ER|regra}} ou {{ER-múltipla|regra|…}} de cada página da fila ("G6, A4") */
 function speedyRules( list ) {
 	if ( !list.length ) {
 		return list;
