@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.10 — 07/12/2026
+- **ER com várias regras ({{Er-múltipla}})**: no diálogo da ER, **+ Outra regra** acrescenta mais uma regra (até 10, sem repetir; o × tira). Com duas ou mais, a marcação é `{{Er-múltipla|G6|A4|proponente=~~~~|obs=…}}` (assinatura e observação sempre nomeadas) e o resumo diz "pelas regras [[WP:G6|G6]] e [[WP:A4|A4]]". O aviso ao criador segue a regra mais exigente: se alguma exige aviso, "Não avisar" some; o `{{Aviso-ER}}` recebe a lista ("G6, A4").
+- **Leitura da {{Er-múltipla}}** (regras por código ou atalho, como a `{{Er/código}}`; atalhos em `ronda.catalog.speedyAliases`): a fila ER mostra todas as regras e só aponta "sem aviso ao criador" se alguma delas exigir aviso; o Eliminar põe no motivo todas as regras e a observação; Recusar ER e Impugnar reconhecem a marcação e mostram todas as regras; a marcação conta como "já marcada" para as outras propostas. Leitura em `ronda.speedy.parse`; aviso por conjunto de regras em `ronda.speedy.warnMode`.
+
 ## 0.17.9 — 07/12/2026
 - **Mover e o redirecionamento da discussão**: desmarcar "Criar um redirecionamento" agora vale também para a página de discussão movida junto, numa operação só. Antes, sem marcar também "Suprimir redirecionamento da página de discussão", a discussão ficava com redirecionamento. Essa segunda opção só aparece com o redirecionamento da página marcado (e com a discussão sendo movida), para suprimir só o da discussão; nesse caso, a página e a discussão são movidas em duas operações. Regra em `ronda.move.plan`.
 

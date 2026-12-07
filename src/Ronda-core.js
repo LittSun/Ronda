@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.9',
+		version: '0.17.10',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -1091,11 +1091,109 @@ ronda.ui = {};
  * Ajudantes comuns aos módulos que marcam páginas e avisam criadores
  * ------------------------------------------------------------------ */
 
-ronda.ELIMINATION_TAG = /\{\{\s*(?:subst:)?(?:ER|ESR(?:2|-[\w\-]+)?|apagar\d*|usuário(?:\(a\))?:salebot\/impróprio)\s*[|}]/i;
+ronda.ELIMINATION_TAG = /\{\{\s*(?:subst:)?(?:ER|Er-múltipla|ESR(?:2|-[\w\-]+)?|apagar\d*|usuário(?:\(a\))?:salebot\/impróprio)\s*[|}]/i;
 
-/** A página já tem marcação de eliminação (ER, ESR, Apagar)? */
+/** A página já tem marcação de eliminação (ER, Er-múltipla, ESR, Apagar)? */
 ronda.hasEliminationTag = function ( text ) {
 	return ronda.ELIMINATION_TAG.test( text || '' );
+};
+
+/**
+ * Marcações de eliminação rápida: {{ER|regra|2=assinatura|3=obs}} (uma regra) e
+ * {{Er-múltipla|regra|regra|…|proponente=assinatura|obs=obs}} (duas a dez regras).
+ */
+ronda.speedy = {
+	/** Nome da predefinição de várias regras */
+	MULTI: 'Er-múltipla',
+	MAX: 10,
+
+	/**
+	 * Código canônico de uma regra ou atalho ("spam" → "G6"), como a {{Er/código}};
+	 * '' se não for reconhecida. Atalhos em ronda.catalog.speedyAliases.
+	 */
+	code: function ( value ) {
+		var s = String( value || '' ).trim().toLowerCase(),
+			aliases = ronda.catalog.speedyAliases || {},
+			known = ( ronda.catalog.speedy || [] ).some( function ( r ) {
+				return String( r.rule ).toLowerCase() === s;
+			} );
+
+		if ( !s ) {
+			return '';
+		}
+		if ( known || s === '0' ) {
+			return s.toUpperCase();
+		}
+		return aliases[ s ] || '';
+	},
+
+	/**
+	 * Lê a marcação de ER do texto (a primeira, {{ER}} ou {{Er-múltipla}}).
+	 * @return {Object|null} { multiple, rules: códigos sem repetição, invalid: valores
+	 *   não reconhecidos (ex.: assinatura posta como regra), obs, proposer }
+	 */
+	parse: function ( text ) {
+		var p = ronda.templateParams( text, ronda.speedy.MULTI ),
+			multiple = !!p,
+			rules = [],
+			invalid = [],
+			i, v, c;
+
+		function add( value ) {
+			c = ronda.speedy.code( value );
+			if ( c ) {
+				if ( rules.indexOf( c ) === -1 ) {
+					rules.push( c );
+				}
+			} else if ( value ) {
+				invalid.push( value );
+			}
+		}
+
+		if ( !p ) {
+			p = ronda.templateParams( text, 'ER' );
+			if ( !p ) {
+				return null;
+			}
+			add( p[ '1' ] );
+			return { multiple: false, rules: rules, invalid: invalid, obs: p[ '3' ] || '', proposer: p[ '2' ] || '' };
+		}
+		for ( i = 1; i <= ronda.speedy.MAX; i++ ) {
+			v = p[ String( i ) ];
+			if ( v ) {
+				add( v );
+			}
+		}
+		return { multiple: multiple, rules: rules, invalid: invalid,
+			obs: p.obs || p[ 'observações' ] || '', proposer: p.proponente || p.assinatura || '' };
+	},
+
+	/**
+	 * Aviso ao criador para um conjunto de regras (campo warn de ronda.catalog.speedy):
+	 * 'required' se alguma exigir (regra desconhecida também exige), senão 'on' se alguma
+	 * sugerir, senão 'off'; 'none' só se nenhuma regra tiver aviso.
+	 * @param {string|string[]} rules códigos, em lista ou num texto ("G6, A4")
+	 */
+	warnMode: function ( rules ) {
+		var order = [ 'none', 'off', 'on', 'required' ],
+			best = 0;
+
+		rules = typeof rules === 'string' ? rules.split( /[\s,;|]+/ ) : rules || [];
+		rules = rules.filter( Boolean );
+		if ( !rules.length ) {
+			return 'required';
+		}
+		rules.forEach( function ( rule ) {
+			var code = ronda.speedy.code( rule ) || String( rule ).trim().toUpperCase(),
+				entry = ( ronda.catalog.speedy || [] ).filter( function ( r ) {
+					return String( r.rule ).toUpperCase() === code;
+				} )[ 0 ],
+				mode = entry ? entry.warn || 'required' : 'required';
+
+			best = Math.max( best, order.indexOf( mode ) );
+		} );
+		return order[ best ];
+	}
 };
 
 /** rcid do link "Marcar como patrulhada", se houver */
@@ -3663,6 +3761,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.10', 'ER com mais de uma regra: "+ Outra regra" marca com {{Er-múltipla}}; a fila ER, o Eliminar e o Recusar/Impugnar também a reconhecem' ],
   [ '0.17.9', 'Mover: sem redirecionamento na página, a discussão também fica sem; com redirecionamento, dá para suprimir só o da discussão' ],
 	[ '0.17.8', 'Complementos: outras ferramentas instaladas, como o Atalaia, podem pôr botões num menu próprio da barra, que só aparece quando há algum' ],
 	[ '0.17.7', 'Discussões de usuário: eliminar e propor eliminação só em subpáginas e em discussões de usuários que não existem' ],

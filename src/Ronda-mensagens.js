@@ -695,6 +695,9 @@ window.rondaMessages = {
 	'paginas-marca-inserida-no-texto-publique-a': 'Marca inserida no texto. Publique a edição para salvar.',
 	'paginas-a-marcacao-nao-foi-feita-veja': 'A marcação não foi feita; veja o registro.',
 	'paginas-escolha-a-regra': 'Escolha a regra…',
+	'paginas-er-mais-uma-regra': '+ Outra regra',
+	'paginas-er-mais-uma-regra-dica': 'A página se enquadra em mais de uma regra: marca com {{Er-múltipla}} (basta uma regra valer)',
+	'paginas-er-tirar-regra': 'Tirar esta regra',
 	'paginas-observacao-para-quem-for-eliminar-opcional': 'Observação para quem for eliminar (opcional)',
 	'paginas-aviso-de-eliminacao-rapida-aviso-er': 'Aviso de eliminação rápida (Aviso-ER)',
 	'paginas-imp-rotulo': 'Impugnar $1',
@@ -983,6 +986,7 @@ window.rondaMessages = {
 
 	// Administração: Eliminar, Desligar, Proteger, Bloquear, Restaurar e Lote
 	'admin-marcada-para-eliminacao-rapida-pela-regra': 'Marcada para eliminação rápida pela regra $1.$2',
+	'admin-marcada-para-eliminacao-rapida-pelas-regras': 'Marcada para eliminação rápida pelas regras $1 (basta uma valer). O motivo traz todas; ajuste nos detalhes se for eliminar por uma só.',
 	'admin-a-regra-nao-foi-encontrada-no': ' A regra não foi encontrada no menu de motivos; informe-a nos detalhes.',
 	'admin-a-pagina-esta-em-eliminacao-semirrapida': 'A página está em eliminação semirrápida ou por consenso. Verifique o processo antes de eliminar.',
 	'admin-afluentes-transclusoes': 'Afluentes: $1 · Transclusões: $2$3 — ',
