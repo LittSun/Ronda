@@ -155,7 +155,7 @@ function suggestReason( ctx, page, text, groups ) {
 		} ) : [],
 		isTalk = ctx.ns % 2 === 1;
 
-	// {{Er-múltipla}}: o motivo é a lista de regras, como no resumo que a própria caixa sugere
+	// {{ER-múltipla}}: o motivo é a lista de regras, como no resumo que a própria caixa sugere
 	if ( rules.length > 1 ) {
 		return { rule: rules.join( ', ' ), rules: rules, option: null };
 	}

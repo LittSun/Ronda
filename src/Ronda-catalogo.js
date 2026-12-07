@@ -483,7 +483,7 @@ ronda.catalog.speedy = [
 ];
 
 /*
- * Atalhos de regra aceitos pela {{ER}} e pela {{Er-múltipla}} (via {{Er/código}}),
+ * Atalhos de regra aceitos pela {{ER}} e pela {{ER-múltipla}} (via {{Er/código}}),
  * em minúsculas → código. Os códigos (a4, g6…) são reconhecidos pelo catálogo acima.
  * Os atalhos de discussão (disc, 18…) viram D1 ou D2 conforme a página principal
  * exista; sem essa informação, ficam como D2.

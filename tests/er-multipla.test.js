@@ -1,4 +1,4 @@
-/** ER com várias regras: {{Er-múltipla}} ao propor, ao ler (fila ER, Eliminar, Impugnar/Recusar) */
+/** ER com várias regras: {{ER-múltipla}} ao propor, ao ler (fila ER, Eliminar, Impugnar/Recusar) */
 'use strict';
 
 const test = require( 'node:test' );
@@ -22,19 +22,19 @@ test( 'código da regra: atalhos como a {{Er/código}}', () => {
 	assert.strictEqual( c( 'Fulano 10h de 1 de dezembro' ), '' );
 } );
 
-test( 'leitura: {{ER}} e {{Er-múltipla}} (atalhos, repetidas, assinatura no lugar errado)', () => {
+test( 'leitura: {{ER}} e {{ER-múltipla}} (atalhos, repetidas, assinatura no lugar errado)', () => {
 	const { ronda } = criar();
 	const p = ( t ) => copia( ronda.speedy.parse( t ) );
 
 	assert.deepStrictEqual( p( '{{ER|A4|2=[[U:X|X]] 10h|3=sem fontes}}\nTexto' ),
 		{ multiple: false, rules: [ 'A4' ], invalid: [], obs: 'sem fontes', proposer: '[[U:X|X]] 10h' } );
-	assert.deepStrictEqual( p( '{{Er-múltipla|G6|spam|a4|proponente=[[U:X|X]]|obs=duplica [[XY]]}}' ),
+	assert.deepStrictEqual( p( '{{ER-múltipla|G6|spam|a4|proponente=[[U:X|X]]|obs=duplica [[XY]]}}' ),
 		{ multiple: true, rules: [ 'G6', 'A4' ], invalid: [], obs: 'duplica [[XY]]', proposer: '[[U:X|X]]' } );
 	assert.deepStrictEqual( p( '{{er-múltipla|A6|A4|[[Usuário:X|X]] 10h}}' ).invalid, [ '[[Usuário:X|X]] 10h' ] );
-	assert.strictEqual( p( '{{Er-múltipla|A3|A6|assinatura=Y|observações=Z}}' ).proposer, 'Y' );
-	assert.strictEqual( p( '{{Er-múltipla|A3|A6|assinatura=Y|observações=Z}}' ).obs, 'Z' );
+	assert.strictEqual( p( '{{ER-múltipla|A3|A6|assinatura=Y|observações=Z}}' ).proposer, 'Y' );
+	assert.strictEqual( p( '{{ER-múltipla|A3|A6|assinatura=Y|observações=Z}}' ).obs, 'Z' );
 	assert.strictEqual( ronda.speedy.parse( 'Texto sem marcação' ), null );
-	assert.ok( ronda.hasEliminationTag( '{{Er-múltipla|G6|A4|proponente=X}}' ) );
+	assert.ok( ronda.hasEliminationTag( '{{ER-múltipla|G6|A4|proponente=X}}' ) );
 	assert.ok( ronda.hasEliminationTag( '{{er-múltipla|G6|A4}}' ) );
 } );
 
@@ -61,18 +61,18 @@ test( 'marcação e resumo: assinatura e observação sempre nomeadas', () => {
 	const { ronda } = criar();
 	const P = ronda.proposal;
 
-	assert.strictEqual( P.buildMultiple( [ 'G6', 'A4' ], '' ), '{{Er-múltipla|G6|A4|proponente=~~~~}}' );
-	assert.strictEqual( P.buildMultiple( [ 'A3', 'A6' ], ' duplica [[XY|x]] | e mais ' ), '{{Er-múltipla|A3|A6|proponente=~~~~|obs=duplica [[XY|x]] {{!}} e mais}}' );
+	assert.strictEqual( P.buildMultiple( [ 'G6', 'A4' ], '' ), '{{ER-múltipla|G6|A4|proponente=~~~~}}' );
+	assert.strictEqual( P.buildMultiple( [ 'A3', 'A6' ], ' duplica [[XY|x]] | e mais ' ), '{{ER-múltipla|A3|A6|proponente=~~~~|obs=duplica [[XY|x]] {{!}} e mais}}' );
 	assert.strictEqual( P.speedySummary( [ 'A4' ] ), 'Eliminação rápida: proposta pela regra [[WP:A4|A4]]' );
 	assert.strictEqual( P.speedySummary( [ 'G6', 'A4', 'A3' ] ),
 		'Eliminação rápida: proposta pelas regras [[WP:G6|G6]], [[WP:A4|A4]] e [[WP:A3|A3]]' );
 } );
 
-test( 'fila ER: a regra de cada página lê também a {{Er-múltipla}}', async () => {
+test( 'fila ER: a regra de cada página lê também a {{ER-múltipla}}', async () => {
 	const a = criar( { responder: ( p ) => {
 		if ( p.prop === 'revisions' && p.rvprop === 'content' ) {
 			return { query: { pages: [
-				{ title: 'A', revisions: [ { slots: { main: { content: '{{Er-múltipla|spam|A4|proponente=X}}' } } } ] },
+				{ title: 'A', revisions: [ { slots: { main: { content: '{{ER-múltipla|spam|A4|proponente=X}}' } } } ] },
 				{ title: 'B', revisions: [ { slots: { main: { content: '{{ER|A3|2=X}}' } } } ] }
 			] } };
 		}
@@ -94,7 +94,7 @@ function ambiente( content ) {
 	} );
 }
 
-test( 'diálogo: "+ Outra regra" gera {{Er-múltipla}}, sem repetir regra, e o aviso segue a mais exigente', async () => {
+test( 'diálogo: "+ Outra regra" gera {{ER-múltipla}}, sem repetir regra, e o aviso segue a mais exigente', async () => {
 	const a = ambiente();
 	const pedidos = [];
 
@@ -119,7 +119,7 @@ test( 'diálogo: "+ Outra regra" gera {{Er-múltipla}}, sem repetir regra, e o a
 
 	$d.parent().find( '.ui-dialog-buttonpane button' ).filter( ( i, el ) => a.$( el ).text() === 'Prévia' ).trigger( 'click' );
 	await a.ate( () => pedidos.length > 0 );
-	assert.match( pedidos[ 0 ][ 'totext-main' ], /^\{\{Er-múltipla\|G7\|A4\|proponente=~~~~\}\}\n/ );
+	assert.match( pedidos[ 0 ][ 'totext-main' ], /^\{\{ER-múltipla\|G7\|A4\|proponente=~~~~\}\}\n/ );
 
 	// Tirando a segunda, volta a {{ER}}
 	$d.find( '.ronda-er-linha button' ).trigger( 'click' );
@@ -130,22 +130,22 @@ test( 'diálogo: "+ Outra regra" gera {{Er-múltipla}}, sem repetir regra, e o a
 	assert.strictEqual( a.escritas().length, 0 );
 } );
 
-test( 'Recusar/Impugnar: {{Er-múltipla}} conta como ER e mostra todas as regras', () => {
+test( 'Recusar/Impugnar: {{ER-múltipla}} conta como ER e mostra todas as regras', () => {
 	const { ronda } = criar();
 	const imp = ronda.impugn;
-	const tags = imp.templates( 'x {{Er-múltipla|G6|A4|proponente=X}}\nTexto', 'er' );
+	const tags = imp.templates( 'x {{ER-múltipla|G6|A4|proponente=X}}\nTexto', 'er' );
 
 	assert.strictEqual( tags.length, 1 );
 	assert.strictEqual( imp.reasonOf( tags[ 0 ] ), 'G6, A4' );
-	assert.strictEqual( imp.remove( '{{Er-múltipla|G6|A4|proponente=X}}\nTexto', 'er' ), 'Texto' );
+	assert.strictEqual( imp.remove( '{{ER-múltipla|G6|A4|proponente=X}}\nTexto', 'er' ), 'Texto' );
 } );
 
-test( 'Eliminar: com {{Er-múltipla}}, o motivo traz todas as regras e a observação', async () => {
+test( 'Eliminar: com {{ER-múltipla}}, o motivo traz todas as regras e a observação', async () => {
 	const a = criar( { rights: [ 'edit', 'delete' ], ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
 		responder: ( p ) => {
 			if ( String( p.prop || '' ).includes( 'revisions' ) && p.titles === 'Teste' ) {
 				return { query: { pages: [ { title: 'Teste', ns: 0, pageid: 5,
-					revisions: [ { slots: { main: { content: '{{Er-múltipla|spam|A4|proponente=X|obs=nota}}\nTexto' } } } ] } ] } };
+					revisions: [ { slots: { main: { content: '{{ER-múltipla|spam|A4|proponente=X|obs=nota}}\nTexto' } } } ] } ] } };
 			}
 		} } );
 
@@ -156,4 +156,14 @@ test( 'Eliminar: com {{Er-múltipla}}, o motivo traz todas as regras e a observa
 	assert.match( $d.text(), /pelas regras G6, A4/ );
 	assert.ok( $d.find( 'input[type=text]' ).get().some( ( el ) => el.value === '[[WP:ER|G6]], [[WP:ER|A4]] — nota' ) );
 	assert.strictEqual( a.escritas().length, 0 );
+} );
+
+test( 'nome com "ER" maiúsculo; marcações antigas, com "r" minúsculo, continuam sendo lidas', () => {
+	const { ronda } = criar();
+	const antiga = '{{E' + 'r-múltipla|G6|A4|proponente=X}}';
+
+	assert.strictEqual( ronda.speedy.MULTI, 'ER-múltipla' );
+	assert.deepStrictEqual( Array.from( ronda.speedy.parse( antiga ).rules ), [ 'G6', 'A4' ] );
+	assert.ok( ronda.hasEliminationTag( antiga ) );
+	assert.strictEqual( ronda.impugn.templates( antiga, 'er' ).length, 1 );
 } );

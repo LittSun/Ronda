@@ -84,7 +84,7 @@ A janela usada para sugerir os níveis, a marca oculta deixada depois de cada av
 |-
 | Páginas novas sem <nowiki><ref></nowiki> || Páginas novas do domínio principal cujo texto atual não tem nenhuma tag <code><nowiki><ref></nowiki></code>, candidatas a {{tl|Sem-fontes}} ou {{tl|Sem notas}}. Ficam de fora as eliminadas, os redirecionamentos e as já marcadas para eliminação. || Todos
 |-
-| Eliminação rápida || Páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra (ou as regras, na {{tl|Er-múltipla}}), há quanto tempo estão na categoria e sinais: se a página já foi eliminada antes (com o registro), se há aviso numa discussão de usuário (a falta do aviso só é apontada nas regras em que ele é obrigatório), e se a discussão da página fala em impugnação. || Todos
+| Eliminação rápida || Páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra (ou as regras, na {{tl|ER-múltipla}}), há quanto tempo estão na categoria e sinais: se a página já foi eliminada antes (com o registro), se há aviso numa discussão de usuário (a falta do aviso só é apontada nas regras em que ele é obrigatório), e se a discussão da página fala em impugnação. || Todos
 |-
 | ESR vencidas || Páginas em eliminação semirrápida com o prazo esgotado, as mais antigas primeiro, com filtro por data. A data da subcategoria é a do fim do prazo, 7 dias depois da marcação; as páginas entram na fila à 00:00 UTC desse dia. || Quem pode eliminar
 |-
