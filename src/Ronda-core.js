@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.7',
+		version: '0.17.9',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3538,6 +3538,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.9', 'Mover: sem redirecionamento na página, a discussão também fica sem; com redirecionamento, dá para suprimir só o da discussão' ],
 	[ '0.17.7', 'Discussões de usuário: eliminar e propor eliminação só em subpáginas e em discussões de usuários que não existem' ],
 	[ '0.17.7', 'Fila ER: "sem aviso ao criador" só aparece nas regras em que o aviso é obrigatório' ],
 	[ '0.17.6', 'O ✕ de fechar as janelas volta a ficar dentro da barra de título' ],

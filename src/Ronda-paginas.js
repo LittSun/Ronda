@@ -2549,9 +2549,10 @@ ronda.registerModule( {
  * - Destino existente: quem pode eliminar elimina-o antes, com R2
  *   (config.move.deleteReason). A discussão do destino também, se a
  *   discussão for movida junto.
- * - "Suprimir redirecionamento da página de discussão" (suppressredirect):
- *   a página e a discussão são movidas em duas operações, cada uma com a sua
- *   escolha de redirecionamento, então todas as combinações funcionam.
+ * - Redirecionamento (suppressredirect): sem redirecionamento na página, a
+ *   discussão também fica sem. Com redirecionamento na página, dá para
+ *   suprimir só o da discussão ("Suprimir redirecionamento da página de
+ *   discussão"); aí a página e a discussão são movidas em duas operações.
  */
 /* jshint laxbreak: true */
 /* global mw, $ */
@@ -2593,7 +2594,9 @@ function redirectTarget( text ) {
  */
 function movePlan( o ) {
 	var page = { action: 'move', from: o.from, to: o.to, reason: o.reason },
-		separate = o.moveTalk && o.hasTalk && o.canSuppress && o.redirect !== o.talkRedirect;
+		// Sem redirecionamento na página, a discussão também fica sem
+		talkRedirect = o.redirect && o.talkRedirect,
+		separate = o.moveTalk && o.hasTalk && o.canSuppress && o.redirect !== talkRedirect;
 
 	if ( o.canSuppress && !o.redirect ) {
 		page.noredirect = true;
@@ -2611,7 +2614,7 @@ function movePlan( o ) {
 		from: o.fromTalk,
 		to: o.toTalk,
 		reason: o.reason
-	}, o.talkRedirect ? {} : { noredirect: true } ) ];
+	}, talkRedirect ? {} : { noredirect: true } ) ];
 }
 
 ronda.move = {
@@ -2846,13 +2849,20 @@ function showForm( ctx, page, groups ) {
 		checking = null;
 		check();
 	} );
+	/** "Suprimir da discussão" só faz sentido movendo a discussão e criando o redirecionamento da página */
+	function syncTalkSuppress() {
+		if ( cbTalkSuppress ) {
+			cbTalkSuppress.$element.toggle( cbTalk.isChecked() && cbRedirect.isChecked() );
+		}
+	}
 	if ( cbTalk ) {
 		cbTalk.$input.on( 'change', function () {
-			if ( cbTalkSuppress ) {
-				cbTalkSuppress.$element.toggle( cbTalk.isChecked() );
-			}
+			syncTalkSuppress();
 			showState( state );
 		} );
+	}
+	if ( cbRedirect ) {
+		cbRedirect.$input.on( 'change', syncTalkSuppress );
 	}
 
 	$content.append( [
