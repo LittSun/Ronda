@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.15 — 08/12/2026
+- **Aviso de ER com várias regras**: o aviso ao criador passa a seguir o formato atual da `{{Aviso-ER}}` (o mesmo do FastButtons): a 1ª regra no parâmetro 2, a observação no 3 e as demais do 4 ao 12 — `{{Aviso-ER|página|2=G6|4=A4|3=obs}}`. Antes as regras iam juntas no 2 (`G6, A4`). Com uma regra só, nada muda (`{{Aviso-ER|página|A4|3=obs}}`).
+
 ## 0.17.14 — 08/12/2026
 Melhorias de uso diário, da auditoria de QoL.
 - **Fim de ação**: quando todas as etapas dão certo, a janela fecha sozinha, sem o clique em Fechar. Com uma fila em curso, a notificação oferece **Próxima da fila (n/N) ›** e a página não recarrega; fora de uma fila, recarrega como antes (`ronda.ui.finishButtons` → `ronda.ui.afterSuccess`).

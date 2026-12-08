@@ -1559,7 +1559,7 @@ function showSpeedy( ctx, page ) {
 		tasks = tasksFor( page, function () {
 			return tagPage( page, code( rs ), speedySummary( codes( rs ) ), false, { kind: 'er', rule: list } );
 		}, warnMode( rs ) !== 'none' && warnType ? ( warnType === 'er'
-			? 'Aviso-ER|' + page.title + '|' + list + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
+			? 'Aviso-ER|' + page.title + ronda.speedy.warnParams( codes( rs ), obs.trim() ? paramSafe( obs.trim() ) : '' )
 			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ) );
 		tasks[ 0 ].label += ' (' + list + ')';
 

@@ -167,3 +167,13 @@ test( 'nome com "ER" maiúsculo; marcações antigas, com "r" minúsculo, contin
 	assert.ok( ronda.hasEliminationTag( antiga ) );
 	assert.strictEqual( ronda.impugn.templates( antiga, 'er' ).length, 1 );
 } );
+
+test( 'aviso ao criador: {{Aviso-ER}} com uma regra e com várias (1ª no 2, obs no 3, demais do 4 em diante)', () => {
+	const { ronda } = criar();
+	const w = ronda.speedy.warnParams;
+
+	assert.strictEqual( w( [ 'A4' ], '' ), '|A4' );
+	assert.strictEqual( w( [ 'A4' ], 'sem fontes' ), '|A4|3=sem fontes' );
+	assert.strictEqual( w( [ 'G6', 'A4' ], '' ), '|2=G6|4=A4' );
+	assert.strictEqual( w( [ 'G6', 'A4', 'A3' ], 'duplica' ), '|2=G6|4=A4|5=A3|3=duplica' );
+} );
