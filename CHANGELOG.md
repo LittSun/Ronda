@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.12 — 08/12/2026
+- **Painéis cortados à direita**: com uma fila aberta, os resultados (uma linha por item, sem quebra) alargavam o painel além da barra, e a barra cortava o excesso. Ficavam fora de alcance os últimos nomes da linha de filas (ex.: "Eliminação rápida") e o fim de cada linha de resultado. O painel agora respeita a largura da barra (`min-width: 0`), as linhas de resultado terminam em reticências e, se algo ainda for mais largo (uma tabela), o painel rola na horizontal.
+
 ## 0.17.11 — 07/12/2026
 - **{{ER-múltipla}}**: a predefinição de várias regras passa a ser chamada como `{{ER-múltipla}}` (antes, `{{Er-múltipla}}`), na marcação gerada e nas mensagens. A leitura continua reconhecendo marcações antigas com "r" minúsculo.
 

@@ -108,6 +108,11 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-dry {
 /* Faixas dentro da barra: Informações (página e usuário), Busca, PetScan, Filas */
 html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel {
 	flex-basis: 100%;
+	/* Sem isto, uma linha longa sem quebra (resultados das filas) alarga o painel além da
+	   barra, que corta o excesso: links e itens à direita ficavam inalcançáveis */
+	min-width: 0;
+	box-sizing: border-box;
+	overflow-x: auto;
 	padding: 0.4em 0.8em;
 	border-top: 1px solid var( --border-color-subtle, #c8ccd1 );
 	background: var( --background-color-base, #fff );

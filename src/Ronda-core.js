@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.11',
+		version: '0.17.12',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3763,6 +3763,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.12', 'Painéis da barra (como o das filas) não passam mais da largura da barra; nada fica cortado à direita' ],
 		[ '0.17.11', 'A ER com várias regras usa o nome {{ER-múltipla}}' ],
 		[ '0.17.10', 'ER com mais de uma regra: "+ Outra regra" marca com {{ER-múltipla}}; a fila ER, o Eliminar e o Recusar/Impugnar também a reconhecem' ],
   [ '0.17.9', 'Mover: sem redirecionamento na página, a discussão também fica sem; com redirecionamento, dá para suprimir só o da discussão' ],
