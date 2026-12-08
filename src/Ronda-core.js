@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.14',
+		version: '0.17.15',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -1184,6 +1184,24 @@ ronda.speedy = {
 	 * sugerir, senão 'off'; 'none' só se nenhuma regra tiver aviso.
 	 * @param {string|string[]} rules códigos, em lista ou num texto ("G6, A4")
 	 */
+	/**
+	 * Parâmetros do {{Aviso-ER}} depois da página, como no FastButtons:
+	 * uma regra → |A4|3=obs; várias → |2=G6|4=A4|5=A3|3=obs
+	 * (1ª regra no 2, observação no 3, as demais do 4 ao 12).
+	 * @param {string[]} rules códigos das regras
+	 * @param {string} [obs] observação (já protegida para parâmetro)
+	 * @return {string}
+	 */
+	warnParams: function ( rules, obs ) {
+		var out = rules.length > 1
+			? rules.map( function ( rule, i ) {
+				return '|' + ( i === 0 ? 2 : i + 3 ) + '=' + rule;
+			} ).join( '' )
+			: '|' + ( rules[ 0 ] || '' );
+
+		return out + ( obs ? '|3=' + obs : '' );
+	},
+
 	warnMode: function ( rules ) {
 		var order = [ 'none', 'off', 'on', 'required' ],
 			best = 0;
@@ -3962,6 +3980,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.15', 'ER com várias regras: o aviso ao criador ({{Aviso-ER}}) passa a mandar cada regra no seu parâmetro, como o FastButtons' ],
 		[ '0.17.14', 'Janelas fecham sozinhas quando tudo dá certo (com Próxima da fila), Tentar de novo só o que falhou, Ctrl+Enter, Esc pergunta antes de descartar texto, opções rápidas na hora, copiar nome e faixa, diff da reversão rápida e Recusar ER no lugar do Impugnar para quem elimina' ],
 		[ '0.17.13', 'Edições suas também ganham os links rápidos: [desfazer | +comentário], na hora e sem confirmação' ],
 		[ '0.17.12', 'Painéis da barra (como o das filas) não passam mais da largura da barra; nada fica cortado à direita' ],
