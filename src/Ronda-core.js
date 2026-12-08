@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.12',
+		version: '0.17.13',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -176,6 +176,8 @@ var uid = 0,
 				rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
 				agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4', // +comentário com "boa-fé"
 				vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
+				// Links rápidos numa edição sua ("desfazer"); o comentário vai no $4 ou entre parênteses
+				selfSummary: 'Desfeita(s) uma ou mais edições minhas',
 				restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 				confirm: false,       // pedir confirmação antes de reverter pelos links rápidos
 				experienced: 1000,    // links rápidos: confirmar antes de reverter quem tem N edições ou mais, ou o direito de reverter (0 = nunca)
@@ -3763,6 +3765,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.13', 'Edições suas também ganham os links rápidos: [desfazer | +comentário], na hora e sem confirmação' ],
 		[ '0.17.12', 'Painéis da barra (como o das filas) não passam mais da largura da barra; nada fica cortado à direita' ],
 		[ '0.17.11', 'A ER com várias regras usa o nome {{ER-múltipla}}' ],
 		[ '0.17.10', 'ER com mais de uma regra: "+ Outra regra" marca com {{ER-múltipla}}; a fila ER, o Eliminar e o Recusar/Impugnar também a reconhecem' ],

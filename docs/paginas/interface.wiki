@@ -184,7 +184,7 @@ importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [
 |-
 | <code>revert.links</code> || Todos <code>true</code> || Onde aparecem os links rápidos: <code>diff</code>, <code>history</code>, <code>contribs</code>, <code>recentchanges</code> e <code>watchlist</code>.
 |-
-| <code>revert.summary</code>, <code>.rollbackSummary</code>, <code>.agfSummary</code>, <code>.vandalSummary</code>, <code>.restoreSummary</code> || Os resumos padrão || Resumos das reversões: <code>$1</code> = autor da versão restaurada, <code>$2</code> = usuário revertido, <code>$3</code> = número da versão, <code>$4</code> = comentário.
+| <code>revert.summary</code>, <code>.rollbackSummary</code>, <code>.agfSummary</code>, <code>.vandalSummary</code>, <code>.selfSummary</code>, <code>.restoreSummary</code> || Os resumos padrão || Resumos das reversões (<code>selfSummary</code>: desfazer uma edição sua pelos links rápidos): <code>$1</code> = autor da versão restaurada, <code>$2</code> = usuário revertido, <code>$3</code> = número da versão, <code>$4</code> = comentário.
 |-
 | <code>warnings.window</code> || <code>30</code> || Dias usados para sugerir o nível dos avisos.
 |-

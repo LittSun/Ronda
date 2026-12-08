@@ -4377,7 +4377,8 @@ function revertNow( title, user, mode, reason, revid ) {
 			revs = page.revisions || [],
 			plan = page.missing ? { ok: false, reason: ronda.msg( 'patrulha-pagina-nao-encontrada', title ) } : quickPlan( revs, user ),
 			useRollback = mode === 'vandal' && ronda.can( 'rollback' ),
-			tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary : cfg().summary,
+			tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary
+				: mode === 'self' || mode === 'selfComment' ? cfg().selfSummary || cfg().summary : cfg().summary,
 			summary;
 
 		if ( !plan.ok ) {
@@ -4501,12 +4502,15 @@ function status( $box, type, text ) {
 
 /** Executa a reversão rápida a partir de um conjunto de links */
 function quick( $box, title, user, mode, revid ) {
+	var self = mode === 'self' || mode === 'selfComment';
+
 	function go( reason ) {
-		status( $box, '', 'revertendo…' );
+		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : 'revertendo…' );
 		revertNow( title, user, mode, reason, revid ).then( function ( plan ) {
 			title = plan.title || title;
-			status( $box, 'ok', ronda.msg( 'patrulha-revertido-edicao-oes', plan.count ) );
-			mw.notify( ronda.msg( 'patrulha-revertida-s-edicao-oes-de-em', plan.count, user, title ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			status( $box, 'ok', ronda.msg( self ? 'patrulha-desfeito-edicao-oes' : 'patrulha-revertido-edicao-oes', plan.count ) );
+			mw.notify( self ? ronda.msg( 'patrulha-desfeita-s-propria-s-em', plan.count, title )
+				: ronda.msg( 'patrulha-revertida-s-edicao-oes-de-em', plan.count, user, title ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 
 			if ( mode === 'vandal' && cfg().vandalWarn && ronda.getModule( 'avisar' ) ) {
 				ronda.getModule( 'avisar' ).open( $.extend( {}, ronda.ctx, {
@@ -4527,7 +4531,12 @@ function quick( $box, title, user, mode, revid ) {
 	}
 
 	function start( confirmed ) {
-		if ( mode === 'comment' ) {
+		if ( mode === 'selfComment' ) {
+			ask( ronda.msg( 'patrulha-desfazer-propria-titulo', title ), ronda.msg( 'patrulha-comentario' ),
+				ronda.msg( 'patrulha-comentario-dica' ), true, go );
+		} else if ( self ) {
+			go();
+		} else if ( mode === 'comment' ) {
 			askComment( user, function ( reason, agf ) {
 				mode = agf ? 'agf' : 'comment';
 				go( reason );
@@ -4539,6 +4548,11 @@ function quick( $box, title, user, mode, revid ) {
 		}
 	}
 
+	// Edição própria: sem a confirmação de conta experiente
+	if ( self ) {
+		start( true );
+		return;
+	}
 	// Conta experiente (muitas edições ou com o direito de reverter): confirma antes
 	experiencedCheck( user ).then( function ( text ) {
 		if ( text ) {
@@ -4792,12 +4806,22 @@ function link( text, title, fn, cls ) {
 		} );
 }
 
-/** [reverter | +comentário | vandalismo] */
+/** [reverter | +comentário | vandalismo]; numa edição sua, [desfazer | +comentário] */
 function revertLinks( title, user, revid ) {
 	var $box = $( '<span class="ronda-quick"></span>' );
 
-	if ( !user || user === mw.config.get( 'wgUserName' ) || !ronda.can( 'edit' ) ) {
+	if ( !user || !ronda.can( 'edit' ) ) {
 		return $();
+	}
+	// Edição própria: desfazer na hora (sem confirmação de conta experiente nem aviso)
+	if ( user === mw.config.get( 'wgUserName' ) ) {
+		return $box.append( '[',
+			link( ronda.msg( 'patrulha-desfazer-propria' ), ronda.msg( 'patrulha-desfazer-propria-dica' ), function () {
+				quick( $box, title, user, 'self', revid );
+			}, 'ronda-quick-self' ), ' | ',
+			link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( 'patrulha-desfazer-propria-comentario-dica' ), function () {
+				quick( $box, title, user, 'selfComment', revid );
+			}, 'ronda-quick-comment' ), ']' );
 	}
 	$box.append( '[',
 		link( 'reverter', ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {

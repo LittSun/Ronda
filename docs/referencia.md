@@ -190,6 +190,8 @@ Ao lado da edição atual, em diffs, no histórico, nas contribuições, nas mud
 - **+comentário**: pede um comentário (obrigatório) e reverte com ele no resumo. Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
 - **vandalismo**: reverte (`revert.vandalSummary`) e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido.
 
+Numa edição sua, os links são `[desfazer | +comentário]`: desfazem na hora as suas edições seguidas até a última versão de outra pessoa (`revert.selfSummary`; o comentário, obrigatório no **+comentário**, vai entre parênteses ou no `$4`), sem a confirmação de conta experiente, sem `revert.confirm` e sem abrir o Avisar.
+
 Só o link **vandalismo** usa a reversão rápida da API, e só para quem tem o direito `rollback`; **reverter** e **+comentário**, e todos os links para quem não tem o direito, desfazem até a última versão de outra pessoa pelo desfazimento comum. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
 
 **Restaurar esta versão**: `[restaurar]` na versão da esquerda do diff, na página de uma versão antiga e em cada linha do histórico. Pede um motivo opcional e grava o texto daquela versão (`revert.restoreSummary`), com detecção de conflito.
@@ -330,6 +332,7 @@ window.rondaConfig = {
 		rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]', // quando usa a reversão rápida (rollback)
 		agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4',
 		vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
+		selfSummary: 'Desfeita(s) uma ou mais edições minhas', // links rápidos numa edição sua
 		restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 		confirm: false,                 // confirmar antes de reverter pelos links rápidos
 		vandalWarn: true,               // abrir o Avisar depois de reverter vandalismo
