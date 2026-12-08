@@ -3,6 +3,19 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.14 — 08/12/2026
+Melhorias de uso diário, da auditoria de QoL.
+- **Fim de ação**: quando todas as etapas dão certo, a janela fecha sozinha, sem o clique em Fechar. Com uma fila em curso, a notificação oferece **Próxima da fila (n/N) ›** e a página não recarrega; fora de uma fila, recarrega como antes (`ronda.ui.finishButtons` → `ronda.ui.afterSuccess`).
+- **Tentar de novo**: se alguma etapa falhar, a janela fica com o registro e **Tentar de novo (n)**, que repete só as etapas que falharam (e, depois de uma etapa crítica, as que nem rodaram), sem refazer as que deram certo. Vale para todas as janelas com etapas, inclusive o Lote (`ronda.ui.runner`).
+- **Esc não apaga texto**: com texto digitado num campo livre, Esc e o × pedem confirmação antes de fechar. Os botões da própria janela fecham direto.
+- **Ctrl+Enter** (Cmd+Enter no Mac) aciona o botão principal de qualquer janela do Ronda; a dica do botão mostra o atalho.
+- **Confirmações de risco** começam com o foco em Cancelar: um Enter por hábito não confirma mais a reversão de conta experiente, o lote, etc.
+- **Sessão expirada**: o aviso traz o link **Entrar**, numa aba nova, sem fechar o que está aberto.
+- **Diff da reversão rápida**: depois de reverter pelos links, "revertido" vira link para o diff da reversão.
+- **Copiar**: no painel do usuário, o nome (ou IP) e a faixa /24 ou /64 têm um botão ⧉ de copiar.
+- **Opções rápidas na hora**: no meta-painel, simulação, links rápidos e carregamento do painel valem sem recarregar a página; a simulação liga e desliga também pela paleta, na hora.
+- **Recusar ER no lugar do Impugnar**: numa ER, quem pode eliminar vê só **Recusar ER**, que ganhou as opções do Impugnar (avisar quem endossou e publicar o motivo na discussão). Se quem marcou foi o próprio usuário, abre a retirada da proposta. Quem não elimina continua com o Impugnar.
+
 ## 0.17.13 — 08/12/2026
 - **Desfazer uma edição sua pelos links rápidos**: nas diferenças, históricos, contribuições, mudanças recentes e páginas vigiadas, uma edição sua que ainda é a versão atual ganha `[desfazer | +comentário]` (antes, nenhum link). Desfaz as suas edições seguidas até a última versão de outra pessoa, na hora, sem a confirmação de conta experiente nem a de `revert.confirm`, sem abrir o Avisar. Resumo `revert.selfSummary` ("Desfeita(s) uma ou mais edições minhas"); no **+comentário**, o comentário (obrigatório) vai entre parênteses.
 

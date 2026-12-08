@@ -5165,6 +5165,17 @@ ronda.pending.register( 'impugnar', function ( a ) {
  */
 function openDecline( ctx ) {
 	findProposer( ctx.page, 'er' ).then( function ( info ) {
+		// Quem marcou é você: o caminho é retirar a própria proposta (o diálogo do Impugnar)
+		if ( info.user && info.user === mw.config.get( 'wgUserName' ) ) {
+			openImpugn( ctx );
+			return;
+		}
+		declineDialog( ctx, info );
+	}, ronda.fail );
+}
+
+function declineDialog( ctx, info ) {
+	( function () {
 		var me = mw.config.get( 'wgUserName' ),
 			inForm = ronda.inEditForm(),
 			content = inForm ? $( '#wpTextbox1' ).val() : info.content,
@@ -5181,6 +5192,15 @@ function openDecline( ctx ) {
 				return !o[ 0 ] || ( m && !ronda.lockedFor( m, ctx ) );
 			} ), '' ),
 			cbNotify = ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar', info.user || '' ), true ),
+			// Como no Impugnar: avisar também quem endossou e abrir um tópico na discussão
+			cbEndorsers = ( info.endorsers || [] ).filter( function ( u ) {
+				return u !== me && u !== info.user;
+			} ).map( function ( u ) {
+				return { user: u, cb: ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar-endosso', u ), false ) };
+			} ),
+			names = mw.config.get( 'wgFormattedNamespaces' ),
+			talk = ctx.ns % 2 === 0 && names[ ctx.ns + 1 ] ? names[ ctx.ns + 1 ] + ':' + String( ctx.title ).replace( /_/g, ' ' ) : null,
+			cbTalk = ronda.ui.checkbox( ronda.msg( 'paginas-imp-discussao' ), false ),
 			$head = $( '<div class="ronda-imp-marcacao"></div>' ),
 			$dlg;
 
@@ -5200,7 +5220,12 @@ function openDecline( ctx ) {
 		function submit() {
 			var why = $why.val().trim().replace( /\s*\n\s*/g, ' ' ),
 				then = next.value(),
-				notify = info.user && info.user !== me && cbNotify.isChecked() ? info.user : null;
+				notify = ( info.user && info.user !== me && cbNotify.isChecked() ? [ info.user ] : [] ).concat( cbEndorsers.filter( function ( e ) {
+					return e.cb.isChecked();
+				} ).map( function ( e ) {
+					return e.user;
+				} ) ),
+				talkPage = talk && cbTalk.isChecked() ? talk : null;
 
 			if ( !ronda.ui.require( $why, !!why ) ) {
 				return;
@@ -5218,9 +5243,9 @@ function openDecline( ctx ) {
 					watchlistexpiry: ronda.watchExpiry( 'deletion' )
 				} );
 			} ).then( function ( res ) {
-				var follow = { page: ctx.page, rule: rule, why: why, notify: notify };
+				var follow = { page: ctx.page, rule: rule, why: why, notify: notify, talk: talkPage };
 
-				if ( !notify ) {
+				if ( !notify.length && !talkPage ) {
 					return;
 				}
 				if ( res && res.form ) {
@@ -5254,7 +5279,9 @@ function openDecline( ctx ) {
 			width: 560,
 			content: $( '<div></div>' ).append( $head, ronda.ui.row( ronda.msg( 'paginas-imp-motivo' ), $why ),
 				ronda.ui.row( ronda.msg( 'paginas-rec-depois' ), next.$element ),
-				info.user && info.user !== me ? cbNotify.$element : $() ),
+				info.user && info.user !== me ? cbNotify.$element : $(), cbEndorsers.map( function ( e ) {
+					return e.cb.$element;
+				} ), talk ? cbTalk.$element : $() ),
 			buttons: [ { text: ronda.msg( 'paginas-rec-botao' ), 'class': 'ui-priority-primary ui-button-red', click: submit },
 				{ text: ronda.msg( 'core-previa-botao' ), click: function () {
 					ronda.ui.previewEdit( ctx.page, removeDeletionTags( inForm ? $( '#wpTextbox1' ).val() : info.content, 'er' ) );
@@ -5264,14 +5291,28 @@ function openDecline( ctx ) {
 				} } ]
 		} );
 		$why.trigger( 'focus' );
-	}, ronda.fail );
+	}() );
 }
 
-/** Aviso a quem marcou a ER recusada (também depois de publicar, pelo sessionStorage) */
+/**
+ * Depois da recusa: os avisos (a quem marcou e a quem endossou) e o tópico na discussão.
+ * Também depois de publicar, pelo sessionStorage; `notify` antigo (um nome só) ainda vale.
+ */
 function declineFollowUps( a ) {
-	return ronda.util.soft( ronda.notifyUser( a.notify, ronda.msg( 'paginas-rec-titulo-aviso', a.page ),
-		ronda.msg( 'paginas-rec-texto-aviso', a.notify, a.page, a.rule || '—' ) + ': ' + a.why + '. ~~' + '~~',
-		ronda.msg( 'paginas-rec-resumo-aviso', a.page ) ) );
+	var users = Array.isArray( a.notify ) ? a.notify : a.notify ? [ a.notify ] : [],
+		after = users.map( function ( u ) {
+			return ronda.util.soft( ronda.notifyUser( u, ronda.msg( 'paginas-rec-titulo-aviso', a.page ),
+				ronda.msg( 'paginas-rec-texto-aviso', u, a.page, a.rule || '—' ) + ': ' + a.why + '. ~~' + '~~',
+				ronda.msg( 'paginas-rec-resumo-aviso', a.page ) ) );
+		} );
+
+	if ( a.talk ) {
+		after.push( ronda.util.soft( ronda.api.newSection( a.talk, ronda.msg( 'paginas-rec-titulo-discussao' ),
+			a.why + ' ~~' + '~~', ronda.params( { sectiontitle: ronda.msg( 'paginas-rec-titulo-discussao' ),
+				summary: ronda.msg( 'paginas-rec-resumo', a.rule || '' ), watchlist: ronda.config.watchlist,
+				watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) ) );
+	}
+	return $.when.apply( $, after );
 }
 
 ronda.pending.register( 'recusar-er', function ( a ) {
@@ -5330,8 +5371,11 @@ ronda.registerModule( {
 	title: ronda.msg( 'paginas-imp-dica' ),
 	order: 27,
 	isAvailable: function ( ctx ) {
+		var kind = deletionKind( ctx );
+
+		// Numa ER, quem pode eliminar usa o Recusar ER, que faz o mesmo e mais (um botão só)
 		return ( ctx.type === 'view' || ctx.type === 'diff' || ( ctx.type === 'edit' && ronda.inEditForm() ) ) &&
-			ctx.exists && !!deletionKind( ctx ) && ronda.can( 'edit' );
+			ctx.exists && !!kind && ronda.can( 'edit' ) && !( kind === 'er' && ronda.can( 'delete' ) );
 	},
 	open: openImpugn
 } );

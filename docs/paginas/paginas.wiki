@@ -55,7 +55,7 @@ Em artigos, o diálogo de propor eliminação e o painel Informações trazem a 
 O resultado mostra a maior semelhança encontrada ("cópia suspeita" a partir de 75%, "cópia possível" a partir de 40%) e a fonte; clicar nele abre a mesma consulta no detector. Nada é consultado sem clique, e cada página é verificada uma vez por sessão. Os resultados vêm do [https://copyvios.toolforge.org/ Earwig's Copyvio Detector, de The Earwig], creditado junto de cada resultado.
 
 === Impugnar ER/ESR ===
-Numa página marcada para eliminação rápida ou semirrápida, aparece {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ER}} ou {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ESR}}, conforme [[WP:ESR-IMP]]. O diálogo mostra a marcação (regra ou justificativa), quem marcou e quando e, na ESR, o prazo; pede a justificativa, que vai no resumo da edição que tira a predefinição.
+Numa página marcada para eliminação rápida ou semirrápida, aparece {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ER}} ou {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ESR}}, conforme [[WP:ESR-IMP]]. Numa ER, quem pode eliminar vê só o [[#Recusar ER|Recusar ER]], que reúne as duas coisas. O diálogo mostra a marcação (regra ou justificativa), quem marcou e quando e, na ESR, o prazo; pede a justificativa, que vai no resumo da edição que tira a predefinição.
 * Opções, todas desmarcadas por padrão: '''avisar quem propôs''', avisar também quem mudou o texto da marcação depois dela (por exemplo, para endossá-la) e '''publicar a justificativa na discussão da página'''.
 * Na ESR, se você não editou a página desde a marcação, o diálogo lembra que a política recomenda considerar fortemente a eliminação por consenso.
 * Quem fez a proposta vê '''Retirar''', com motivo opcional.
@@ -64,7 +64,9 @@ Numa página marcada para eliminação rápida ou semirrápida, aparece {{Usuár
 === Recusar ER ===
 Para quem pode eliminar, numa página marcada para eliminação rápida, {{Usuário:Little Sunshine/Ronda/Botão|Recusar ER|tipo=admin}} retira a marcação com o motivo no resumo (obrigatório). O diálogo mostra a regra, quem marcou e quando, e oferece:
 * '''avisar quem marcou''', marcado por padrão, com o motivo;
+* avisar também quem endossou a marcação e '''publicar o motivo na discussão da página''', desmarcados, como no Impugnar;
 * '''depois''': só recusar, ou abrir em seguida a proposta de '''eliminação semirrápida''' ou '''por consenso''' para a mesma página.
+Se quem marcou foi você, o botão abre a retirada da sua proposta.
 No formulário de edição, a marcação sai da caixa de texto, e o aviso só é enviado quando você publicar.
 
 === Minhas propostas ===

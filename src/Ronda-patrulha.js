@@ -2204,6 +2204,8 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	// Registro, edições e grupos
 	when = info.registration || info.firstEdit;
 	editcount = info.editcount === undefined ? '?' : ( info.more ? ronda.msg( 'patrulha-mais-de' ) : '' ) + info.editcount.toLocaleString( 'pt-BR' );
+	// O nome (ou IP), com o botão de copiar, para pedidos, verificações e discussões
+	$facts.append( $( '<b class="ronda-up-nome"></b>' ).text( user ), ' ', ronda.ui.copyButton( user, ronda.msg( 'patrulha-copiar-o-nome' ) ), sep() );
 	$facts.append(
 		document.createTextNode( ( info.registration ? ronda.msg( 'patrulha-registro' ) : ronda.msg( 'patrulha-primeira-edicao' ) ) ),
 		$( '<b></b>' ).text( when ? formatDate( when ) : 'desconhecida' ),
@@ -2457,7 +2459,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 
 	// Faixa
 	if ( range ) {
-		L.$range.append( $( '<b></b>' ).text( range ), document.createTextNode( ' — ' ),
+		L.$range.append( $( '<b></b>' ).text( range ), ' ', ronda.ui.copyButton( range, ronda.msg( 'patrulha-copiar-a-faixa' ) ), document.createTextNode( ' — ' ),
 			link( 'Special:Contributions/' + range, ronda.msg( 'patrulha-contribuicoes' ) ), sep(),
 			link( 'Special:BlockList', 'bloqueios', { wpTarget: range } ), sep(),
 			external( 'https://meta.wikimedia.org/wiki/Special:GlobalBlockList?' + $.param( { target: range } ), 'bloqueios globais' ) );
@@ -4411,7 +4413,9 @@ function revertNow( title, user, mode, reason, revid ) {
 			nocreate: true,
 			watchlist: ronda.config.watchlist,
 			watchlistexpiry: ronda.watchExpiry( 'revert' )
-		} ) ).then( function () {
+		} ) ).then( function ( res ) {
+			// A versão gravada pela reversão (0 ou ausente na simulação), para ligar ao diff
+			plan.newrevid = ( res && res.edit && res.edit.newrevid ) || ( res && res.rollback && res.rollback.revid ) || null;
 			// Reverter é revisar: as edições desfeitas ficam marcadas como patrulhadas
 			return ronda.patrolRevisions( plan.revids ).then( function ( n ) {
 				plan.patrolled = n;
@@ -4496,8 +4500,9 @@ function confirmFirst( text, go ) {
 	ronda.ui.confirm( text, ronda.msg( 'patrulha-reverter-botao' ) ).then( go, function () {} );
 }
 
-function status( $box, type, text ) {
-	$box.empty().append( $( '<span></span>' ).addClass( type ? 'ronda-quick-' + type : '' ).text( text ) );
+function status( $box, type, text, href ) {
+	$box.empty().append( ( href ? $( '<a></a>' ).attr( { href: href, title: ronda.msg( 'patrulha-ver-diff-da-reversao' ) } ) : $( '<span></span>' ) )
+		.addClass( type ? 'ronda-quick-' + type : '' ).text( text ) );
 }
 
 /** Executa a reversão rápida a partir de um conjunto de links */
@@ -4508,7 +4513,9 @@ function quick( $box, title, user, mode, revid ) {
 		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : 'revertendo…' );
 		revertNow( title, user, mode, reason, revid ).then( function ( plan ) {
 			title = plan.title || title;
-			status( $box, 'ok', ronda.msg( self ? 'patrulha-desfeito-edicao-oes' : 'patrulha-revertido-edicao-oes', plan.count ) );
+			// O texto vira link para o diff da reversão, para conferir ou citar num pedido
+			status( $box, 'ok', ronda.msg( self ? 'patrulha-desfeito-edicao-oes' : 'patrulha-revertido-edicao-oes', plan.count ),
+				plan.newrevid ? mw.util.getUrl( 'Special:Diff/' + plan.newrevid ) : null );
 			mw.notify( self ? ronda.msg( 'patrulha-desfeita-s-propria-s-em', plan.count, title )
 				: ronda.msg( 'patrulha-revertida-s-edicao-oes-de-em', plan.count, user, title ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 

@@ -69,5 +69,5 @@ Na página principal da Wikipédia, e em outras páginas definidas pela própria
 * Os motivos de eliminação, restauro, bloqueio, proteção e moção vêm das mensagens usadas nos formulários oficiais e ficam guardados por uma semana. O botão de atualização ao lado do menu busca os mais recentes.
 * O campo de detalhes também busca motivos padrão: o escolhido é acrescentado aos detalhes quando já há um motivo no menu, sem substituí-lo, ou ocupa o menu quando ele está vazio. O botão abaixo do campo o limpa de uma vez.
 * As alterações de texto são calculadas sobre a versão atual, com detecção de conflitos. Confira especialmente os resultados do Desligar e do Lote.
-* Ações com várias etapas mostram o progresso e o resultado de cada etapa.
+* Ações com várias etapas mostram o progresso e o resultado de cada etapa. Se alguma falhar, '''Tentar de novo''' repete só as que falharam (no Lote, só as páginas que falharam).
 * Ações administrativas (eliminar, restaurar, bloquear, proteger, mover) não entram no [[Usuário:Little Sunshine/Ronda/Interface#Desfazer, histórico e rascunhos|Desfazer]], mas ficam no histórico de ações.
