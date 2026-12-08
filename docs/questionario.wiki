@@ -10,7 +10,7 @@ Para relatar um erro específico, use '''Informar erro''', no meta-painel do Ron
 # Há quanto tempo edita a Wikipédia? (menos de 1 ano / 1 a 5 anos / mais de 5 anos)
 # Quais estatutos tem? (nenhum, autorrevisor, reversor, eliminador, administrador, outro)
 # Em que atividades usa o Ronda? (patrulha de mudanças recentes, páginas novas, manutenção de artigos, eliminações, bloqueios, ações em lote, outra)
-# Usava antes o FastButtons, o DiffTools ou o Twinkle? Ainda usa algum deles junto com o Ronda?
+# Usava antes o FastButtons, o Reversão e Avisos ou o Twinkle? Ainda usa algum deles junto com o Ronda?
 # Usa o Ronda no computador, no celular ou nos dois?
 
 '''B. Avaliação geral''' (de 1 a 5, sendo 1 "muito ruim" e 5 "muito bom")
@@ -29,7 +29,7 @@ Para relatar um erro específico, use '''Informar erro''', no meta-painel do Ron
 # Os '''avisos favoritos''' são úteis para você?
 # Os '''links rápidos''' de reversão (reverter, +comentário, vandalismo) ficam no lugar certo e com o resumo adequado?
 # (Para quem tem ferramentas administrativas ou é reversor) O Eliminar, o Bloquear, o Proteger e o Lote atendem ao que precisa? Os limites dos reversores no Bloquear estão claros?
-# Falta algum recurso que o FastButtons, o DiffTools ou o Twinkle tinham?
+# Falta algum recurso que o FastButtons, o Reversão e Avisos ou o Twinkle tinham?
 
 '''D. Problemas'''
 # Já encontrou algum erro (botão que não aparece, ação que falhou, texto errado na página ou no resumo)? Descreva, se lembrar.

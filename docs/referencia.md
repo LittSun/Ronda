@@ -50,23 +50,23 @@ A regra geral segue o FastButtons: o que marca o texto da página aparece na lei
 **Formulário de edição** (como no FastButtons): Manutenção, Esboço, #R, ER e ESR aplicam a alteração na caixa de texto e acrescentam o resumo, sem salvar. Os avisos ao criador e os registros posteriores são enviados quando você clica em "Publicar alterações".
 
 ### Reverter
-Substitui o "Reverter" e o "+comentário" do DiffTools.
-- Volta à versão da esquerda do diff com `undo`/`undoafter`, a partir da versão atual. O DiffTools gravava o texto antigo por cima, o que apagava sem aviso edições de outras pessoas feitas depois.
+Substitui o "Reverter" e o "+comentário" do Reversão e Avisos.
+- Volta à versão da esquerda do diff com `undo`/`undoafter`, a partir da versão atual. O Reversão e Avisos gravava o texto antigo por cima, o que apagava sem aviso edições de outras pessoas feitas depois.
 - Antes de reverter, lista quem editou depois da versão da esquerda. Se houver outras pessoas além do usuário revertido, mostra os nomes e só prossegue com a confirmação "Reverter mesmo assim".
 - Com o direito `rollback`, oferece a reversão rápida quando ela tem exatamente o mesmo efeito (todas as edições posteriores são do usuário revertido e a versão restaurada é de outra pessoa).
 - Comentário opcional acrescentado ao resumo. As edições desfeitas são sempre marcadas como patrulhadas (`ronda.patrolRevisions`, com `action=patrol` por `revid`), para quem pode patrulhar; o mesmo vale para os links rápidos, Reverter várias e restaurar.
 - Os avisos escolhidos no mesmo diálogo só são enviados se a reversão der certo.
 
 ### Avisar (múltipla escolha)
-Substitui os avisos do DiffTools e o menu "Aviso" do FastButtons, com um catálogo único (`ronda.catalog.warnings`, 60 avisos em 7 grupos).
+Substitui os avisos do Reversão e Avisos e o menu "Aviso" do FastButtons, com um catálogo único (`ronda.catalog.warnings`, 60 avisos em 7 grupos).
 - Vários avisos de uma vez, numa única edição da discussão do usuário. Campos extras (regra da ER, URL copiada etc.) aparecem ao marcar o aviso.
 - **Nível sugerido** para os avisos em série. O Ronda olha a discussão do usuário dos últimos 30 dias (configurável):
   - marcas ocultas que ele mesmo deixa depois de cada aviso (`<!-- ronda-aviso:vandalismo:2:2026-11-09 -->`);
-  - resumos de edição do DiffTools ("Aviso sobre…", "Segundo aviso sobre…", "Bem vindo + Aviso sobre…") e, quando possível, do FastButtons.
+  - resumos de edição do Reversão e Avisos ("Aviso sobre…", "Segundo aviso sobre…", "Bem vindo + Aviso sobre…") e, quando possível, do FastButtons.
   
   A ficha mostra o último nível recebido (ex.: "Vandalismo · 2") e o menu já vem no nível seguinte. Depois do terceiro aviso, o Ronda sugere o bloqueio: abre o módulo Bloquear para quem pode bloquear ou leva aos pedidos de notificação de vandalismo.
-- Os resumos seguem o padrão do DiffTools ("Segundo aviso sobre vandalismo"), para que o histórico continue legível pelas duas ferramentas durante a transição.
-- Boas-vindas opcionais junto do aviso (o "bv+1" do DiffTools); a opção vem marcada quando a discussão ainda não existe.
+- Os resumos seguem o padrão do Reversão e Avisos ("Segundo aviso sobre vandalismo"), para que o histórico continue legível pelas duas ferramentas durante a transição.
+- Boas-vindas opcionais junto do aviso (o "bv+1" do Reversão e Avisos); a opção vem marcada quando a discussão ainda não existe.
 - Avisos só para IPs ou só para contas aparecem conforme o caso.
 - **Favoritos**: a estrela ao lado de cada aviso o põe no grupo **Favoritos**, no topo da lista, no Avisar e no Reverter. A lista fica salva na conta (opção `userjs-ronda-favoritos`, separada das preferências) e vale em qualquer navegador.
 - **Nome impróprio**: aviso, com observação opcional (parâmetro 1 da predefinição, como no FastButtons), e, opcionalmente, pedido em WP:Pedidos/Revisão de nomes de usuário (marcado por padrão no caso ofensivo/difamatório).
@@ -89,7 +89,7 @@ Substitui os avisos do DiffTools e o menu "Aviso" do FastButtons, com um catálo
 Portado do "Mover" do FastButtons: domínio e novo título, motivo (do `MediaWiki:Movepage-reason-dropdown`, se existir), mover a discussão e criar redirecionamento.
 - O destino é verificado ao sair do campo de título ou trocar o domínio, e de novo ao clicar em Mover. O diálogo mostra se ele está livre, se é um redirecionamento (e para onde) e se a discussão do destino existe.
 - Destino existente: quem pode eliminar elimina-o antes, com R2 (`move.deleteReason`), e também a discussão do destino, se a discussão for movida junto. Há um alerta se o destino não for um redirecionamento simples para a página. Quem não pode eliminar é avisado e a moção não é feita.
-- **Suprimir redirecionamento da página de discussão** (com `suppressredirect`): quando a escolha difere da página principal, a página e a discussão são movidas em duas operações, cada uma com o seu redirecionamento. Todas as combinações de opções funcionam juntas.
+- **Suprimir redirecionamento da página de discussão** (com `suppressredirect`): sem o redirecionamento da página, a discussão também fica sem, numa operação só, e esta opção some. Com o redirecionamento da página marcado, ela aparece para suprimir só o da discussão; aí a página e a discussão são movidas em duas operações.
 - Se a discussão do destino existir e não for eliminada, só a página principal é movida.
 - Numa página de usuário raiz, a discussão do usuário nunca é movida junto, e as opções sobre a discussão não aparecem.
 
@@ -124,6 +124,8 @@ Detalhes:
 
 - Só aparecem as regras do domínio da página: artigos veem A2–A6, G3, G4 e G6; categorias, C1; discussões, D1 e D2; predefinições, P1 e P2; ficheiros, F1; usuário, U1 e U2. Num redirecionamento só aparecem R1 e R2, com aviso se houver afluentes. G1, G2, G5 e G7 valem em qualquer domínio.
 - Gera `{{ER|<regra>|3=<observação>|2=~~~~}}` no topo, dentro de `<noinclude>` em predefinições, userboxes e páginas transcluídas.
+- **Várias regras**: "+ Outra regra" acrescenta uma linha de regra (até `ronda.speedy.MAX`, 10; uma regra já escolhida fica desabilitada nas outras linhas; o × tira a linha). Com duas ou mais, gera `{{ER-múltipla|<regra>|<regra>|proponente=~~~~|obs=<observação>}}` (`ronda.proposal.buildMultiple`), com assinatura e observação sempre nomeadas, e o resumo "pelas regras [[WP:G6|G6]] e [[WP:A4|A4]]" (`ronda.proposal.speedySummary`). O aviso ao criador segue a regra mais exigente (`ronda.speedy.warnMode`), e o `Aviso-ER` recebe a lista ("G6, A4").
+- Leitura: `ronda.speedy.parse( texto )` lê a primeira `{{ER}}` ou `{{ER-múltipla}}` e devolve `{ multiple, rules, invalid, obs, proposer }`; as regras vêm como código canônico (`ronda.speedy.code`, com os atalhos de `ronda.catalog.speedyAliases`, como a `{{Er/código}}`), sem repetição; valores que não são regra (ex.: uma assinatura posta como parâmetro posicional) ficam em `invalid`. Usada pela fila ER, pelo Eliminar e pelo Recusar ER/Impugnar.
 - Aviso ao criador: `Aviso-ER` (com a regra e a observação), `Aviso-não remova` ou nenhum. Nas regras técnicas (C1, D1, D2, P1, R1, R2 e G1) não há aviso, como no FastButtons.
 - O criador não é avisado se for você, se a página veio de uma moção ou se for um IP que criou a página há mais de 24 horas.
 - **Artigo antigo ou com interwikis**: ao abrir o formulário, uma consulta à parte (`prop=revisions|langlinks`, primeira edição) busca a data de criação e os interwikis. Se o artigo tiver pelo menos `speedy.oldDays` dias ou `speedy.oldInterwikis` interwikis (padrão: 365 e 3; 0 desliga o critério), aparece no topo um alerta com a data, a idade, o número de interwikis e o link para o histórico. Não vale para redirecionamentos nem fora do domínio principal. A função pura é `ronda.proposal.oldPageCheck`.
@@ -137,13 +139,13 @@ Detalhes:
 Nos dois módulos, a página não pode ter outra marcação de eliminação, as etapas rodam com registro e a página é marcada como patrulhada se houver o link de patrulha.
 
 ### Impugnar ER/ESR
-Módulo `impugnar` (em `Ronda-paginas.js`). Aparece na página atual (visualização ou diff) quando `wgCategories` tem `!Páginas para eliminação rápida` (ER) ou uma subcategoria de `!Páginas para eliminação semirrápida` (ESR, datadas); o rótulo é `Impugnar ER` ou `Impugnar ESR`. `ronda.impugn.templates( texto, 'er'|'esr' )` acha as predefinições (ER; ESR, ESR2, ESR-*) com chaves equilibradas e os parâmetros de primeiro nível; `ronda.impugn.remove` tira só elas (e `<noinclude>` que ficarem vazios). Quem marcou: a revisão mais antiga, entre as 50 últimas, que já tem a marcação. Ligações de ajuda e o lembrete de consenso (WP:ESR-IMP) só na ESR; na ER, as regras de eliminação rápida. Escritas: a edição (resumo `Impugnação de ESR: <justificativa>`), depois, se marcados (os dois vêm desmarcados), o aviso a quem propôs (`ronda.notifyUser`) e o tópico na discussão; falhas nestes dois não desfazem a impugnação. Quem marcou vê "Retirar" (resumo `Proposta de ESR retirada por quem a fez`). No formulário de edição, a detecção e a remoção usam o texto da caixa (`#wpTextbox1`); o aviso e o tópico vão para `ronda.pending` (tipo `impugnar`) e rodam depois de publicar. Endossantes: `ronda.impugn.endorsers` (quem mudou o texto da predefinição depois da marcação).
+Módulo `impugnar` (em `Ronda-paginas.js`). Numa ER, não aparece para quem pode eliminar: o `recusar-er` faz o mesmo e mais, avisa quem marcou e quem endossou, pode abrir o tópico na discussão (`paginas-rec-titulo-discussao`) e, se quem marcou for o próprio usuário, abre o diálogo de retirar do Impugnar. Aparece na página atual (visualização ou diff) quando `wgCategories` tem `!Páginas para eliminação rápida` (ER) ou uma subcategoria de `!Páginas para eliminação semirrápida` (ESR, datadas); o rótulo é `Impugnar ER` ou `Impugnar ESR`. `ronda.impugn.templates( texto, 'er'|'esr' )` acha as predefinições (ER e ER-múltipla; ESR, ESR2, ESR-*) com chaves equilibradas e os parâmetros de primeiro nível; `ronda.impugn.remove` tira só elas (e `<noinclude>` que ficarem vazios). Quem marcou: a revisão mais antiga, entre as 50 últimas, que já tem a marcação. Ligações de ajuda e o lembrete de consenso (WP:ESR-IMP) só na ESR; na ER, as regras de eliminação rápida. Escritas: a edição (resumo `Impugnação de ESR: <justificativa>`), depois, se marcados (os dois vêm desmarcados), o aviso a quem propôs (`ronda.notifyUser`) e o tópico na discussão; falhas nestes dois não desfazem a impugnação. Quem marcou vê "Retirar" (resumo `Proposta de ESR retirada por quem a fez`). No formulário de edição, a detecção e a remoção usam o texto da caixa (`#wpTextbox1`); o aviso e o tópico vão para `ronda.pending` (tipo `impugnar`) e rodam depois de publicar. Endossantes: `ronda.impugn.endorsers` (quem mudou o texto da predefinição depois da marcação).
 
 ### Eliminação
 - Motivos de `MediaWiki:Deletereason-dropdown`, expandidos para o domínio da página, porque o menu da pt.wiki varia por domínio. Em ficheiros, os de `MediaWiki:Filedelete-reason-dropdown` vêm primeiro. Ficam em cache por uma semana e há um botão para atualizar a lista.
 - O catálogo `ronda.catalog.deletionReasons` prevalece: uma regra de ER do catálogo substitui a do menu com o mesmo código, ou entra se faltar (como a D2 em discussões); opções sem código marcadas com `add: true` entram sempre (ex.: "Discussão de página de redirecionamento").
 - Motivo sugerido no topo do menu:
-  - a regra da marcação `{{ER|…}}`;
+  - a regra da marcação `{{ER|…}}`; com `{{ER-múltipla}}`, todas as regras no campo de detalhes (`[[WP:ER|G6]], [[WP:ER|A4]]`), sem opção do menu, com um aviso de que basta uma valer;
   - D1 para discussões sem página principal;
   - D2 para discussões de páginas existentes.
 - Alertas de ESR/PE em andamento e contagem de afluentes, transclusões e usos de ficheiro.
@@ -187,6 +189,8 @@ Ao lado da edição atual, em diffs, no histórico, nas contribuições, nas mud
 - **reverter**: reverte direto (`revert.summary`);
 - **+comentário**: pede um comentário (obrigatório) e reverte com ele no resumo. Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
 - **vandalismo**: reverte (`revert.vandalSummary`) e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido.
+
+Numa edição sua, os links são `[desfazer | +comentário]`: desfazem na hora as suas edições seguidas até a última versão de outra pessoa (`revert.selfSummary`; o comentário, obrigatório no **+comentário**, vai entre parênteses ou no `$4`), sem a confirmação de conta experiente, sem `revert.confirm` e sem abrir o Avisar.
 
 Só o link **vandalismo** usa a reversão rápida da API, e só para quem tem o direito `rollback`; **reverter** e **+comentário**, e todos os links para quem não tem o direito, desfazem até a última versão de outra pessoa pelo desfazimento comum. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
 
@@ -328,6 +332,7 @@ window.rondaConfig = {
 		rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]', // quando usa a reversão rápida (rollback)
 		agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4',
 		vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
+		selfSummary: 'Desfeita(s) uma ou mais edições minhas', // links rápidos numa edição sua
 		restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 		confirm: false,                 // confirmar antes de reverter pelos links rápidos
 		vandalWarn: true,               // abrir o Avisar depois de reverter vandalismo
@@ -406,9 +411,35 @@ Para atualizar os motivos, use o botão ⟳ ao lado do menu. Para atualizar os n
 
 O gadget expõe `window.ronda` e dispara o hook `ronda.ready` com ele, e `ronda.saved` a cada edição ou reversão gravada (veja [Integração com outras ferramentas](#integração-com-outras-ferramentas-atalaia)).
 
+### Complementos
+
+Outra ferramenta (script de usuário ou gadget) acrescenta botões ao menu **Complementos** da barra pelo hook `ronda.ready`. O menu só aparece quando algum complemento vale para a página; os botões ficam escondidos até ele ser aberto.
+
+```js
+mw.hook( 'ronda.ready' ).add( function ( ronda ) {
+	if ( !ronda.addons ) {
+		return; // Ronda anterior à 0.17.8
+	}
+	ronda.addons.add( {
+		id: 'minha-ferramenta',          // letras, números e hífen; não pode repetir um módulo
+		label: 'Minha ferramenta',
+		title: 'Dica do botão',
+		source: 'Usuário:Fulano/Minha.js', // aparece no Diagnóstico
+		order: 100,                        // ordem dentro do menu
+		isAvailable: function ( ctx ) { return ctx.ns === 0; }, // opcional (padrão: sempre)
+		open: function ( ctx ) { /* … */ }
+	} );
+} );
+```
+
+- O hook é disparado uma vez, com a barra pronta; um script que se registra depois recebe na hora (`mw.hook` guarda o disparo). Um complemento acrescentado com a barra já montada aparece sem recarregar.
+- Erro isolado: se `isAvailable` lançar uma exceção, o botão some; se `open` lançar, aparece uma notificação. O resto da barra não é afetado.
+- Os complementos entram na paleta (Ctrl+K, grupo Complementos), no Diagnóstico (com a origem) e em **Preferências › Barra**, onde podem ser escondidos.
+- `ronda.addons.list()` devolve os registrados; `ronda.API_VERSION` (hoje 1) só muda quando algo desta seção ou da de integração deixar de ser compatível.
+
 ### Integração com outras ferramentas (Atalaia)
 
-O [Atalaia](https://github.com/eduardogott/Atalaia) (patrulha de mudanças recentes em tempo real) usa o Ronda quando ele está instalado; nenhum dos dois depende do outro.
+O [Atalaia](https://github.com/eduardogott/Atalaia) (patrulha de mudanças recentes em tempo real) usa o Ronda quando ele está instalado; nenhum dos dois depende do outro. O botão **Atalaia** é um complemento (veja acima); com um Atalaia mais antigo, ele é registrado direto com `registerModule`.
 
 | API | Para quê |
 |---|---|
@@ -460,7 +491,7 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.reasons( mensagem, ctx, [atualizar] )` | Grupos de motivos expandidos e em cache |
 | `ronda.notifyUser( usuário, título, texto, sumário )` | Nova seção na discussão do usuário |
 | `ronda.sequence( itens, fn, [aoAvançar] )` | Executa operações uma a uma, sem parar nos erros |
-| `ronda.ui.dialog`, `row`, `text`, `checkbox`, `message`, `reasonFields`, `expirySelect` | Componentes de interface em jQuery UI |
+| `ronda.ui.dialog`, `row`, `text`, `checkbox`, `message`, `reasonFields`, `expirySelect` | Componentes de interface em jQuery UI. Todo diálogo: Ctrl+Enter (Cmd+Enter) aciona o botão `ui-priority-primary` visível e habilitado; com texto digitado num campo livre, Esc ou o × pedem confirmação antes de descartar (os botões do diálogo e o fechamento depois de enviar, `setBusy`, não perguntam). `ronda.ui.confirm` de perigo começa com o foco em Cancelar |
 | `ronda.unlinkText( texto, ns, título )` | Função pura do Desligar |
 | `ronda.tags.apply / analyze` | Funções puras do módulo Manutenção |
 | `ronda.consensus.buildMasterText / buildTaggedText / hasEliminationTag` | Funções puras do módulo de consenso |
@@ -469,7 +500,10 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.editPage( título, transform )` | Edita via `mw.Api#edit`; na página atual em modo de edição, altera a caixa de texto e o resumo |
 | `ronda.warnCreator( título, código, [resumo] )` / `ronda.eligibleCreator( título )` | Aviso ao criador com os critérios do FastButtons |
 | `ronda.hasEliminationTag`, `ronda.useNoinclude`, `ronda.patrolRcid` | Ajudantes comuns de marcação |
-| `ronda.ui.runner`, `ronda.ui.finishButtons`, `ronda.ui.togglePanel`, `ronda.ui.onSave` | Etapas com registro, faixas da barra e ações ao publicar |
+| `ronda.ui.runner`, `ronda.ui.finishButtons`, `ronda.ui.togglePanel`, `ronda.ui.onSave` | Etapas com registro, faixas da barra e ações ao publicar. O `runner` guarda as etapas que falharam (e, depois de uma crítica, as que não rodaram) em `$dlg.data( 'ronda-retry' )`; o `onFinish` recebe `( ok, log, { failed } )`. O `finishButtons` oferece "Tentar de novo (n)", que roda só essas etapas com o mesmo `onFinish`; sem falhas e sem botões extras, fecha o diálogo e chama `ronda.ui.afterSuccess` |
+| `ronda.ui.afterSuccess()` | Depois de uma ação sem falhas: com fila em curso (`ronda.trail`), notifica com "Próxima da fila" e não recarrega; fora dela, recarrega; no formulário de edição, nada |
+| `ronda.ui.copyButton( texto, oQue )`, `ronda.copyText( texto )` | Botão de copiar (com `navigator.clipboard` ou, sem ele, o comando do navegador) e aviso de copiado |
+| `ronda.applyQuick( mudanças )` | Grava opções e aplica na hora, sem recarregar: `dryRun` (selo e escritas), `revert.links.*` (refaz os links rápidos) e `prefetch` |
 | `ronda.pageTools`, `ronda.lists`, `ronda.proposal`, `ronda.move` | Funções puras de #R/Esboço/Pedido/Informações, Listar, ER/ESR e Mover |
 | `ronda.userInfo` | Funções puras do painel do usuário (grupos, atividade, bloqueios anteriores, datas dos grupos, faixa de IP) |
 | `ronda.withCatalogRules( domínios, grupos )` | Aplica `ronda.catalog.deletionReasons` a um menu de motivos |

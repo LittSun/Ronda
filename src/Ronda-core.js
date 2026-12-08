@@ -1,7 +1,7 @@
 /**
  * Ronda — núcleo
  *
- * Substitui o FastButtons e convive com o DiffTools (reversão e avisos).
+ * Substitui o FastButtons e convive com o Reversão e Avisos.
  * Interface: somente o módulo nativo "jquery.ui" do MediaWiki — que é o
  * jQuery UI 1.9.2 — (dialog, button, buttonset, autocomplete, progressbar,
  * tooltip), controles nativos do HTML (<select>, caixas de seleção) e classes
@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.7',
+		version: '0.17.14',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -176,6 +176,8 @@ var uid = 0,
 				rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
 				agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4', // +comentário com "boa-fé"
 				vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
+				// Links rápidos numa edição sua ("desfazer"); o comentário vai no $4 ou entre parênteses
+				selfSummary: 'Desfeita(s) uma ou mais edições minhas',
 				restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 				confirm: false,       // pedir confirmação antes de reverter pelos links rápidos
 				experienced: 1000,    // links rápidos: confirmar antes de reverter quem tem N edições ou mais, ou o direito de reverter (0 = nunca)
@@ -240,7 +242,7 @@ function getTargetUser( type ) {
 			|| null;
 	}
 
-	// Versão antiga (?oldid=), como no DiffTools
+	// Versão antiga (?oldid=), como no Reversão e Avisos
 	if ( type === 'revision' ) {
 		return $( '#mw-revision-name .mw-userlink bdi' ).first().text()
 			|| $( '#mw-revision-name .mw-userlink' ).first().text()
@@ -729,7 +731,13 @@ ronda.loadMessages = function ( names ) {
  * (a etiqueta substitui o anterior), que fica na tela até ser fechado.
  */
 ronda.sessionExpired = function () {
-	mw.notify( ronda.msg( 'core-sessao-expirada' ), {
+	var $msg = $( '<span></span>' ).append( document.createTextNode( ronda.msg( 'core-sessao-expirada' ) + ' ' ),
+		// Entrar numa aba nova, sem perder o que está aberto nesta (diálogos, textos)
+		$( '<a target="_blank" rel="noopener"></a>' )
+			.attr( 'href', mw.util.getUrl( 'Special:UserLogin', { returnto: mw.config.get( 'wgPageName' ) || '' } ) )
+			.text( ronda.msg( 'core-sessao-entrar' ) ) );
+
+	mw.notify( $msg, {
 		type: 'error',
 		title: ronda.msg( 'core-nome' ),
 		autoHide: false,
@@ -1091,11 +1099,111 @@ ronda.ui = {};
  * Ajudantes comuns aos módulos que marcam páginas e avisam criadores
  * ------------------------------------------------------------------ */
 
-ronda.ELIMINATION_TAG = /\{\{\s*(?:subst:)?(?:ER|ESR(?:2|-[\w\-]+)?|apagar\d*|usuário(?:\(a\))?:salebot\/impróprio)\s*[|}]/i;
+ronda.ELIMINATION_TAG = /\{\{\s*(?:subst:)?(?:ER|ER-múltipla|ESR(?:2|-[\w\-]+)?|apagar\d*|usuário(?:\(a\))?:salebot\/impróprio)\s*[|}]/i;
 
-/** A página já tem marcação de eliminação (ER, ESR, Apagar)? */
+/** A página já tem marcação de eliminação (ER, ER-múltipla, ESR, Apagar)? */
 ronda.hasEliminationTag = function ( text ) {
 	return ronda.ELIMINATION_TAG.test( text || '' );
+};
+
+/**
+ * Marcações de eliminação rápida: {{ER|regra|2=assinatura|3=obs}} (uma regra) e
+ * {{ER-múltipla|regra|regra|…|proponente=assinatura|obs=obs}} (duas a dez regras).
+ */
+ronda.speedy = {
+	/** Nome da predefinição de várias regras */
+	MULTI: 'ER-múltipla',
+	MAX: 10,
+
+	/**
+	 * Código canônico de uma regra ou atalho ("spam" → "G6"), como a {{Er/código}};
+	 * '' se não for reconhecida. Atalhos em ronda.catalog.speedyAliases.
+	 */
+	code: function ( value ) {
+		var s = String( value || '' ).trim().toLowerCase(),
+			aliases = ronda.catalog.speedyAliases || {},
+			known = ( ronda.catalog.speedy || [] ).some( function ( r ) {
+				return String( r.rule ).toLowerCase() === s;
+			} );
+
+		if ( !s ) {
+			return '';
+		}
+		if ( known || s === '0' ) {
+			return s.toUpperCase();
+		}
+		return aliases[ s ] || '';
+	},
+
+	/**
+	 * Lê a marcação de ER do texto (a primeira, {{ER}} ou {{ER-múltipla}}).
+	 * @return {Object|null} { multiple, rules: códigos sem repetição, invalid: valores
+	 *   não reconhecidos (ex.: assinatura posta como regra), obs, proposer }
+	 */
+	parse: function ( text ) {
+		// Também na grafia com "r" minúsculo, de marcações feitas antes da mudança de nome
+		var p = ronda.templateParams( text, ronda.speedy.MULTI ) ||
+				ronda.templateParams( text, ronda.speedy.MULTI.charAt( 0 ) + ronda.speedy.MULTI.slice( 1 ).toLowerCase() ),
+			multiple = !!p,
+			rules = [],
+			invalid = [],
+			i, v, c;
+
+		function add( value ) {
+			c = ronda.speedy.code( value );
+			if ( c ) {
+				if ( rules.indexOf( c ) === -1 ) {
+					rules.push( c );
+				}
+			} else if ( value ) {
+				invalid.push( value );
+			}
+		}
+
+		if ( !p ) {
+			p = ronda.templateParams( text, 'ER' );
+			if ( !p ) {
+				return null;
+			}
+			add( p[ '1' ] );
+			return { multiple: false, rules: rules, invalid: invalid, obs: p[ '3' ] || '', proposer: p[ '2' ] || '' };
+		}
+		for ( i = 1; i <= ronda.speedy.MAX; i++ ) {
+			v = p[ String( i ) ];
+			if ( v ) {
+				add( v );
+			}
+		}
+		return { multiple: multiple, rules: rules, invalid: invalid,
+			obs: p.obs || p[ 'observações' ] || '', proposer: p.proponente || p.assinatura || '' };
+	},
+
+	/**
+	 * Aviso ao criador para um conjunto de regras (campo warn de ronda.catalog.speedy):
+	 * 'required' se alguma exigir (regra desconhecida também exige), senão 'on' se alguma
+	 * sugerir, senão 'off'; 'none' só se nenhuma regra tiver aviso.
+	 * @param {string|string[]} rules códigos, em lista ou num texto ("G6, A4")
+	 */
+	warnMode: function ( rules ) {
+		var order = [ 'none', 'off', 'on', 'required' ],
+			best = 0;
+
+		rules = typeof rules === 'string' ? rules.split( /[\s,;|]+/ ) : rules || [];
+		rules = rules.filter( Boolean );
+		if ( !rules.length ) {
+			return 'required';
+		}
+		rules.forEach( function ( rule ) {
+			var code = ronda.speedy.code( rule ) || String( rule ).trim().toUpperCase(),
+				entry = ( ronda.catalog.speedy || [] ).filter( function ( r ) {
+					return String( r.rule ).toUpperCase() === code;
+				} )[ 0 ],
+				mode = entry ? entry.warn || 'required' : 'required';
+
+			best = Math.max( best, order.indexOf( mode ) );
+		} );
+		return order[ best ];
+	}
 };
 
 /** rcid do link "Marcar como patrulhada", se houver */
@@ -1379,9 +1487,15 @@ ronda.ui.id = function ( prefix ) {
  * @return {jQuery}
  */
 ronda.ui.dialog = function ( opts ) {
-	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content );
+	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content ),
+		dirty = false;
 
 	var narrow = $( window ).width() < ( opts.width || 540 ) + 32;
+
+	// Texto digitado num campo livre: Esc ou o × pedem confirmação antes de descartar
+	$dlg.on( 'input', 'textarea, input[type=text], input:not([type])', function () {
+		dirty = true;
+	} );
 
 	$dlg.dialog( {
 		title: opts.title,
@@ -1397,12 +1511,50 @@ ronda.ui.dialog = function ( opts ) {
 				$( this ).dialog( 'close' );
 			}
 		} ],
+		beforeClose: function ( e ) {
+			var how = e && e.originalEvent,
+				byUser = how && ( how.type === 'keydown' || $( how.target ).closest( '.ui-dialog-titlebar-close' ).length );
+
+			// Só Esc e o × perguntam; os botões do próprio diálogo fecham direto
+			if ( dirty && byUser && !$dlg.data( 'ronda-discard' ) && !$dlg.data( 'ronda-sent' ) ) {
+				ronda.ui.confirm( ronda.msg( 'core-descartar-texto' ), ronda.msg( 'core-descartar' ) ).then( function () {
+					$dlg.data( 'ronda-discard', true );
+					ronda.ui.close( $dlg );
+				} );
+				return false;
+			}
+		},
 		close: function () {
 			$dlg.dialog( 'destroy' ).remove();
 		}
 	} );
 
+	// Ctrl+Enter (Cmd+Enter no Mac): o botão principal do diálogo, de onde estiver o foco
+	$dlg.closest( '.ui-dialog' ).on( 'keydown', function ( e ) {
+		var $main;
+
+		if ( e.key === 'Enter' && ( e.ctrlKey || e.metaKey ) && !e.altKey ) {
+			$main = $dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button.ui-priority-primary' ).filter( function () {
+				return this.style.display !== 'none';
+			} ).first();
+			if ( $main.length && !$main.prop( 'disabled' ) && !$main.hasClass( 'ui-state-disabled' ) ) {
+				e.preventDefault();
+				$main.trigger( 'click' );
+			}
+		}
+	} );
+	ronda.ui.primaryHint( $dlg );
+
 	return $dlg;
+};
+
+/** Dica do atalho no botão principal (refeita quando os botões mudam) */
+ronda.ui.primaryHint = function ( $dlg ) {
+	$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button.ui-priority-primary' ).each( function () {
+		if ( !this.title ) {
+			this.title = ronda.msg( 'core-atalho-enviar' );
+		}
+	} );
 };
 
 /**
@@ -1444,6 +1596,10 @@ ronda.ui.close = function ( $dlg ) {
 
 /** Desativa/ativa os botões do diálogo durante uma operação */
 ronda.ui.setBusy = function ( $dlg, busy ) {
+	// Depois de enviar, fechar não pergunta mais pelo texto (já foi usado)
+	if ( busy ) {
+		$dlg.data( 'ronda-sent', true );
+	}
 	$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button' )
 		.button( busy ? 'disable' : 'enable' );
 };
@@ -1706,18 +1862,37 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
 		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
 	}
 
-	return function ( tasks, onFinish ) {
-		var done = 0;
+	/*
+	 * As tarefas que falharam (e, depois de uma crítica, as que nem rodaram) ficam no
+	 * diálogo: ronda.ui.finishButtons oferece "Tentar de novo", que roda só elas, com o
+	 * mesmo onFinish. As que deram certo não se repetem.
+	 */
+	return function run( tasks, onFinish ) {
+		var done = 0,
+			failed = [];
 
 		ronda.ui.setBusy( $dlg, true );
 		$dlg.find( ':input' ).prop( 'disabled', true );
+		$dlg.removeData( 'ronda-retry' );
 		$progress.show().progressbar( { value: 0 } );
+
+		function finish( ok, rest ) {
+			var again = failed.concat( rest || [] );
+
+			if ( again.length ) {
+				$dlg.data( 'ronda-retry', { count: again.length, run: function () {
+					log( '', ronda.msg( 'core-tentando-de-novo', again.length ) );
+					run( again, onFinish );
+				} } );
+			}
+			onFinish( ok, log, { failed: again.length } );
+		}
 
 		( function next( i ) {
 			var task = tasks[ i ];
 
 			if ( !task ) {
-				onFinish( true, log );
+				finish( true );
 				return;
 			}
 
@@ -1726,6 +1901,7 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
 				return true;
 			}, function ( code, data ) {
 				log( 'error', task.label + ': ' + ronda.errorText( code, data, errorText ) );
+				failed.push( task );
 				return !task.critical;
 			} ).then( function ( goOn ) {
 				done++;
@@ -1737,7 +1913,7 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
 					if ( opts.abortText ) {
 						log( 'error', opts.abortText );
 					}
-					onFinish( false, log );
+					finish( false, tasks.slice( i + 1 ) );
 				}
 			} );
 		}( 0 ) );
@@ -1772,14 +1948,33 @@ ronda.ui.confirm = function ( content, okLabel, opts ) {
 			d.reject( 'ronda-cancelled' );
 		}
 	} );
+	// Confirmação de perigo: o foco fica em Cancelar, para um Enter por hábito não confirmar
+	if ( opts.danger !== false ) {
+		$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button' ).eq( 1 ).trigger( 'focus' );
+	}
 	return d.promise();
 };
 
 /** Botões de fechamento depois de um processo: Fechar (recarrega se ok) e extras */
 ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
-	$dlg.dialog( 'option', 'buttons', ( extra || [] ).concat( [ {
+	var retry = $dlg.data( 'ronda-retry' );
+
+	// Tudo certo e nada mais a oferecer: fecha sozinho (o registro só importa com falha)
+	if ( ok && !retry && !( extra && extra.length ) ) {
+		ronda.ui.close( $dlg );
+		ronda.ui.afterSuccess();
+		return;
+	}
+	extra = ( extra || [] ).slice();
+	if ( retry ) {
+		extra.unshift( { text: ronda.msg( 'core-tentar-de-novo', retry.count ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
+			ronda.ui.setBusy( $dlg, true );
+			retry.run();
+		} } );
+	}
+	$dlg.dialog( 'option', 'buttons', extra.concat( [ {
 		text: ronda.msg( 'core-fechar' ),
-		'class': extra && extra.length ? '' : 'ui-priority-primary ui-button-blue',
+		'class': extra.length ? '' : 'ui-priority-primary ui-button-blue',
 		click: function () {
 			ronda.ui.close( $dlg );
 			if ( ok && !ronda.inEditForm() ) {
@@ -1787,6 +1982,76 @@ ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
 			}
 		}
 	} ] ) );
+	ronda.ui.primaryHint( $dlg );
+};
+
+/**
+ * Depois de uma ação concluída sem falhas: com uma fila em curso, a notificação oferece a
+ * Próxima (sem recarregar, para não perder o passo); fora dela, recarrega para mostrar o
+ * resultado. No formulário de edição, nada (falta publicar).
+ */
+ronda.ui.afterSuccess = function () {
+	var s = ronda.trail && ronda.trail.current && ronda.trail.current();
+
+	if ( ronda.inEditForm() ) {
+		return;
+	}
+	if ( s && s.index < s.items.length - 1 ) {
+		mw.notify( $( '<span></span>' ).append(
+			$( '<a href="#" role="button" class="ronda-proxima-aviso"></a>' )
+				.text( ronda.msg( 'core-proxima-da-fila', s.index + 2, s.items.length ) )
+				.on( 'click', function ( e ) {
+					e.preventDefault();
+					ronda.trail.next();
+				} ) ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-proxima', autoHideSeconds: 'long' } );
+		return;
+	}
+	location.reload();
+};
+
+/**
+ * Botão de copiar um texto (nome, IP, faixa), com aviso de copiado.
+ * @param {string} text
+ * @param {string} [what] o que é copiado, para a dica ("o nome", "a faixa")
+ */
+ronda.ui.copyButton = function ( text, what ) {
+	return $( '<a href="#" role="button" class="ronda-copiar"></a>' )
+		.text( '⧉' )
+		.attr( { title: ronda.msg( 'core-copiar', what || text ), 'aria-label': ronda.msg( 'core-copiar', what || text ) } )
+		.on( 'click', function ( e ) {
+			e.preventDefault();
+			ronda.copyText( text ).then( function () {
+				mw.notify( ronda.msg( 'core-copiado', text ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-copiar' } );
+			}, function () {
+				mw.notify( ronda.msg( 'core-copiar-falhou' ), { type: 'warn', title: ronda.msg( 'core-nome' ), tag: 'ronda-copiar' } );
+			} );
+		} );
+};
+
+/** Copia para a área de transferência (API moderna; sem ela, o comando do navegador) */
+ronda.copyText = function ( text ) {
+	var d = $.Deferred(),
+		$t;
+
+	if ( window.navigator && navigator.clipboard && navigator.clipboard.writeText ) {
+		navigator.clipboard.writeText( text ).then( d.resolve, d.reject );
+		return d.promise();
+	}
+	try {
+		$t = $( '<textarea readonly></textarea>' ).val( text ).css( { position: 'absolute', left: '-9999px' } ).appendTo( document.body );
+		$t[ 0 ].select();
+		if ( document.execCommand && document.execCommand( 'copy' ) ) {
+			d.resolve();
+		} else {
+			d.reject();
+		}
+	} catch ( e ) {
+		d.reject();
+	}
+	if ( $t ) {
+		$t.remove();
+	}
+	return d.promise();
 };
 
 /**
@@ -2085,7 +2350,7 @@ function placeToolbar( $bar ) {
 	if ( mw.config.get( 'skin' ) === 'vector-2022' && ( $target = $( '.vector-body-before-content' ) ).length ) {
 		$target.before( $bar );
 	} else if ( mw.config.get( 'skin' ) === 'minerva' && ( $target = $( '#bodyContent' ) ).length ) {
-		// Modo móvel (Minerva), como no DiffTools
+		// Modo móvel (Minerva), como no Reversão e Avisos
 		$target.prepend( $bar );
 	} else if ( ( $target = $( '#contentSub' ) ).length ) {
 		$target.before( $bar );
@@ -2139,7 +2404,7 @@ ronda.toolbarSort = function ( mods, order ) {
  * @return {jQuery|null} null se nenhum módulo estiver disponível
  */
 ronda.renderToolbar = function ( place ) {
-	var $group, $adminGroup, $bar, $more, $firstMore,
+	var $group, $adminGroup, $addonGroup, $bar, $more, $firstMore, addons,
 		ctx = ronda.ctx,
 		tb = ronda.config.toolbar || {},
 		hidden = tb.hidden || [],
@@ -2164,12 +2429,20 @@ ronda.renderToolbar = function ( place ) {
 		return null;
 	}
 
+	// Complementos (ronda.addons) ficam no menu próprio, fora dos grupos e do "Mais"
+	addons = available.filter( function ( m ) {
+		return !!m.addon;
+	} );
+	available = available.filter( function ( m ) {
+		return !m.addon;
+	} );
+
 	/**
 	 * Rótulo do "Mais"/"Menos". A seta fica num <span> com altura de linha zero: o ▾ vem
 	 * de outra fonte, mais alta, e sozinho no texto deixava o botão mais alto que os outros.
 	 */
-	function moreLabel( open ) {
-		return [ document.createTextNode( ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) + ' ' ),
+	function moreLabel( open, text ) {
+		return [ document.createTextNode( ( text || ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) ) + ' ' ),
 			$( '<span class="ronda-caret" aria-hidden="true"></span>' ).text( open ? '▴' : '▾' )[ 0 ] ];
 	}
 
@@ -2226,10 +2499,38 @@ ronda.renderToolbar = function ( place ) {
 		}
 	}
 
+	// Menu "Complementos": só existe se algum complemento valer para esta página
+	$addonGroup = $( '<div class="ronda-toolbar-group ronda-toolbar-addons"></div>' );
+	if ( addons.length ) {
+		$addonGroup.append( $( '<button type="button" class="ronda-btn ronda-btn-complementos"></button>' )
+			.append( moreLabel( false, ronda.msg( 'core-complementos' ) ) )
+			.attr( { title: ronda.msg( 'core-complementos-dica' ), 'aria-expanded': 'false' } )
+			.on( 'click', function () {
+				var $b = $( this ),
+					open = $b.attr( 'aria-expanded' ) !== 'true',
+					$label = $b.children( '.ui-button-text' );
+
+				$b.attr( 'aria-expanded', String( open ) );
+				( $label.length ? $label : $b ).empty().append( moreLabel( open, ronda.msg( 'core-complementos' ) ) );
+				$b.closest( '#ronda-toolbar' ).find( '.ronda-btn-addon-item' ).toggle( open );
+			} ) );
+		addons.forEach( function ( mod ) {
+			$( '<button type="button"></button>' )
+				.addClass( 'ronda-btn ronda-btn-' + mod.id + ' ronda-btn-addon-item' )
+				.hide()
+				.text( mod.label )
+				.attr( 'title', mod.title || '' )
+				.on( 'click', function () {
+					mod.open( ctx );
+				} )
+				.appendTo( $addonGroup );
+		} );
+	}
+
 	$bar = $( '<div id="ronda-toolbar" class="ui-widget noprint"></div>' ).append(
 		brand()
 	);
-	[ $group, $adminGroup ].forEach( function ( $g ) {
+	[ $group, $adminGroup, $addonGroup ].forEach( function ( $g ) {
 		if ( $g.children().length ) {
 			$bar.append( $g );
 		}
@@ -2302,8 +2603,94 @@ ronda.useContext = function ( ctx ) {
 	return ronda.ctx;
 };
 
-/** Selos da barra: simulação e modo móvel */
-function addBadges( $bar ) {
+/* ------------------------------------------------------------------ *
+ * Complementos: outras ferramentas (como o Atalaia) acrescentam botões ao menu
+ * "Complementos" da barra, que só aparece quando algum vale para a página.
+ *
+ *   mw.hook( 'ronda.ready' ).add( function ( ronda ) {
+ *       if ( ronda.addons ) {                       // Ronda 0.17.8 ou mais novo
+ *           ronda.addons.add( { id: 'minha-ferramenta', label: 'Minha ferramenta',
+ *               title: 'Dica', source: 'Usuário:Fulano/x.js',
+ *               isAvailable: function ( ctx ) { return true; },
+ *               open: function ( ctx ) { … } } );
+ *       }
+ *   } );
+ *
+ * O hook ronda.ready é disparado uma vez, com a barra pronta; quem chega depois
+ * recebe na hora (mw.hook guarda o disparo). Um complemento com erro é isolado:
+ * some da barra (isAvailable) ou mostra uma notificação (open), sem afetar o resto.
+ * A parte estável para integrações tem a versão em ronda.API_VERSION.
+ * ------------------------------------------------------------------ */
+
+ronda.API_VERSION = 1;
+
+ronda.addons = ( function () {
+	/** Complemento → módulo do Ronda (puro, salvo pelas funções que ele mesmo traz) */
+	function toModule( def ) {
+		var label = String( def.label ).trim();
+
+		return {
+			id: def.id,
+			addon: true,
+			source: def.source ? String( def.source ) : '',
+			label: label,
+			title: def.title ? String( def.title ) : '',
+			order: typeof def.order === 'number' ? def.order : 100,
+			isAvailable: function ( ctx ) {
+				try {
+					return typeof def.isAvailable === 'function' ? !!def.isAvailable( ctx ) : true;
+				} catch ( e ) {
+					// eslint-disable-next-line no-console
+					console.error( '[Ronda] complemento "' + def.id + '":', e );
+					return false;
+				}
+			},
+			open: function ( ctx ) {
+				try {
+					return def.open( ctx );
+				} catch ( e ) {
+					// eslint-disable-next-line no-console
+					console.error( '[Ronda] complemento "' + def.id + '":', e );
+					mw.notify( ronda.msg( 'core-complemento-erro', label ), { type: 'error', title: ronda.msg( 'core-nome' ) } );
+				}
+			}
+		};
+	}
+
+	/**
+	 * Acrescenta um complemento. Exige id (letras, números e hífen, sem repetir um
+	 * módulo), label e open.
+	 * @return {boolean} false se a definição for inválida ou o id já existir
+	 */
+	function add( def ) {
+		if ( !def || !/^[a-z0-9][a-z0-9-]*$/i.test( String( def.id || '' ) ) || !String( def.label || '' ).trim() ||
+			typeof def.open !== 'function' ) {
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] complemento inválido: precisa de id, label e open', def );
+			return false;
+		}
+		if ( ronda.getModule( def.id ) ) {
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] complemento "' + def.id + '" ignorado: já existe um módulo com esse id' );
+			return false;
+		}
+		ronda.registerModule( toModule( def ) );
+		return true;
+	}
+
+	/** Os complementos registrados */
+	function list() {
+		return ronda.modules.filter( function ( m ) {
+			return !!m.addon;
+		} );
+	}
+
+	return { add: add, list: list };
+}() );
+
+/** Selo de simulação na barra (refeito quando a simulação liga ou desliga) */
+function dryBadge( $bar ) {
+	$bar.find( '.ronda-dry' ).remove();
 	if ( ronda.config.dryRun ) {
 		$bar.find( '.ronda-brand' ).after(
 			$( '<span class="ui-state-highlight ui-corner-all ronda-dry"></span>' )
@@ -2311,6 +2698,32 @@ function addBadges( $bar ) {
 				.attr( 'title', ronda.msg( 'core-nada-e-gravado-na-wiki-as' ) )
 		);
 	}
+}
+
+/**
+ * Opções rápidas que valem na hora, sem recarregar: simulação, links rápidos de reversão
+ * e carregamento do painel Informações. Grava e aplica.
+ */
+ronda.applyQuick = function ( changes ) {
+	return savePrefs( changes, { reload: false } ).then( function () {
+		if ( 'dryRun' in changes ) {
+			dryBadge( $( '#ronda-toolbar' ) );
+			mw.notify( ronda.msg( ronda.config.dryRun ? 'core-simulacao-ligada' : 'core-simulacao-desligada' ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-simulacao' } );
+		}
+		if ( Object.keys( changes ).some( function ( k ) {
+			return k.indexOf( 'revert.links' ) === 0;
+		} ) ) {
+			$( '.ronda-quick' ).remove();
+			if ( ronda.quick && ronda.quick.decorate ) {
+				ronda.quick.decorate( $( document ) );
+			}
+		}
+	} );
+};
+
+/** Selos da barra: simulação e modo móvel */
+function addBadges( $bar ) {
+	dryBadge( $bar );
 	if ( ronda.isMobile() ) {
 		$bar.addClass( 'ronda-mobile' );
 	}
@@ -2605,11 +3018,15 @@ function toolbarEditor( cur, intro ) {
 	function row( m, conf ) {
 		var key = ronda.moduleKey( m ),
 			$li = $( '<li></li>' ).attr( 'data-key', key ),
-			$sel = $( '<select></select>' ).append(
+			// Complementos ficam sempre no menu "Complementos": só se mostram ou se escondem
+			$sel = $( '<select></select>' ).append( m.addon ? [
+				$( '<option value="bar"></option>' ).text( ronda.msg( 'core-barra-em-complementos' ) ),
+				$( '<option value="hidden"></option>' ).text( ronda.msg( 'core-barra-escondido' ) )
+			] : [
 				$( '<option value="bar"></option>' ).text( ronda.msg( 'core-barra-na-barra' ) ),
 				$( '<option value="more"></option>' ).text( ronda.msg( 'core-barra-no-mais' ) ),
 				$( '<option value="hidden"></option>' ).text( ronda.msg( 'core-barra-escondido' ) )
-			).attr( 'aria-label', m.label );
+			] ).attr( 'aria-label', m.label );
 
 		$sel.val( ( conf.hidden || [] ).indexOf( key ) !== -1 ? 'hidden'
 			: ( conf.more || [] ).indexOf( key ) !== -1 ? 'more' : 'bar' );
@@ -3031,9 +3448,16 @@ $.extend( true, ronda.config, ronda.savedPrefs, window.rondaConfig || {} );
  * leituras vão normalmente para a API; nenhuma escrita (edição, eliminação,
  * bloqueio, proteção, moção) é enviada. Os parâmetros aparecem no console.
  */
-if ( ronda.config.dryRun ) {
+( function () {
+	var real = ronda.api.postWithToken;
+
+	// Lido a cada pedido: a simulação liga e desliga sem recarregar a página
 	ronda.api.postWithToken = function ( tokenType, params ) {
 		var p = $.extend( {}, params );
+
+		if ( !ronda.config.dryRun ) {
+			return real.apply( this, arguments );
+		}
 
 		// eslint-disable-next-line no-console
 		console.log( '[Ronda] SIMULAÇÃO — ' + p.action + ( p.title ? ' em "' + p.title + '"' : '' ), p );
@@ -3052,7 +3476,7 @@ if ( ronda.config.dryRun ) {
 			patrol: {}
 		} ).promise();
 	};
-}
+}() );
 
 /*
  * Última barreira das páginas blindadas: eliminar e mover (de ou para) uma delas não
@@ -3538,6 +3962,13 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.14', 'Janelas fecham sozinhas quando tudo dá certo (com Próxima da fila), Tentar de novo só o que falhou, Ctrl+Enter, Esc pergunta antes de descartar texto, opções rápidas na hora, copiar nome e faixa, diff da reversão rápida e Recusar ER no lugar do Impugnar para quem elimina' ],
+		[ '0.17.13', 'Edições suas também ganham os links rápidos: [desfazer | +comentário], na hora e sem confirmação' ],
+		[ '0.17.12', 'Painéis da barra (como o das filas) não passam mais da largura da barra; nada fica cortado à direita' ],
+		[ '0.17.11', 'A ER com várias regras usa o nome {{ER-múltipla}}' ],
+		[ '0.17.10', 'ER com mais de uma regra: "+ Outra regra" marca com {{ER-múltipla}}; a fila ER, o Eliminar e o Recusar/Impugnar também a reconhecem' ],
+  [ '0.17.9', 'Mover: sem redirecionamento na página, a discussão também fica sem; com redirecionamento, dá para suprimir só o da discussão' ],
+	[ '0.17.8', 'Complementos: outras ferramentas instaladas, como o Atalaia, podem pôr botões num menu próprio da barra, que só aparece quando há algum' ],
 	[ '0.17.7', 'Discussões de usuário: eliminar e propor eliminação só em subpáginas e em discussões de usuários que não existem' ],
 	[ '0.17.7', 'Fila ER: "sem aviso ao criador" só aparece nas regras em que o aviso é obrigatório' ],
 	[ '0.17.6', 'O ✕ de fechar as janelas volta a ficar dentro da barra de título' ],
@@ -3841,6 +4272,11 @@ function loadState() {
 			return false;
 		}
 	} ).length ), ronda.modules.length > 0 ] );
+	if ( ronda.addons && ronda.addons.list().length ) {
+		rows.push( [ ronda.msg( 'core-diag-complementos' ), ronda.addons.list().map( function ( m ) {
+			return m.label + ( m.source ? ' (' + m.source + ')' : '' );
+		} ).join( ', ' ), true ] );
+	}
 	return rows;
 }
 
@@ -4117,8 +4553,11 @@ ronda.openMeta = function () {
 				} else {
 					changes[ q[ 0 ] ] = on;
 				}
+				// Valem na hora, sem recarregar a página
 				$quick.find( 'input' ).prop( 'disabled', true );
-				savePrefs( changes );
+				ronda.applyQuick( changes ).always( function () {
+					$quick.find( 'input' ).prop( 'disabled', false );
+				} );
 			} );
 			$quick.append( cb.$element );
 		} );
@@ -4486,7 +4925,8 @@ ronda.palette = ( function () {
 				ok = false;
 			}
 			if ( ok ) {
-				list.push( { id: 'mod:' + m.id, label: m.label, group: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
+				list.push( { id: 'mod:' + m.id, label: m.label, group: m.addon ? ronda.msg( 'core-complementos' )
+					: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
 					hint: m.title || '', run: function () {
 						m.open( ctx );
 					} } );
@@ -4507,7 +4947,7 @@ ronda.palette = ( function () {
 			{ id: 'historico-acoes', label: ronda.msg( 'core-hist-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.history.open },
 			{ id: 'simulacao', label: ronda.msg( ronda.config.dryRun ? 'core-paleta-simulacao-desligar' : 'core-paleta-simulacao-ligar' ),
 				group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
-					savePrefs( { dryRun: !ronda.config.dryRun } );
+					ronda.applyQuick( { dryRun: !ronda.config.dryRun } );
 				} },
 			{ id: 'doc', label: ronda.msg( 'core-meta-documentacao' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
 				location.href = mw.util.getUrl( ronda.DOC_PAGE );

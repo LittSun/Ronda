@@ -8,7 +8,11 @@ Ao lado das edições, nas diferenças, nos históricos, nas contribuições, na
 * '''+comentário''': desfaz com um comentário seu no resumo. A opção '''Edição de boa-fé''', marcada por padrão, usa o resumo de boa-fé; desmarcada, o resumo padrão com o comentário entre parênteses. A escolha fica lembrada no navegador;
 * '''vandalismo''': desfaz e abre o {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o aviso de vandalismo e a página já escolhidos e o nível sugerido.
 
+Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desfazem na hora as suas edições seguidas, sem confirmação, com o resumo "Desfeita(s) uma ou mais edições minhas" (e o comentário, se houver).
+
 Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
+
+Depois de uma reversão pelos links, o texto '''revertido''' vira um link para o diff da reversão.
 
 Toda reversão ou desfazimento feito pelo Ronda (o diálogo Reverter, os links rápidos, Reverter várias e restaurar) marca como patrulhadas as edições desfeitas, para quem pode patrulhar. Edições já patrulhadas ou fora das mudanças recentes são ignoradas.
 
@@ -46,7 +50,7 @@ Nas contribuições de um usuário, {{Usuário:Little Sunshine/Ronda/Botão|Reve
 == Avisos ==
 {{Usuário:Little Sunshine/Ronda/Botão|Avisar}} envia um ou mais avisos numa única edição da discussão do usuário. Alguns avisos abrem campos adicionais, e {{Usuário:Little Sunshine/Ronda/Botão|Prévia}} mostra o resultado antes de publicar. As boas-vindas são opcionais e vêm marcadas quando a discussão ainda não existe.
 
-* '''Nível sugerido:''' o Ronda consulta os avisos dos últimos 30 dias, inclusive os do DiffTools, para sugerir o próximo nível de cada série.
+* '''Nível sugerido:''' o Ronda consulta os avisos dos últimos 30 dias, inclusive os do Reversão e Avisos, para sugerir o próximo nível de cada série.
 * '''Depois do terceiro aviso:''' uma faixa no topo do diálogo lista as séries em que o usuário já recebeu o terceiro aviso, com {{Usuário:Little Sunshine/Ronda/Botão|Bloquear|tipo=admin}} para quem pode bloquear. Ao marcar o aviso dessa série, o Ronda sugere o bloqueio e prepara uma notificação em [[Wikipédia:Pedidos/Notificações de vandalismo]], com os diffs das edições do usuário revertidas nos últimos 7 dias (até 10).
 * '''Guerra de edições:''' se o usuário fez três reversões ou mais na página nas últimas 24 horas, o diálogo avisa e destaca o aviso '''Guerra de edições''' como sugerido.
 * '''Confirmações:''' há alerta se o mesmo aviso foi enviado nas últimas 24 horas ou se a discussão foi editada há menos de um minuto.
@@ -84,7 +88,7 @@ A janela usada para sugerir os níveis, a marca oculta deixada depois de cada av
 |-
 | Páginas novas sem <nowiki><ref></nowiki> || Páginas novas do domínio principal cujo texto atual não tem nenhuma tag <code><nowiki><ref></nowiki></code>, candidatas a {{tl|Sem-fontes}} ou {{tl|Sem notas}}. Ficam de fora as eliminadas, os redirecionamentos e as já marcadas para eliminação. || Todos
 |-
-| Eliminação rápida || Páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra, há quanto tempo estão na categoria e sinais: se a página já foi eliminada antes (com o registro), se há aviso numa discussão de usuário (a falta do aviso só é apontada nas regras em que ele é obrigatório), e se a discussão da página fala em impugnação. || Todos
+| Eliminação rápida || Páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra (ou as regras, na {{tl|ER-múltipla}}), há quanto tempo estão na categoria e sinais: se a página já foi eliminada antes (com o registro), se há aviso numa discussão de usuário (a falta do aviso só é apontada nas regras em que ele é obrigatório), e se a discussão da página fala em impugnação. || Todos
 |-
 | ESR vencidas || Páginas em eliminação semirrápida com o prazo esgotado, as mais antigas primeiro, com filtro por data. A data da subcategoria é a do fim do prazo, 7 dias depois da marcação; as páginas entram na fila à 00:00 UTC desse dia. || Quem pode eliminar
 |-
@@ -119,5 +123,7 @@ Nas contribuições, {{Usuário:Little Sunshine/Ronda/Botão|Informações}} mos
 Para IPs, o painel inclui as faixas /24 ou /64, WHOIS, localização, proxies, Spur e contribuições globais. As informações da ferramenta de IP da Wikipédia só são consultadas ao clicar, porque o acesso fica registrado. Há links para os registros e ferramentas pertinentes, inclusive verificações para quem tem a permissão, e atalhos para avisar, bloquear, '''reverter todas no topo''' (veja [[#Reverter várias|Reverter várias]]), '''eliminar as criadas''', que abre o [[Usuário:Little Sunshine/Ronda/Administração#Lote|Lote]], e '''estatutos''' (veja [[Usuário:Little Sunshine/Ronda/Administração#Estatutos|Estatutos]]).
 
 '''Investigação''' (verificadores). Na linha CheckUser, '''adicionar à investigação''' guarda a conta neste navegador (até 10), de painel em painel. Com contas guardadas, a linha mostra quantas são, '''abrir''' (a [[Especial:Investigate]] já com as contas, sem justificativa) e '''limpar'''.
+
+O nome e a faixa de IP têm um botão '''⧉''' para copiar.
 
 Os dados da página, no mesmo botão, estão descritos em [[Usuário:Little Sunshine/Ronda/Páginas#Informações da página|Informações da página]].

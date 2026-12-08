@@ -122,7 +122,7 @@ ronda.catalog.maintenance = [
  *
  * Catálogo único: junta MediaWiki:Gadget-diffTools.js/buttonsList.js e
  * fastb.buttons.warn do FastButtons. Quando os dois usavam predefinições
- * diferentes para o mesmo aviso, vale a do DiffTools (a lista mais recente).
+ * diferentes para o mesmo aviso, vale a do Reversão e Avisos (a lista mais recente).
  * Campos:
  *   id        identificador interno (também vai na marca oculta do aviso)
  *   group     grupo exibido no diálogo
@@ -131,7 +131,7 @@ ronda.catalog.maintenance = [
  *   code      conteúdo do {{subst:…}}. Variáveis: $pagina, $nivel e $<campo>
  *   levels    { 1: código, 2: código, 3: código } para avisos em série
  *   summary   resumo da edição (nível 1); nos níveis 2 e 3 vira "Segundo/Terceiro aviso…",
- *             como no DiffTools, para que o histórico continue legível pelas duas ferramentas
+ *             como no Reversão e Avisos, para que o histórico continue legível pelas duas ferramentas
  *   match     outros textos que identificam o aviso em resumos antigos (ex.: nome da
  *             predefinição usado pelo FastButtons), para sugerir o próximo nível
  *   fields    [ { key, label, required, options: [ [ valor, rótulo ] ] } ]
@@ -233,8 +233,6 @@ ronda.catalog.warnings = [
 		title: 'Conflito de interesses', summary: 'Aviso sobre conflitos de interesses' },
 	{ id: 'autobiografia', group: 'Fontes e conteúdo', label: 'Autobiografia', code: 'Aviso-autobiografia|$pagina',
 		title: 'Não crie autobiografias', summary: 'Aviso sobre autobiografia' },
-	{ id: 'bsre', group: 'Fontes e conteúdo', label: 'Biografia sem relevo', code: 'BSRE|$pagina',
-		title: 'Biografia sem relevo enciclopédico', summary: 'Aviso sobre biografia sem relevo enciclopédico' },
 	{ id: 'propaganda', group: 'Fontes e conteúdo', label: 'Propaganda', code: 'propaganda|$pagina',
 		title: 'Não faça propaganda', summary: 'Aviso sobre propaganda' },
 	{ id: 'blogue', group: 'Fontes e conteúdo', label: 'Não é um blogue', code: 'Aviso-blogue|$pagina',
@@ -481,6 +479,29 @@ ronda.catalog.speedy = [
 	{ rule: 'G6', title: 'Título é spam', ns: [ 0 ] },
 	{ rule: 'G7', title: 'Eliminação a pedido do autor', warn: 'none' }
 ];
+
+/*
+ * Atalhos de regra aceitos pela {{ER}} e pela {{ER-múltipla}} (via {{Er/código}}),
+ * em minúsculas → código. Os códigos (a4, g6…) são reconhecidos pelo catálogo acima.
+ * Os atalhos de discussão (disc, 18…) viram D1 ou D2 conforme a página principal
+ * exista; sem essa informação, ficam como D2.
+ */
+ronda.catalog.speedyAliases = {
+	dpr: 'G1', 8: 'G1',
+	'impróprio': 'G2', improprio: 'G2', 20: 'G2',
+	vda: 'G3', 13: 'G3',
+	lta: 'G4', 'lta spam': 'G4',
+	recorrente: 'G5', 5: 'G5',
+	spam: 'G6', website: 'G6', 2: 'G6', 6: 'G6', 'crosswiki spam': 'G6', 'cross-wiki spam': 'G6',
+	engano: 'G7', 1: 'G7', 7: 'G7', 12: 'G7', 'subpágina': 'G7',
+	cat: 'C1', categ: 'C1', categoria: 'C1',
+	disc: 'D2', discussao: 'D2', 'discussão': 'D2', 18: 'D2',
+	'usuário': 'U1',
+	predef: 'P1', 'predefinição': 'P1',
+	14: 'F1',
+	redir: 'R1', redirect: 'R1', salto: 'R1', 17: 'R1',
+	9: 'R2'
+};
 
 /* ================================================================== *
  * Eliminação semirrápida (módulo Semirrápida)

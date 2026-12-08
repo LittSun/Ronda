@@ -966,7 +966,9 @@ ronda.registerModule( {
  * Portado do FastButtons, para quem marca a página (não elimina):
  * - Rápida: regras de ronda.catalog.speedy filtradas pelo domínio da página
  *   (redirecionamentos só veem R1/R2; discussões, D1/D2), num menu, com observação.
- *   Gera {{ER|<regra>|3=<obs>|2=~~~~}} no topo.
+ *   Gera {{ER|<regra>|3=<obs>|2=~~~~}} no topo. Com mais de uma regra ("+ Outra
+ *   regra", até 10, sem repetir), {{ER-múltipla|<regra>|<regra>|proponente=~~~~|obs=<obs>}};
+ *   o aviso ao criador segue a regra mais exigente.
  * - Semirrápida (artigos e ficheiros): assunto com justificativa-padrão
  *   (ronda.catalog.esrSubjects), predefinição própria do assunto quando
  *   houver (ESR-banda, ESR-bio), má tradução (ESR-matrad) e ESR-arquivo.
@@ -1025,6 +1027,23 @@ function buildER( rule, obs ) {
 	return '{{ER|' + rule + ( obs ? '|3=' + paramSafe( obs ) : '' ) + '|2=' + SIG + '}}';
 }
 
+/** {{ER-múltipla}}: regras posicionais; assinatura e observação sempre nomeadas */
+function buildMultiple( rules, obs ) {
+	obs = ( obs || '' ).trim();
+	return '{{' + ronda.speedy.MULTI + '|' + rules.join( '|' ) + '|proponente=' + SIG + ( obs ? '|obs=' + paramSafe( obs ) : '' ) + '}}';
+}
+
+/** Resumo da marcação: "pela regra [[WP:A4|A4]]" ou "pelas regras [[WP:G6|G6]] e [[WP:A4|A4]]" */
+function speedySummary( rules ) {
+	var links = rules.map( function ( r ) {
+		return '[[WP:' + r + '|' + r + ']]';
+	} );
+
+	return links.length > 1
+		? 'Eliminação rápida: proposta pelas regras ' + links.slice( 0, -1 ).join( ', ' ) + ' e ' + links[ links.length - 1 ]
+		: 'Eliminação rápida: proposta pela regra ' + links[ 0 ];
+}
+
 /**
  * @param {Object} o { ns, subject: { label, template } | null, text, matrad: boolean, language }
  */
@@ -1075,6 +1094,8 @@ ronda.proposal = {
 	paramSafe: paramSafe,
 	rulesFor: rulesFor,
 	buildER: buildER,
+	buildMultiple: buildMultiple,
+	speedySummary: speedySummary,
 	buildESR: buildESR,
 	afterHatnotes: afterHatnotes,
 	place: place,
@@ -1397,7 +1418,11 @@ function oldPageAlert( page, $content ) {
 
 function showSpeedy( ctx, page ) {
 	var rules = rulesFor( page ),
-		$rule = $( '<select></select>' ).append( $( '<option value=""></option>' ).text( ronda.msg( 'paginas-escolha-a-regra' ) ) ),
+		$rule = ruleSelect(),
+		$rules = $( '<div class="ronda-er-regras"></div>' ).append( $rule ),
+		// Mais regras: {{ER-múltipla}} (até ronda.speedy.MAX)
+		$more = $( '<button type="button" class="ronda-er-mais"></button>' ).text( ronda.msg( 'paginas-er-mais-uma-regra' ) )
+			.attr( 'title', ronda.msg( 'paginas-er-mais-uma-regra-dica' ) ),
 		$obs = ronda.ui.text( '', ronda.msg( 'paginas-observacao-para-quem-for-eliminar-opcional' ) ),
 		$warn = $( '<select></select>' ).append(
 			$( '<option value="er"></option>' ).text( ronda.msg( 'paginas-aviso-de-eliminacao-rapida-aviso-er' ) ),
@@ -1410,34 +1435,94 @@ function showSpeedy( ctx, page ) {
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
 		$content = $( '<div></div>' ),
+		lastMode = null,
 		$dlg;
 
-	rules.forEach( function ( r ) {
-		$( '<option></option>' ).val( r.rule ).text( r.rule + ' — ' + r.title ).appendTo( $rule );
-	} );
+	function ruleSelect() {
+		var $s = $( '<select class="ronda-er-regra"></select>' )
+			.append( $( '<option value=""></option>' ).text( ronda.msg( 'paginas-escolha-a-regra' ) ) );
 
+		rules.forEach( function ( r ) {
+			$( '<option></option>' ).val( r.rule ).text( r.rule + ' — ' + r.title ).appendTo( $s );
+		} );
+		ronda.ui.onChange( $s, refresh );
+		return $s;
+	}
+
+	/** Regras escolhidas, na ordem e sem repetição */
 	function selected() {
-		var v = $rule.val();
+		var out = [];
 
-		return rules.filter( function ( r ) {
-			return r.rule === v;
-		} )[ 0 ] || null;
+		$rules.find( 'select.ronda-er-regra' ).each( function () {
+			var v = $( this ).val(),
+				r = v && rules.filter( function ( x ) {
+					return x.rule === v;
+				} )[ 0 ];
+
+			if ( r && out.indexOf( r ) === -1 ) {
+				out.push( r );
+			}
+		} );
+		return out;
 	}
 
-	/** Aviso ao criador conforme a regra: obrigatório (sem "Não avisar"), opcional ou nenhum */
-	function warnMode( r ) {
-		return r ? r.warn || 'required' : 'none';
+	function codes( rs ) {
+		return rs.map( function ( r ) {
+			return r.rule;
+		} );
 	}
 
-	ronda.ui.onChange( $rule, function () {
-		var r = selected(),
-			mode = warnMode( r );
+	/** Aviso ao criador conforme as regras: obrigatório (sem "Não avisar"), opcional ou nenhum */
+	function warnMode( rs ) {
+		return rs.length ? ronda.speedy.warnMode( codes( rs ) ) : 'none';
+	}
+
+	function addRule() {
+		var $s = ruleSelect(),
+			$line = $( '<div class="ronda-er-linha"></div>' ).append( $s, ' ',
+				$( '<button type="button"></button>' ).text( ronda.msg( 'paginas-er-tirar-regra' ) )
+					.button( { icons: { primary: 'ui-icon-close' }, text: false } )
+					.on( 'click', function () {
+						$line.remove();
+						refresh();
+					} ) );
+
+		$rules.append( $line );
+		refresh();
+		$s.trigger( 'focus' );
+	}
+
+	/** Cada regra uma vez só; o aviso segue a mais exigente; até ronda.speedy.MAX regras */
+	function refresh() {
+		var $selects = $rules.find( 'select.ronda-er-regra' ),
+			rs = selected(),
+			mode = warnMode( rs );
 
 		ronda.ui.require( $rule, true );
+		$selects.each( function () {
+			var $s = $( this ),
+				mine = $s.val();
+
+			$s.find( 'option' ).each( function () {
+				var v = this.value;
+
+				this.disabled = !!v && v !== mine && $selects.not( $s ).filter( function () {
+					return $( this ).val() === v;
+				} ).length > 0;
+			} );
+		} );
+		$more.toggle( rules.length > 1 && $selects.length < Math.min( ronda.speedy.MAX, rules.length ) );
+
 		$warnRow.toggle( mode !== 'none' );
 		$warn.find( 'option[value=""]' ).prop( 'disabled', mode === 'required' ).toggle( mode !== 'required' );
-		$warn.val( mode === 'off' ? '' : 'er' ).trigger( 'change' );
-	} );
+		// Só reposiciona o aviso quando o modo muda (não desfaz a escolha a cada regra)
+		if ( mode !== lastMode ) {
+			$warn.val( mode === 'off' || mode === 'none' ? '' : 'er' ).trigger( 'change' );
+			lastMode = mode;
+		}
+	}
+
+	$more.on( 'click', addRule );
 
 	if ( page.isRedirect && page.backlinks.length ) {
 		$content.append( ronda.ui.message( 'highlight', $( '<span></span>' ).append(
@@ -1446,41 +1531,53 @@ function showSpeedy( ctx, page ) {
 		) ) );
 	}
 
-	$content.append( ronda.ui.row( ronda.msg( 'paginas-regra' ), $rule ), ronda.ui.row( ronda.msg( 'paginas-observacao' ), $obs ), $warnRow, $extraRow, $progress, $log );
+	$rule.attr( 'id', ronda.ui.id( 'er' ) );
+	$content.append(
+		$( '<div class="ronda-row"></div>' ).append(
+			$( '<label>' ).attr( 'for', $rule.attr( 'id' ) ).text( ronda.msg( 'paginas-regra' ) ),
+			$( '<div></div>' ).append( $rules, $more )
+		),
+		ronda.ui.row( ronda.msg( 'paginas-observacao' ), $obs ), $warnRow, $extraRow, $progress, $log );
 	oldPageAlert( page, $content );
 
+	/** Marcação: {{ER}} com uma regra, {{ER-múltipla}} com mais */
+	function code( rs ) {
+		return rs.length > 1 ? buildMultiple( codes( rs ), $obs.val() ) : buildER( rs[ 0 ].rule, $obs.val() );
+	}
+
 	function submit() {
-		var r = selected(),
+		var rs = selected(),
 			obs = $obs.val(),
 			warnType = $warn.val(),
+			list = codes( rs ).join( ', ' ),
 			tasks = [];
 
-		if ( !ronda.ui.require( $rule, !!r ) ) {
+		if ( !ronda.ui.require( $rule, rs.length > 0 ) ) {
 			return;
 		}
 
 		tasks = tasksFor( page, function () {
-			return tagPage( page, buildER( r.rule, obs ),
-				'Eliminação rápida: proposta pela regra [[WP:' + r.rule + '|' + r.rule + ']]', false, { kind: 'er', rule: r.rule } );
-		}, warnMode( r ) !== 'none' && warnType ? ( warnType === 'er'
-			? 'Aviso-ER|' + page.title + '|' + r.rule + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
+			return tagPage( page, code( rs ), speedySummary( codes( rs ) ), false, { kind: 'er', rule: list } );
+		}, warnMode( rs ) !== 'none' && warnType ? ( warnType === 'er'
+			? 'Aviso-ER|' + page.title + '|' + list + ( obs.trim() ? '|3=' + paramSafe( obs.trim() ) : '' )
 			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ) );
-		tasks[ 0 ].label += ' (' + r.rule + ')';
+		tasks[ 0 ].label += ' (' + list + ')';
 
 		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-rapida' ) );
 	}
 
 	/** Prévia da marcação na página (opcional, como a dos avisos) */
 	function preview() {
-		var r = selected();
+		var rs = selected();
 
-		if ( !ronda.ui.require( $rule, !!r ) ) {
+		if ( !ronda.ui.require( $rule, rs.length > 0 ) ) {
 			return;
 		}
-		ronda.ui.previewEdit( page.title, place( page.content, buildER( r.rule, $obs.val() ),
+		ronda.ui.previewEdit( page.title, place( page.content, code( rs ),
 			{ noinclude: ronda.useNoinclude( page ), hatnotes: false } ) );
 	}
 
+	refresh();
 	$warnRow.hide();
 	$dlg = ronda.ui.dialog( {
 		title: ronda.msg( 'paginas-eliminacao-rapida', page.title ),
@@ -2549,9 +2646,10 @@ ronda.registerModule( {
  * - Destino existente: quem pode eliminar elimina-o antes, com R2
  *   (config.move.deleteReason). A discussão do destino também, se a
  *   discussão for movida junto.
- * - "Suprimir redirecionamento da página de discussão" (suppressredirect):
- *   a página e a discussão são movidas em duas operações, cada uma com a sua
- *   escolha de redirecionamento, então todas as combinações funcionam.
+ * - Redirecionamento (suppressredirect): sem redirecionamento na página, a
+ *   discussão também fica sem. Com redirecionamento na página, dá para
+ *   suprimir só o da discussão ("Suprimir redirecionamento da página de
+ *   discussão"); aí a página e a discussão são movidas em duas operações.
  */
 /* jshint laxbreak: true */
 /* global mw, $ */
@@ -2593,7 +2691,9 @@ function redirectTarget( text ) {
  */
 function movePlan( o ) {
 	var page = { action: 'move', from: o.from, to: o.to, reason: o.reason },
-		separate = o.moveTalk && o.hasTalk && o.canSuppress && o.redirect !== o.talkRedirect;
+		// Sem redirecionamento na página, a discussão também fica sem
+		talkRedirect = o.redirect && o.talkRedirect,
+		separate = o.moveTalk && o.hasTalk && o.canSuppress && o.redirect !== talkRedirect;
 
 	if ( o.canSuppress && !o.redirect ) {
 		page.noredirect = true;
@@ -2611,7 +2711,7 @@ function movePlan( o ) {
 		from: o.fromTalk,
 		to: o.toTalk,
 		reason: o.reason
-	}, o.talkRedirect ? {} : { noredirect: true } ) ];
+	}, talkRedirect ? {} : { noredirect: true } ) ];
 }
 
 ronda.move = {
@@ -2846,13 +2946,20 @@ function showForm( ctx, page, groups ) {
 		checking = null;
 		check();
 	} );
+	/** "Suprimir da discussão" só faz sentido movendo a discussão e criando o redirecionamento da página */
+	function syncTalkSuppress() {
+		if ( cbTalkSuppress ) {
+			cbTalkSuppress.$element.toggle( cbTalk.isChecked() && cbRedirect.isChecked() );
+		}
+	}
 	if ( cbTalk ) {
 		cbTalk.$input.on( 'change', function () {
-			if ( cbTalkSuppress ) {
-				cbTalkSuppress.$element.toggle( cbTalk.isChecked() );
-			}
+			syncTalkSuppress();
 			showState( state );
 		} );
+	}
+	if ( cbRedirect ) {
+		cbRedirect.$input.on( 'change', syncTalkSuppress );
 	}
 
 	$content.append( [
@@ -4711,7 +4818,7 @@ function openUnsigned() {
  * (desmarcado). Quem propôs vê "Retirar". Detecção pelas categorias da página.
  */
 var IMP = {
-	er: { label: 'ER', name: 'eliminação rápida', re: /^ER$/i, cat: /^!Páginas para eliminação rápida(\/|$)/ },
+	er: { label: 'ER', name: 'eliminação rápida', re: /^(?:ER|ER-múltipla)$/i, cat: /^!Páginas para eliminação rápida(\/|$)/ },
 	esr: { label: 'ESR', name: 'eliminação semirrápida', re: /^ESR(2|-.+)?$/i, cat: /^!Páginas para eliminação semirrápida(\/|$)/ }
 };
 
@@ -4801,6 +4908,12 @@ function splitParams( s ) {
  * uma data (a ESR guarda a data do prazo, ex.: "1=3 de dezembro"), sem o "nome=".
  */
 function reasonOf( tag ) {
+	var er = /^ER-múltipla$/i.test( tag.name || '' ) && ronda.speedy.parse( '{{' + ronda.speedy.MULTI + '|' + ( tag.params || [] ).join( '|' ) + '}}' );
+
+	// {{ER-múltipla}}: todas as regras ("G6, A4"), não só a primeira
+	if ( er ) {
+		return er.rules.join( ', ' );
+	}
 	return ( tag.params || [] ).map( function ( p ) {
 		return p.replace( /^\s*[\w-]+\s*=\s*/, '' ).trim();
 	} ).filter( function ( p ) {
@@ -5052,6 +5165,17 @@ ronda.pending.register( 'impugnar', function ( a ) {
  */
 function openDecline( ctx ) {
 	findProposer( ctx.page, 'er' ).then( function ( info ) {
+		// Quem marcou é você: o caminho é retirar a própria proposta (o diálogo do Impugnar)
+		if ( info.user && info.user === mw.config.get( 'wgUserName' ) ) {
+			openImpugn( ctx );
+			return;
+		}
+		declineDialog( ctx, info );
+	}, ronda.fail );
+}
+
+function declineDialog( ctx, info ) {
+	( function () {
 		var me = mw.config.get( 'wgUserName' ),
 			inForm = ronda.inEditForm(),
 			content = inForm ? $( '#wpTextbox1' ).val() : info.content,
@@ -5068,6 +5192,15 @@ function openDecline( ctx ) {
 				return !o[ 0 ] || ( m && !ronda.lockedFor( m, ctx ) );
 			} ), '' ),
 			cbNotify = ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar', info.user || '' ), true ),
+			// Como no Impugnar: avisar também quem endossou e abrir um tópico na discussão
+			cbEndorsers = ( info.endorsers || [] ).filter( function ( u ) {
+				return u !== me && u !== info.user;
+			} ).map( function ( u ) {
+				return { user: u, cb: ronda.ui.checkbox( ronda.msg( 'paginas-imp-avisar-endosso', u ), false ) };
+			} ),
+			names = mw.config.get( 'wgFormattedNamespaces' ),
+			talk = ctx.ns % 2 === 0 && names[ ctx.ns + 1 ] ? names[ ctx.ns + 1 ] + ':' + String( ctx.title ).replace( /_/g, ' ' ) : null,
+			cbTalk = ronda.ui.checkbox( ronda.msg( 'paginas-imp-discussao' ), false ),
 			$head = $( '<div class="ronda-imp-marcacao"></div>' ),
 			$dlg;
 
@@ -5087,7 +5220,12 @@ function openDecline( ctx ) {
 		function submit() {
 			var why = $why.val().trim().replace( /\s*\n\s*/g, ' ' ),
 				then = next.value(),
-				notify = info.user && info.user !== me && cbNotify.isChecked() ? info.user : null;
+				notify = ( info.user && info.user !== me && cbNotify.isChecked() ? [ info.user ] : [] ).concat( cbEndorsers.filter( function ( e ) {
+					return e.cb.isChecked();
+				} ).map( function ( e ) {
+					return e.user;
+				} ) ),
+				talkPage = talk && cbTalk.isChecked() ? talk : null;
 
 			if ( !ronda.ui.require( $why, !!why ) ) {
 				return;
@@ -5105,9 +5243,9 @@ function openDecline( ctx ) {
 					watchlistexpiry: ronda.watchExpiry( 'deletion' )
 				} );
 			} ).then( function ( res ) {
-				var follow = { page: ctx.page, rule: rule, why: why, notify: notify };
+				var follow = { page: ctx.page, rule: rule, why: why, notify: notify, talk: talkPage };
 
-				if ( !notify ) {
+				if ( !notify.length && !talkPage ) {
 					return;
 				}
 				if ( res && res.form ) {
@@ -5141,7 +5279,9 @@ function openDecline( ctx ) {
 			width: 560,
 			content: $( '<div></div>' ).append( $head, ronda.ui.row( ronda.msg( 'paginas-imp-motivo' ), $why ),
 				ronda.ui.row( ronda.msg( 'paginas-rec-depois' ), next.$element ),
-				info.user && info.user !== me ? cbNotify.$element : $() ),
+				info.user && info.user !== me ? cbNotify.$element : $(), cbEndorsers.map( function ( e ) {
+					return e.cb.$element;
+				} ), talk ? cbTalk.$element : $() ),
 			buttons: [ { text: ronda.msg( 'paginas-rec-botao' ), 'class': 'ui-priority-primary ui-button-red', click: submit },
 				{ text: ronda.msg( 'core-previa-botao' ), click: function () {
 					ronda.ui.previewEdit( ctx.page, removeDeletionTags( inForm ? $( '#wpTextbox1' ).val() : info.content, 'er' ) );
@@ -5151,14 +5291,28 @@ function openDecline( ctx ) {
 				} } ]
 		} );
 		$why.trigger( 'focus' );
-	}, ronda.fail );
+	}() );
 }
 
-/** Aviso a quem marcou a ER recusada (também depois de publicar, pelo sessionStorage) */
+/**
+ * Depois da recusa: os avisos (a quem marcou e a quem endossou) e o tópico na discussão.
+ * Também depois de publicar, pelo sessionStorage; `notify` antigo (um nome só) ainda vale.
+ */
 function declineFollowUps( a ) {
-	return ronda.util.soft( ronda.notifyUser( a.notify, ronda.msg( 'paginas-rec-titulo-aviso', a.page ),
-		ronda.msg( 'paginas-rec-texto-aviso', a.notify, a.page, a.rule || '—' ) + ': ' + a.why + '. ~~' + '~~',
-		ronda.msg( 'paginas-rec-resumo-aviso', a.page ) ) );
+	var users = Array.isArray( a.notify ) ? a.notify : a.notify ? [ a.notify ] : [],
+		after = users.map( function ( u ) {
+			return ronda.util.soft( ronda.notifyUser( u, ronda.msg( 'paginas-rec-titulo-aviso', a.page ),
+				ronda.msg( 'paginas-rec-texto-aviso', u, a.page, a.rule || '—' ) + ': ' + a.why + '. ~~' + '~~',
+				ronda.msg( 'paginas-rec-resumo-aviso', a.page ) ) );
+		} );
+
+	if ( a.talk ) {
+		after.push( ronda.util.soft( ronda.api.newSection( a.talk, ronda.msg( 'paginas-rec-titulo-discussao' ),
+			a.why + ' ~~' + '~~', ronda.params( { sectiontitle: ronda.msg( 'paginas-rec-titulo-discussao' ),
+				summary: ronda.msg( 'paginas-rec-resumo', a.rule || '' ), watchlist: ronda.config.watchlist,
+				watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) ) );
+	}
+	return $.when.apply( $, after );
 }
 
 ronda.pending.register( 'recusar-er', function ( a ) {
@@ -5186,7 +5340,7 @@ ronda.wikidataItem = function ( title ) {
 	} );
 };
 
-ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags, endorsers: endorsers };
+ronda.impugn = { kind: deletionKind, templates: deletionTemplates, remove: removeDeletionTags, reasonOf: reasonOf, endorsers: endorsers };
 
 /* ---------------- Registro ---------------- */
 
@@ -5217,8 +5371,11 @@ ronda.registerModule( {
 	title: ronda.msg( 'paginas-imp-dica' ),
 	order: 27,
 	isAvailable: function ( ctx ) {
+		var kind = deletionKind( ctx );
+
+		// Numa ER, quem pode eliminar usa o Recusar ER, que faz o mesmo e mais (um botão só)
 		return ( ctx.type === 'view' || ctx.type === 'diff' || ( ctx.type === 'edit' && ronda.inEditForm() ) ) &&
-			ctx.exists && !!deletionKind( ctx ) && ronda.can( 'edit' );
+			ctx.exists && !!kind && ronda.can( 'edit' ) && !( kind === 'er' && ronda.can( 'delete' ) );
 	},
 	open: openImpugn
 } );

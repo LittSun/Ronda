@@ -2,7 +2,7 @@
  * Ronda — patrulha
  *
  * Reúne, num só arquivo, os módulos ligados a edições e usuários:
- * - Reverter e Avisar (sucessores do DiffTools; Avisar sempre disponível em
+ * - Reverter e Avisar (sucessores do Reversão e Avisos; Avisar sempre disponível em
  *   diffs, reversões e versões antigas);
  * - Usuário (painel do usuário-alvo, como no FastButtons);
  * - Listar (páginas vigiadas, mudanças recentes, páginas novas, edições a
@@ -13,7 +13,7 @@
  */
 
 /**
- * Ronda — módulos Reverter e Avisar (sucessores do DiffTools)
+ * Ronda — módulos Reverter e Avisar (sucessores do Reversão e Avisos)
  *
  * Reverter (no diff):
  * - Desfaz as edições até a versão da esquerda com undo/undoafter, que sempre
@@ -27,9 +27,9 @@
  * Avisar (no diff, após uma reversão, na página/discussão do usuário e nas contribuições):
  * - Avisos de múltipla escolha a partir de um catálogo único (ronda.catalog.warnings).
  * - Sugere o nível do aviso a partir da discussão do usuário: marcas ocultas
- *   deixadas pelo Ronda e resumos de edição do DiffTools/FastButtons, dentro de uma
+ *   deixadas pelo Ronda e resumos de edição do Reversão e Avisos/FastButtons, dentro de uma
  *   janela de dias configurável. Depois do terceiro aviso, sugere o bloqueio.
- * - Boas-vindas opcionais junto do aviso, como o "bv+1" do DiffTools.
+ * - Boas-vindas opcionais junto do aviso, como o "bv+1" do Reversão e Avisos.
  * - Nome impróprio: aviso + pedido em WP:Pedidos/Revisão de nomes de usuário.
  */
 /* jshint laxbreak: true */
@@ -98,7 +98,7 @@ function needsPage( item ) {
 	} );
 }
 
-/** Resumo: nível 1 = summary; níveis 2 e 3 = "Segundo/Terceiro aviso…", como no DiffTools */
+/** Resumo: nível 1 = summary; níveis 2 e 3 = "Segundo/Terceiro aviso…", como no Reversão e Avisos */
 function summaryFor( item, level ) {
 	return item.levels && LEVEL_WORDS[ level ]
 		? LEVEL_WORDS[ level ] + lcfirst( item.summary )
@@ -1529,7 +1529,7 @@ function groupList( local, global, gender ) {
 
 /**
  * Avisos em série recebidos na janela de dias, do mais recente ao mais antigo.
- * Usa a mesma detecção do Avisar (marcas ocultas e resumos do DiffTools).
+ * Usa a mesma detecção do Avisar (marcas ocultas e resumos do Reversão e Avisos).
  * @return {Array} [ { item, level, time } ]
  */
 function recentWarnings( talk, now, days ) {
@@ -2204,6 +2204,8 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	// Registro, edições e grupos
 	when = info.registration || info.firstEdit;
 	editcount = info.editcount === undefined ? '?' : ( info.more ? ronda.msg( 'patrulha-mais-de' ) : '' ) + info.editcount.toLocaleString( 'pt-BR' );
+	// O nome (ou IP), com o botão de copiar, para pedidos, verificações e discussões
+	$facts.append( $( '<b class="ronda-up-nome"></b>' ).text( user ), ' ', ronda.ui.copyButton( user, ronda.msg( 'patrulha-copiar-o-nome' ) ), sep() );
 	$facts.append(
 		document.createTextNode( ( info.registration ? ronda.msg( 'patrulha-registro' ) : ronda.msg( 'patrulha-primeira-edicao' ) ) ),
 		$( '<b></b>' ).text( when ? formatDate( when ) : 'desconhecida' ),
@@ -2457,7 +2459,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 
 	// Faixa
 	if ( range ) {
-		L.$range.append( $( '<b></b>' ).text( range ), document.createTextNode( ' — ' ),
+		L.$range.append( $( '<b></b>' ).text( range ), ' ', ronda.ui.copyButton( range, ronda.msg( 'patrulha-copiar-a-faixa' ) ), document.createTextNode( ' — ' ),
 			link( 'Special:Contributions/' + range, ronda.msg( 'patrulha-contribuicoes' ) ), sep(),
 			link( 'Special:BlockList', 'bloqueios', { wpTarget: range } ), sep(),
 			external( 'https://meta.wikimedia.org/wiki/Special:GlobalBlockList?' + $.param( { target: range } ), 'bloqueios globais' ) );
@@ -3107,16 +3109,12 @@ function erSignalsFor( title, d, rule ) {
 }
 
 /**
- * Aviso ao criador na regra de ER (ronda.catalog.speedy, campo warn): 'required' (padrão),
- * 'on' e 'off' (opcional), 'none' (não se avisa). Regra desconhecida ou vazia: 'required'.
+ * Aviso ao criador nas regras de ER (ronda.catalog.speedy, campo warn): 'required' (padrão),
+ * 'on' e 'off' (opcional), 'none' (não se avisa). Várias regras ("G6, A4"): vale a mais
+ * exigente. Regra desconhecida ou vazia: 'required'.
  */
 function speedyWarnMode( rule ) {
-	var code = String( rule || '' ).trim().split( /[\s,;|]/ )[ 0 ].toUpperCase(),
-		entry = ( ronda.catalog.speedy || [] ).filter( function ( r ) {
-			return String( r.rule ).toUpperCase() === code;
-		} )[ 0 ];
-
-	return entry && entry.warn ? entry.warn : 'required';
+	return ronda.speedy.warnMode( String( rule || '' ) );
 }
 
 /** Sinais da fila ER: uma consulta para avisos e discussões e uma por página no registro de eliminação */
@@ -3180,7 +3178,7 @@ function speedySignals( list ) {
 	} );
 }
 
-/** Regra da marcação {{ER|regra}} de cada página da fila */
+/** Regra(s) da marcação {{ER|regra}} ou {{ER-múltipla|regra|…}} de cada página da fila ("G6, A4") */
 function speedyRules( list ) {
 	if ( !list.length ) {
 		return list;
@@ -3192,9 +3190,9 @@ function speedyRules( list ) {
 
 		( ( d.query || {} ).pages || [] ).forEach( function ( p ) {
 			var text = ( ( ( p.revisions || [] )[ 0 ] || {} ).slots || {} ).main,
-				m = text && /\{\{\s*(?:Predefinição:|Template:)?ER\s*\|\s*([^|}]+)/i.exec( text.content || '' );
+				tag = text && ronda.speedy.parse( text.content || '' );
 
-			rules[ p.title ] = m ? m[ 1 ].trim() : '';
+			rules[ p.title ] = tag ? tag.rules.join( ', ' ) : '';
 		} );
 		return list.map( function ( x ) {
 			return $.extend( {}, x, { rule: rules[ x.title ] || '' } );
@@ -4381,7 +4379,8 @@ function revertNow( title, user, mode, reason, revid ) {
 			revs = page.revisions || [],
 			plan = page.missing ? { ok: false, reason: ronda.msg( 'patrulha-pagina-nao-encontrada', title ) } : quickPlan( revs, user ),
 			useRollback = mode === 'vandal' && ronda.can( 'rollback' ),
-			tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary : cfg().summary,
+			tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary
+				: mode === 'self' || mode === 'selfComment' ? cfg().selfSummary || cfg().summary : cfg().summary,
 			summary;
 
 		if ( !plan.ok ) {
@@ -4414,7 +4413,9 @@ function revertNow( title, user, mode, reason, revid ) {
 			nocreate: true,
 			watchlist: ronda.config.watchlist,
 			watchlistexpiry: ronda.watchExpiry( 'revert' )
-		} ) ).then( function () {
+		} ) ).then( function ( res ) {
+			// A versão gravada pela reversão (0 ou ausente na simulação), para ligar ao diff
+			plan.newrevid = ( res && res.edit && res.edit.newrevid ) || ( res && res.rollback && res.rollback.revid ) || null;
 			// Reverter é revisar: as edições desfeitas ficam marcadas como patrulhadas
 			return ronda.patrolRevisions( plan.revids ).then( function ( n ) {
 				plan.patrolled = n;
@@ -4499,18 +4500,24 @@ function confirmFirst( text, go ) {
 	ronda.ui.confirm( text, ronda.msg( 'patrulha-reverter-botao' ) ).then( go, function () {} );
 }
 
-function status( $box, type, text ) {
-	$box.empty().append( $( '<span></span>' ).addClass( type ? 'ronda-quick-' + type : '' ).text( text ) );
+function status( $box, type, text, href ) {
+	$box.empty().append( ( href ? $( '<a></a>' ).attr( { href: href, title: ronda.msg( 'patrulha-ver-diff-da-reversao' ) } ) : $( '<span></span>' ) )
+		.addClass( type ? 'ronda-quick-' + type : '' ).text( text ) );
 }
 
 /** Executa a reversão rápida a partir de um conjunto de links */
 function quick( $box, title, user, mode, revid ) {
+	var self = mode === 'self' || mode === 'selfComment';
+
 	function go( reason ) {
-		status( $box, '', 'revertendo…' );
+		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : 'revertendo…' );
 		revertNow( title, user, mode, reason, revid ).then( function ( plan ) {
 			title = plan.title || title;
-			status( $box, 'ok', ronda.msg( 'patrulha-revertido-edicao-oes', plan.count ) );
-			mw.notify( ronda.msg( 'patrulha-revertida-s-edicao-oes-de-em', plan.count, user, title ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			// O texto vira link para o diff da reversão, para conferir ou citar num pedido
+			status( $box, 'ok', ronda.msg( self ? 'patrulha-desfeito-edicao-oes' : 'patrulha-revertido-edicao-oes', plan.count ),
+				plan.newrevid ? mw.util.getUrl( 'Special:Diff/' + plan.newrevid ) : null );
+			mw.notify( self ? ronda.msg( 'patrulha-desfeita-s-propria-s-em', plan.count, title )
+				: ronda.msg( 'patrulha-revertida-s-edicao-oes-de-em', plan.count, user, title ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 
 			if ( mode === 'vandal' && cfg().vandalWarn && ronda.getModule( 'avisar' ) ) {
 				ronda.getModule( 'avisar' ).open( $.extend( {}, ronda.ctx, {
@@ -4531,7 +4538,12 @@ function quick( $box, title, user, mode, revid ) {
 	}
 
 	function start( confirmed ) {
-		if ( mode === 'comment' ) {
+		if ( mode === 'selfComment' ) {
+			ask( ronda.msg( 'patrulha-desfazer-propria-titulo', title ), ronda.msg( 'patrulha-comentario' ),
+				ronda.msg( 'patrulha-comentario-dica' ), true, go );
+		} else if ( self ) {
+			go();
+		} else if ( mode === 'comment' ) {
 			askComment( user, function ( reason, agf ) {
 				mode = agf ? 'agf' : 'comment';
 				go( reason );
@@ -4543,6 +4555,11 @@ function quick( $box, title, user, mode, revid ) {
 		}
 	}
 
+	// Edição própria: sem a confirmação de conta experiente
+	if ( self ) {
+		start( true );
+		return;
+	}
 	// Conta experiente (muitas edições ou com o direito de reverter): confirma antes
 	experiencedCheck( user ).then( function ( text ) {
 		if ( text ) {
@@ -4796,12 +4813,22 @@ function link( text, title, fn, cls ) {
 		} );
 }
 
-/** [reverter | +comentário | vandalismo] */
+/** [reverter | +comentário | vandalismo]; numa edição sua, [desfazer | +comentário] */
 function revertLinks( title, user, revid ) {
 	var $box = $( '<span class="ronda-quick"></span>' );
 
-	if ( !user || user === mw.config.get( 'wgUserName' ) || !ronda.can( 'edit' ) ) {
+	if ( !user || !ronda.can( 'edit' ) ) {
 		return $();
+	}
+	// Edição própria: desfazer na hora (sem confirmação de conta experiente nem aviso)
+	if ( user === mw.config.get( 'wgUserName' ) ) {
+		return $box.append( '[',
+			link( ronda.msg( 'patrulha-desfazer-propria' ), ronda.msg( 'patrulha-desfazer-propria-dica' ), function () {
+				quick( $box, title, user, 'self', revid );
+			}, 'ronda-quick-self' ), ' | ',
+			link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( 'patrulha-desfazer-propria-comentario-dica' ), function () {
+				quick( $box, title, user, 'selfComment', revid );
+			}, 'ronda-quick-comment' ), ']' );
 	}
 	$box.append( '[',
 		link( 'reverter', ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {

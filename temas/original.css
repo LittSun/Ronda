@@ -52,6 +52,9 @@ html.ronda-tema-original #ronda-toolbar .ronda-dry {
 
 html.ronda-tema-original #ronda-toolbar .ronda-userpanel {
 	flex-basis: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	overflow-x: auto;
 	padding-top: 0.3em;
 	border-top: 1px solid var( --border-color-subtle, #c8ccd1 );
 	line-height: 1.6;

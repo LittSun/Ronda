@@ -108,6 +108,11 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-dry {
 /* Faixas dentro da barra: Informações (página e usuário), Busca, PetScan, Filas */
 html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel {
 	flex-basis: 100%;
+	/* Sem isto, uma linha longa sem quebra (resultados das filas) alarga o painel além da
+	   barra, que corta o excesso: links e itens à direita ficavam inalcançáveis */
+	min-width: 0;
+	box-sizing: border-box;
+	overflow-x: auto;
 	padding: 0.4em 0.8em;
 	border-top: 1px solid var( --border-color-subtle, #c8ccd1 );
 	background: var( --background-color-base, #fff );
@@ -636,6 +641,23 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-welcome {
 
 .ronda-form .ronda-bundle {
 	margin: 0.4em 0 0.6em 1.4em;
+}
+
+/* ER com várias regras ({{ER-múltipla}}): uma linha por regra, × para tirar */
+.ronda-form .ronda-er-linha {
+	display: flex;
+	align-items: center;
+	gap: 0.3em;
+	margin-top: 0.3em;
+}
+
+.ronda-form .ronda-er-linha select {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.ronda-form .ronda-er-mais {
+	margin-top: 0.3em;
 }
 
 .ronda-form .ronda-progress {

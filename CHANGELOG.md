@@ -3,6 +3,39 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.14 — 08/12/2026
+Melhorias de uso diário, da auditoria de QoL.
+- **Fim de ação**: quando todas as etapas dão certo, a janela fecha sozinha, sem o clique em Fechar. Com uma fila em curso, a notificação oferece **Próxima da fila (n/N) ›** e a página não recarrega; fora de uma fila, recarrega como antes (`ronda.ui.finishButtons` → `ronda.ui.afterSuccess`).
+- **Tentar de novo**: se alguma etapa falhar, a janela fica com o registro e **Tentar de novo (n)**, que repete só as etapas que falharam (e, depois de uma etapa crítica, as que nem rodaram), sem refazer as que deram certo. Vale para todas as janelas com etapas, inclusive o Lote (`ronda.ui.runner`).
+- **Esc não apaga texto**: com texto digitado num campo livre, Esc e o × pedem confirmação antes de fechar. Os botões da própria janela fecham direto.
+- **Ctrl+Enter** (Cmd+Enter no Mac) aciona o botão principal de qualquer janela do Ronda; a dica do botão mostra o atalho.
+- **Confirmações de risco** começam com o foco em Cancelar: um Enter por hábito não confirma mais a reversão de conta experiente, o lote, etc.
+- **Sessão expirada**: o aviso traz o link **Entrar**, numa aba nova, sem fechar o que está aberto.
+- **Diff da reversão rápida**: depois de reverter pelos links, "revertido" vira link para o diff da reversão.
+- **Copiar**: no painel do usuário, o nome (ou IP) e a faixa /24 ou /64 têm um botão ⧉ de copiar.
+- **Opções rápidas na hora**: no meta-painel, simulação, links rápidos e carregamento do painel valem sem recarregar a página; a simulação liga e desliga também pela paleta, na hora.
+- **Recusar ER no lugar do Impugnar**: numa ER, quem pode eliminar vê só **Recusar ER**, que ganhou as opções do Impugnar (avisar quem endossou e publicar o motivo na discussão). Se quem marcou foi o próprio usuário, abre a retirada da proposta. Quem não elimina continua com o Impugnar.
+
+## 0.17.13 — 08/12/2026
+- **Desfazer uma edição sua pelos links rápidos**: nas diferenças, históricos, contribuições, mudanças recentes e páginas vigiadas, uma edição sua que ainda é a versão atual ganha `[desfazer | +comentário]` (antes, nenhum link). Desfaz as suas edições seguidas até a última versão de outra pessoa, na hora, sem a confirmação de conta experiente nem a de `revert.confirm`, sem abrir o Avisar. Resumo `revert.selfSummary` ("Desfeita(s) uma ou mais edições minhas"); no **+comentário**, o comentário (obrigatório) vai entre parênteses.
+
+## 0.17.12 — 08/12/2026
+- **Painéis cortados à direita**: com uma fila aberta, os resultados (uma linha por item, sem quebra) alargavam o painel além da barra, e a barra cortava o excesso. Ficavam fora de alcance os últimos nomes da linha de filas (ex.: "Eliminação rápida") e o fim de cada linha de resultado. O painel agora respeita a largura da barra (`min-width: 0`), as linhas de resultado terminam em reticências e, se algo ainda for mais largo (uma tabela), o painel rola na horizontal.
+
+## 0.17.11 — 07/12/2026
+- **{{ER-múltipla}}**: a predefinição de várias regras passa a ser chamada como `{{ER-múltipla}}` (antes, `{{Er-múltipla}}`), na marcação gerada e nas mensagens. A leitura continua reconhecendo marcações antigas com "r" minúsculo.
+
+## 0.17.10 — 07/12/2026
+- **ER com várias regras ({{ER-múltipla}})**: no diálogo da ER, **+ Outra regra** acrescenta mais uma regra (até 10, sem repetir; o × tira). Com duas ou mais, a marcação é `{{ER-múltipla|G6|A4|proponente=~~~~|obs=…}}` (assinatura e observação sempre nomeadas) e o resumo diz "pelas regras [[WP:G6|G6]] e [[WP:A4|A4]]". O aviso ao criador segue a regra mais exigente: se alguma exige aviso, "Não avisar" some; o `{{Aviso-ER}}` recebe a lista ("G6, A4").
+- **Leitura da {{ER-múltipla}}** (regras por código ou atalho, como a `{{Er/código}}`; atalhos em `ronda.catalog.speedyAliases`): a fila ER mostra todas as regras e só aponta "sem aviso ao criador" se alguma delas exigir aviso; o Eliminar põe no motivo todas as regras e a observação; Recusar ER e Impugnar reconhecem a marcação e mostram todas as regras; a marcação conta como "já marcada" para as outras propostas. Leitura em `ronda.speedy.parse`; aviso por conjunto de regras em `ronda.speedy.warnMode`.
+
+## 0.17.9 — 07/12/2026
+- **Mover e o redirecionamento da discussão**: desmarcar "Criar um redirecionamento" agora vale também para a página de discussão movida junto, numa operação só. Antes, sem marcar também "Suprimir redirecionamento da página de discussão", a discussão ficava com redirecionamento. Essa segunda opção só aparece com o redirecionamento da página marcado (e com a discussão sendo movida), para suprimir só o da discussão; nesse caso, a página e a discussão são movidas em duas operações. Regra em `ronda.move.plan`.
+
+## 0.17.8 — 05/12/2026
+- **Complementos**: outras ferramentas acrescentam botões à barra com `ronda.addons.add( { id, label, title, source, order, isAvailable, open } )`, no hook `ronda.ready`. Os botões ficam no menu **Complementos**, que só aparece quando algum complemento vale para a página, escondidos até o menu ser aberto. Um complemento com erro é isolado: se `isAvailable` falhar, o botão some; se `open` falhar, aparece uma notificação. Os complementos entram na paleta (grupo Complementos), no Diagnóstico (com a origem) e em Preferências › Barra, onde podem ser escondidos (sem a opção "Mais"). `ronda.addons.list()` e `ronda.API_VERSION` (1) completam a parte estável para integrações, descrita na referência para desenvolvedores.
+- O Atalaia passa a usar o menu Complementos para o botão dele (PR no repositório do Atalaia). Com um Atalaia anterior, o botão continua na barra, como antes.
+
 ## 0.17.7 — 04/12/2026
 - **Eliminação de discussões de usuário**: eliminar ou propor a eliminação de uma discussão de usuário só é possível quando ela é uma subpágina ("Usuário(a) Discussão:Fulano/ArquivoErrado") ou quando o usuário não existe. Na discussão principal de uma conta existente ou de um IP, Eliminar e Propor eliminação (rápida, semirrápida e consenso) somem; abertos por outro caminho, avisam e não abrem. Antes, Eliminar ficava fora de todas as discussões de usuário, e propor valia em todas. O dono é o da página (`wgRelevantUserName`), não o autor de um diff. No Lote, as discussões principais de contas existentes (consultadas na API) ou de IPs saem da lista de eliminação, com aviso; se a consulta falhar, nenhuma discussão principal é eliminada. Regra em `ronda.isKeptUserTalk` / `ronda.keptUserTalk`, aplicada por `ronda.lockedFor` aos módulos de `ronda.DELETION_MODULES`.
 - **Fila ER**: o sinal "sem aviso ao criador" só aparece nas regras em que o aviso é obrigatório (sem `warn` no catálogo). Nas opcionais (C1, D1, D2, P1, R1, R2, G1, G4) e na G7, que não tem aviso, a falta não é apontada; quando há aviso, "aviso numa discussão de usuário" continua aparecendo em qualquer regra.
