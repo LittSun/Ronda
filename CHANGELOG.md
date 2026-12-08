@@ -3,6 +3,15 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.16 — 08/12/2026
+- **Avisos da WP:AU**: o catálogo do Avisar (e do Reverter) passa a ter todas as predefinições não obsoletas listadas em [[WP:AU]] que faltavam, com os parâmetros conferidos nas próprias predefinições:
+  - Estilo e edição: Faltaram ligações internas (`{{Aviso-ligações internas}}`).
+  - Eliminação: ER para novato (`{{Aviso-ER-novato}}`), não assinou a ER (`{{Aviso-assinatura-ER}}`), má tradução (`{{Aviso-matrad}}`), ficheiro fora das políticas (`{{Av-cr}}`, com o nome do ficheiro), consenso para o criador (`{{Aviso-EC-criador}}`) e marcação sem data (`{{Novapredef}}`).
+  - Conduta: regra das três reversões (`{{Aviso-R3R}}`), página de usuário alheia (`{{Av-página pessoal}}`), rede social (`{{Aviso-rede social}}`, antes `Aviso-facebook`), comentários alheios (`{{Aviso-comentários}}`), pergunta médica (`{{Aviso-med}}`), mau pedido de bloqueio (`{{Pab}}`, com o usuário relatado), voto sem justificativa (`{{Aviso-justificar}}`), sem direito a voto (`{{Aviso-voto}}`), convite a participar (`{{Vote}}`), Fale com a Wikipédia movido ou removido (`{{Aviso-LD-movido}}`, `{{Aviso-LD-removido}}`) e a marca `{{IP partilhado}}` (no topo, sem subst, com organização e faixa opcionais).
+  - Notificação de bloqueio: por verificação, para IP, faixa e conta (`{{Bloqueio por verificação}}`, `-faixa`, `-conta`), e por supressão (`{{Bloqueio por supressão}}`).
+  - As predefinições sem título próprio ganham um, como as notificações de bloqueio. `{{Bloqueado parcial}}` fica de fora: a notificação de bloqueio parcial continua sendo feita pelo Bloquear, com o módulo da comunidade. `{{Aviso-bloqueado-conta imprópria}}` é obsoleta.
+- O aviso "Assinatura não permitida" tinha o mesmo id interno de "Assinatura em artigo" (`assinatura`); passa a `assinatura-np`. Quem tinha um dos dois nos favoritos pode precisar marcá-lo de novo.
+
 ## 0.17.15 — 08/12/2026
 - **Aviso de ER com várias regras**: o aviso ao criador passa a seguir o formato atual da `{{Aviso-ER}}` (o mesmo do FastButtons): a 1ª regra no parâmetro 2, a observação no 3 e as demais do 4 ao 12 — `{{Aviso-ER|página|2=G6|4=A4|3=obs}}`. Antes as regras iam juntas no 2 (`G6, A4`). Com uma regra só, nada muda (`{{Aviso-ER|página|A4|3=obs}}`).
 
