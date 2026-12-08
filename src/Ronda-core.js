@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.13',
+		version: '0.17.14',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -731,7 +731,13 @@ ronda.loadMessages = function ( names ) {
  * (a etiqueta substitui o anterior), que fica na tela até ser fechado.
  */
 ronda.sessionExpired = function () {
-	mw.notify( ronda.msg( 'core-sessao-expirada' ), {
+	var $msg = $( '<span></span>' ).append( document.createTextNode( ronda.msg( 'core-sessao-expirada' ) + ' ' ),
+		// Entrar numa aba nova, sem perder o que está aberto nesta (diálogos, textos)
+		$( '<a target="_blank" rel="noopener"></a>' )
+			.attr( 'href', mw.util.getUrl( 'Special:UserLogin', { returnto: mw.config.get( 'wgPageName' ) || '' } ) )
+			.text( ronda.msg( 'core-sessao-entrar' ) ) );
+
+	mw.notify( $msg, {
 		type: 'error',
 		title: ronda.msg( 'core-nome' ),
 		autoHide: false,
@@ -1481,9 +1487,15 @@ ronda.ui.id = function ( prefix ) {
  * @return {jQuery}
  */
 ronda.ui.dialog = function ( opts ) {
-	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content );
+	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content ),
+		dirty = false;
 
 	var narrow = $( window ).width() < ( opts.width || 540 ) + 32;
+
+	// Texto digitado num campo livre: Esc ou o × pedem confirmação antes de descartar
+	$dlg.on( 'input', 'textarea, input[type=text], input:not([type])', function () {
+		dirty = true;
+	} );
 
 	$dlg.dialog( {
 		title: opts.title,
@@ -1499,12 +1511,50 @@ ronda.ui.dialog = function ( opts ) {
 				$( this ).dialog( 'close' );
 			}
 		} ],
+		beforeClose: function ( e ) {
+			var how = e && e.originalEvent,
+				byUser = how && ( how.type === 'keydown' || $( how.target ).closest( '.ui-dialog-titlebar-close' ).length );
+
+			// Só Esc e o × perguntam; os botões do próprio diálogo fecham direto
+			if ( dirty && byUser && !$dlg.data( 'ronda-discard' ) && !$dlg.data( 'ronda-sent' ) ) {
+				ronda.ui.confirm( ronda.msg( 'core-descartar-texto' ), ronda.msg( 'core-descartar' ) ).then( function () {
+					$dlg.data( 'ronda-discard', true );
+					ronda.ui.close( $dlg );
+				} );
+				return false;
+			}
+		},
 		close: function () {
 			$dlg.dialog( 'destroy' ).remove();
 		}
 	} );
 
+	// Ctrl+Enter (Cmd+Enter no Mac): o botão principal do diálogo, de onde estiver o foco
+	$dlg.closest( '.ui-dialog' ).on( 'keydown', function ( e ) {
+		var $main;
+
+		if ( e.key === 'Enter' && ( e.ctrlKey || e.metaKey ) && !e.altKey ) {
+			$main = $dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button.ui-priority-primary' ).filter( function () {
+				return this.style.display !== 'none';
+			} ).first();
+			if ( $main.length && !$main.prop( 'disabled' ) && !$main.hasClass( 'ui-state-disabled' ) ) {
+				e.preventDefault();
+				$main.trigger( 'click' );
+			}
+		}
+	} );
+	ronda.ui.primaryHint( $dlg );
+
 	return $dlg;
+};
+
+/** Dica do atalho no botão principal (refeita quando os botões mudam) */
+ronda.ui.primaryHint = function ( $dlg ) {
+	$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button.ui-priority-primary' ).each( function () {
+		if ( !this.title ) {
+			this.title = ronda.msg( 'core-atalho-enviar' );
+		}
+	} );
 };
 
 /**
@@ -1546,6 +1596,10 @@ ronda.ui.close = function ( $dlg ) {
 
 /** Desativa/ativa os botões do diálogo durante uma operação */
 ronda.ui.setBusy = function ( $dlg, busy ) {
+	// Depois de enviar, fechar não pergunta mais pelo texto (já foi usado)
+	if ( busy ) {
+		$dlg.data( 'ronda-sent', true );
+	}
 	$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button' )
 		.button( busy ? 'disable' : 'enable' );
 };
@@ -1808,18 +1862,37 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
 		$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).text( text ).appendTo( $log );
 	}
 
-	return function ( tasks, onFinish ) {
-		var done = 0;
+	/*
+	 * As tarefas que falharam (e, depois de uma crítica, as que nem rodaram) ficam no
+	 * diálogo: ronda.ui.finishButtons oferece "Tentar de novo", que roda só elas, com o
+	 * mesmo onFinish. As que deram certo não se repetem.
+	 */
+	return function run( tasks, onFinish ) {
+		var done = 0,
+			failed = [];
 
 		ronda.ui.setBusy( $dlg, true );
 		$dlg.find( ':input' ).prop( 'disabled', true );
+		$dlg.removeData( 'ronda-retry' );
 		$progress.show().progressbar( { value: 0 } );
+
+		function finish( ok, rest ) {
+			var again = failed.concat( rest || [] );
+
+			if ( again.length ) {
+				$dlg.data( 'ronda-retry', { count: again.length, run: function () {
+					log( '', ronda.msg( 'core-tentando-de-novo', again.length ) );
+					run( again, onFinish );
+				} } );
+			}
+			onFinish( ok, log, { failed: again.length } );
+		}
 
 		( function next( i ) {
 			var task = tasks[ i ];
 
 			if ( !task ) {
-				onFinish( true, log );
+				finish( true );
 				return;
 			}
 
@@ -1828,6 +1901,7 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
 				return true;
 			}, function ( code, data ) {
 				log( 'error', task.label + ': ' + ronda.errorText( code, data, errorText ) );
+				failed.push( task );
 				return !task.critical;
 			} ).then( function ( goOn ) {
 				done++;
@@ -1839,7 +1913,7 @@ ronda.ui.runner = function ( $dlg, $progress, $log, errorText, opts ) {
 					if ( opts.abortText ) {
 						log( 'error', opts.abortText );
 					}
-					onFinish( false, log );
+					finish( false, tasks.slice( i + 1 ) );
 				}
 			} );
 		}( 0 ) );
@@ -1874,14 +1948,33 @@ ronda.ui.confirm = function ( content, okLabel, opts ) {
 			d.reject( 'ronda-cancelled' );
 		}
 	} );
+	// Confirmação de perigo: o foco fica em Cancelar, para um Enter por hábito não confirmar
+	if ( opts.danger !== false ) {
+		$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button' ).eq( 1 ).trigger( 'focus' );
+	}
 	return d.promise();
 };
 
 /** Botões de fechamento depois de um processo: Fechar (recarrega se ok) e extras */
 ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
-	$dlg.dialog( 'option', 'buttons', ( extra || [] ).concat( [ {
+	var retry = $dlg.data( 'ronda-retry' );
+
+	// Tudo certo e nada mais a oferecer: fecha sozinho (o registro só importa com falha)
+	if ( ok && !retry && !( extra && extra.length ) ) {
+		ronda.ui.close( $dlg );
+		ronda.ui.afterSuccess();
+		return;
+	}
+	extra = ( extra || [] ).slice();
+	if ( retry ) {
+		extra.unshift( { text: ronda.msg( 'core-tentar-de-novo', retry.count ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
+			ronda.ui.setBusy( $dlg, true );
+			retry.run();
+		} } );
+	}
+	$dlg.dialog( 'option', 'buttons', extra.concat( [ {
 		text: ronda.msg( 'core-fechar' ),
-		'class': extra && extra.length ? '' : 'ui-priority-primary ui-button-blue',
+		'class': extra.length ? '' : 'ui-priority-primary ui-button-blue',
 		click: function () {
 			ronda.ui.close( $dlg );
 			if ( ok && !ronda.inEditForm() ) {
@@ -1889,6 +1982,76 @@ ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
 			}
 		}
 	} ] ) );
+	ronda.ui.primaryHint( $dlg );
+};
+
+/**
+ * Depois de uma ação concluída sem falhas: com uma fila em curso, a notificação oferece a
+ * Próxima (sem recarregar, para não perder o passo); fora dela, recarrega para mostrar o
+ * resultado. No formulário de edição, nada (falta publicar).
+ */
+ronda.ui.afterSuccess = function () {
+	var s = ronda.trail && ronda.trail.current && ronda.trail.current();
+
+	if ( ronda.inEditForm() ) {
+		return;
+	}
+	if ( s && s.index < s.items.length - 1 ) {
+		mw.notify( $( '<span></span>' ).append(
+			$( '<a href="#" role="button" class="ronda-proxima-aviso"></a>' )
+				.text( ronda.msg( 'core-proxima-da-fila', s.index + 2, s.items.length ) )
+				.on( 'click', function ( e ) {
+					e.preventDefault();
+					ronda.trail.next();
+				} ) ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-proxima', autoHideSeconds: 'long' } );
+		return;
+	}
+	location.reload();
+};
+
+/**
+ * Botão de copiar um texto (nome, IP, faixa), com aviso de copiado.
+ * @param {string} text
+ * @param {string} [what] o que é copiado, para a dica ("o nome", "a faixa")
+ */
+ronda.ui.copyButton = function ( text, what ) {
+	return $( '<a href="#" role="button" class="ronda-copiar"></a>' )
+		.text( '⧉' )
+		.attr( { title: ronda.msg( 'core-copiar', what || text ), 'aria-label': ronda.msg( 'core-copiar', what || text ) } )
+		.on( 'click', function ( e ) {
+			e.preventDefault();
+			ronda.copyText( text ).then( function () {
+				mw.notify( ronda.msg( 'core-copiado', text ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-copiar' } );
+			}, function () {
+				mw.notify( ronda.msg( 'core-copiar-falhou' ), { type: 'warn', title: ronda.msg( 'core-nome' ), tag: 'ronda-copiar' } );
+			} );
+		} );
+};
+
+/** Copia para a área de transferência (API moderna; sem ela, o comando do navegador) */
+ronda.copyText = function ( text ) {
+	var d = $.Deferred(),
+		$t;
+
+	if ( window.navigator && navigator.clipboard && navigator.clipboard.writeText ) {
+		navigator.clipboard.writeText( text ).then( d.resolve, d.reject );
+		return d.promise();
+	}
+	try {
+		$t = $( '<textarea readonly></textarea>' ).val( text ).css( { position: 'absolute', left: '-9999px' } ).appendTo( document.body );
+		$t[ 0 ].select();
+		if ( document.execCommand && document.execCommand( 'copy' ) ) {
+			d.resolve();
+		} else {
+			d.reject();
+		}
+	} catch ( e ) {
+		d.reject();
+	}
+	if ( $t ) {
+		$t.remove();
+	}
+	return d.promise();
 };
 
 /**
@@ -2525,8 +2688,9 @@ ronda.addons = ( function () {
 	return { add: add, list: list };
 }() );
 
-/** Selos da barra: simulação e modo móvel */
-function addBadges( $bar ) {
+/** Selo de simulação na barra (refeito quando a simulação liga ou desliga) */
+function dryBadge( $bar ) {
+	$bar.find( '.ronda-dry' ).remove();
 	if ( ronda.config.dryRun ) {
 		$bar.find( '.ronda-brand' ).after(
 			$( '<span class="ui-state-highlight ui-corner-all ronda-dry"></span>' )
@@ -2534,6 +2698,32 @@ function addBadges( $bar ) {
 				.attr( 'title', ronda.msg( 'core-nada-e-gravado-na-wiki-as' ) )
 		);
 	}
+}
+
+/**
+ * Opções rápidas que valem na hora, sem recarregar: simulação, links rápidos de reversão
+ * e carregamento do painel Informações. Grava e aplica.
+ */
+ronda.applyQuick = function ( changes ) {
+	return savePrefs( changes, { reload: false } ).then( function () {
+		if ( 'dryRun' in changes ) {
+			dryBadge( $( '#ronda-toolbar' ) );
+			mw.notify( ronda.msg( ronda.config.dryRun ? 'core-simulacao-ligada' : 'core-simulacao-desligada' ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-simulacao' } );
+		}
+		if ( Object.keys( changes ).some( function ( k ) {
+			return k.indexOf( 'revert.links' ) === 0;
+		} ) ) {
+			$( '.ronda-quick' ).remove();
+			if ( ronda.quick && ronda.quick.decorate ) {
+				ronda.quick.decorate( $( document ) );
+			}
+		}
+	} );
+};
+
+/** Selos da barra: simulação e modo móvel */
+function addBadges( $bar ) {
+	dryBadge( $bar );
 	if ( ronda.isMobile() ) {
 		$bar.addClass( 'ronda-mobile' );
 	}
@@ -3258,9 +3448,16 @@ $.extend( true, ronda.config, ronda.savedPrefs, window.rondaConfig || {} );
  * leituras vão normalmente para a API; nenhuma escrita (edição, eliminação,
  * bloqueio, proteção, moção) é enviada. Os parâmetros aparecem no console.
  */
-if ( ronda.config.dryRun ) {
+( function () {
+	var real = ronda.api.postWithToken;
+
+	// Lido a cada pedido: a simulação liga e desliga sem recarregar a página
 	ronda.api.postWithToken = function ( tokenType, params ) {
 		var p = $.extend( {}, params );
+
+		if ( !ronda.config.dryRun ) {
+			return real.apply( this, arguments );
+		}
 
 		// eslint-disable-next-line no-console
 		console.log( '[Ronda] SIMULAÇÃO — ' + p.action + ( p.title ? ' em "' + p.title + '"' : '' ), p );
@@ -3279,7 +3476,7 @@ if ( ronda.config.dryRun ) {
 			patrol: {}
 		} ).promise();
 	};
-}
+}() );
 
 /*
  * Última barreira das páginas blindadas: eliminar e mover (de ou para) uma delas não
@@ -3765,6 +3962,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.14', 'Janelas fecham sozinhas quando tudo dá certo (com Próxima da fila), Tentar de novo só o que falhou, Ctrl+Enter, Esc pergunta antes de descartar texto, opções rápidas na hora, copiar nome e faixa, diff da reversão rápida e Recusar ER no lugar do Impugnar para quem elimina' ],
 		[ '0.17.13', 'Edições suas também ganham os links rápidos: [desfazer | +comentário], na hora e sem confirmação' ],
 		[ '0.17.12', 'Painéis da barra (como o das filas) não passam mais da largura da barra; nada fica cortado à direita' ],
 		[ '0.17.11', 'A ER com várias regras usa o nome {{ER-múltipla}}' ],
@@ -4355,8 +4553,11 @@ ronda.openMeta = function () {
 				} else {
 					changes[ q[ 0 ] ] = on;
 				}
+				// Valem na hora, sem recarregar a página
 				$quick.find( 'input' ).prop( 'disabled', true );
-				savePrefs( changes );
+				ronda.applyQuick( changes ).always( function () {
+					$quick.find( 'input' ).prop( 'disabled', false );
+				} );
 			} );
 			$quick.append( cb.$element );
 		} );
@@ -4746,7 +4947,7 @@ ronda.palette = ( function () {
 			{ id: 'historico-acoes', label: ronda.msg( 'core-hist-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.history.open },
 			{ id: 'simulacao', label: ronda.msg( ronda.config.dryRun ? 'core-paleta-simulacao-desligar' : 'core-paleta-simulacao-ligar' ),
 				group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
-					savePrefs( { dryRun: !ronda.config.dryRun } );
+					ronda.applyQuick( { dryRun: !ronda.config.dryRun } );
 				} },
 			{ id: 'doc', label: ronda.msg( 'core-meta-documentacao' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
 				location.href = mw.util.getUrl( ronda.DOC_PAGE );

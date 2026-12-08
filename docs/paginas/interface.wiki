@@ -61,7 +61,7 @@ A barra fica acima do título da página. Os botões mudam conforme a página e 
 == Meta-painel ==
 Clicar no nome '''Ronda''', no início da barra, abre o meta-painel, com:
 * a versão instalada e as novidades da série atual (por exemplo, 0.15.x), agrupadas por versão, com as não lidas destacadas e um link para as versões anteriores no [[Usuário:Little Sunshine/Ronda/Changelog|histórico de versões]];
-* opções rápidas, que valem ao recarregar a página: modo de simulação, carregamento do painel Informações em segundo plano, links rápidos de reversão, tema e novidades;
+* opções rápidas, que valem na hora, sem recarregar a página: modo de simulação, carregamento do painel Informações em segundo plano, links rápidos de reversão, tema e novidades;
 * '''Preferências…''', com todas as opções;
 * '''Comandos…''' (a paleta de comandos), '''Histórico de ações''' e '''Recolher a barra''';
 * a documentação, o histórico de versões e o código no GitHub;
@@ -83,6 +83,10 @@ Dentro de campos de texto e editores, o atalho não abre a paleta, porque lá o 
 Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) ficam na mesma aba; veja [[Usuário:Little Sunshine/Ronda/Patrulha#Atalhos de teclado|Atalhos de teclado]].
 
 == Desfazer, histórico e rascunhos ==
+'''Ao concluir.''' Quando todas as etapas dão certo, a janela fecha sozinha. Com uma [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|fila]] em curso, a notificação oferece a '''Próxima da fila''' e a página não recarrega; fora de uma fila, a página recarrega para mostrar o resultado. Se alguma etapa falhar, a janela fica aberta com o registro e '''Tentar de novo''', que repete só o que falhou.
+
+'''Nas janelas.''' '''Ctrl+Enter''' (no Mac, Cmd+Enter) aciona o botão principal de qualquer janela do Ronda. Com texto digitado, Esc e o × perguntam antes de descartar. Nas confirmações de ações de risco, o foco começa em Cancelar, para que um Enter por hábito não confirme. Se a sessão expirar, o aviso traz um link para entrar numa aba nova, sem fechar o que está aberto.
+
 '''Desfazer.''' Depois de cada ação que edita páginas (marcar, avisar, propor eliminação, fazer um pedido…), uma notificação mostra o que o Ronda gravou e oferece '''Desfazer'''. Edições com menos de 30 segundos de intervalo contam como uma ação só. Se a página recarregar, a notificação volta uma vez; o Desfazer fica disponível por 10 minutos. Cada edição é desfeita como no histórico, da última para a primeira. Se alguém editou a página depois, aquela edição não é desfeita e o Ronda avisa. Páginas criadas pela ação (como uma discussão de eliminação) são eliminadas por quem tem esse direito; para os demais, ficam listadas para pedir a eliminação. Ações administrativas (eliminar, bloquear, proteger, mover) não entram no Desfazer.
 
 '''Histórico de ações.''' No meta-painel e na paleta, '''Histórico de ações''' lista as últimas 50 ações gravadas pelo Ronda neste navegador (edições, reversões, eliminações, restauros, proteções, bloqueios, moções e patrulhas), da mais recente para a mais antiga, com a página ou o usuário, o diff e o resumo. Não expira; '''Limpar o histórico''' apaga a lista. Nada é registrado no modo de simulação.

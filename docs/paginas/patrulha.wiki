@@ -12,6 +12,8 @@ Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desf
 
 Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
 
+Depois de uma reversão pelos links, o texto '''revertido''' vira um link para o diff da reversão.
+
 Toda reversão ou desfazimento feito pelo Ronda (o diálogo Reverter, os links rápidos, Reverter várias e restaurar) marca como patrulhadas as edições desfeitas, para quem pode patrulhar. Edições já patrulhadas ou fora das mudanças recentes são ignoradas.
 
 * '''Conta experiente:''' antes de reverter pelos links rápidos uma conta com 1000 edições ou mais, ou com o direito de reverter, o Ronda pede confirmação.
@@ -121,5 +123,7 @@ Nas contribuições, {{Usuário:Little Sunshine/Ronda/Botão|Informações}} mos
 Para IPs, o painel inclui as faixas /24 ou /64, WHOIS, localização, proxies, Spur e contribuições globais. As informações da ferramenta de IP da Wikipédia só são consultadas ao clicar, porque o acesso fica registrado. Há links para os registros e ferramentas pertinentes, inclusive verificações para quem tem a permissão, e atalhos para avisar, bloquear, '''reverter todas no topo''' (veja [[#Reverter várias|Reverter várias]]), '''eliminar as criadas''', que abre o [[Usuário:Little Sunshine/Ronda/Administração#Lote|Lote]], e '''estatutos''' (veja [[Usuário:Little Sunshine/Ronda/Administração#Estatutos|Estatutos]]).
 
 '''Investigação''' (verificadores). Na linha CheckUser, '''adicionar à investigação''' guarda a conta neste navegador (até 10), de painel em painel. Com contas guardadas, a linha mostra quantas são, '''abrir''' (a [[Especial:Investigate]] já com as contas, sem justificativa) e '''limpar'''.
+
+O nome e a faixa de IP têm um botão '''⧉''' para copiar.
 
 Os dados da página, no mesmo botão, estão descritos em [[Usuário:Little Sunshine/Ronda/Páginas#Informações da página|Informações da página]].
