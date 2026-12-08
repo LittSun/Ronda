@@ -233,8 +233,6 @@ ronda.catalog.warnings = [
 		title: 'Conflito de interesses', summary: 'Aviso sobre conflitos de interesses' },
 	{ id: 'autobiografia', group: 'Fontes e conteúdo', label: 'Autobiografia', code: 'Aviso-autobiografia|$pagina',
 		title: 'Não crie autobiografias', summary: 'Aviso sobre autobiografia' },
-	{ id: 'bsre', group: 'Fontes e conteúdo', label: 'Biografia sem relevo', code: 'BSRE|$pagina',
-		title: 'Biografia sem relevo enciclopédico', summary: 'Aviso sobre biografia sem relevo enciclopédico' },
 	{ id: 'propaganda', group: 'Fontes e conteúdo', label: 'Propaganda', code: 'propaganda|$pagina',
 		title: 'Não faça propaganda', summary: 'Aviso sobre propaganda' },
 	{ id: 'blogue', group: 'Fontes e conteúdo', label: 'Não é um blogue', code: 'Aviso-blogue|$pagina',
