@@ -61,7 +61,8 @@ Substitui o "Reverter" e o "+comentário" do Reversão e Avisos.
 Substitui os avisos do Reversão e Avisos e o menu "Aviso" do FastButtons, com um catálogo único (`ronda.catalog.warnings`, 60 avisos em 7 grupos).
 - Vários avisos de uma vez, numa única edição da discussão do usuário. Campos extras (regra da ER, URL copiada etc.) aparecem ao marcar o aviso.
 - **Nível sugerido** para os avisos em série. O Ronda olha a discussão do usuário dos últimos 30 dias (configurável):
-  - marcas ocultas que ele mesmo deixa depois de cada aviso (`<!-- ronda-aviso:vandalismo:2:2026-11-09 -->`);
+  - a marca que as predefinições padronizadas deixam no fim do texto (`<!-- Substituído da Predefinição:Aviso-vandalismo2 -->`), com a data da assinatura que vem logo depois;
+  - as marcas ocultas que as versões anteriores do Ronda deixavam (`<!-- ronda-aviso:vandalismo:2:2026-11-09 -->`);
   - resumos de edição do Reversão e Avisos ("Aviso sobre…", "Segundo aviso sobre…", "Bem vindo + Aviso sobre…") e, quando possível, do FastButtons.
   
   A ficha mostra o último nível recebido (ex.: "Vandalismo · 2") e o menu já vem no nível seguinte. Depois do terceiro aviso, o Ronda sugere o bloqueio: abre o módulo Bloquear para quem pode bloquear ou leva aos pedidos de notificação de vandalismo.
@@ -340,7 +341,6 @@ window.rondaConfig = {
 	},
 	warnings: {
 		window: 30,                     // dias considerados para sugerir o nível do próximo aviso
-		marker: true,                   // marca oculta depois de cada aviso
 		reportPage: 'Wikipédia:Pedidos/Revisão de nomes de usuário',
 		vandalismPage: 'Wikipédia:Pedidos/Notificações de vandalismo',
 		confirm: true,                  // confirmar aviso repetido (24 h) ou discussão editada há < 1 min

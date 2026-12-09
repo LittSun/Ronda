@@ -86,3 +86,12 @@ test( 'difUrl: só no diff ou na reversão, com o endereço completo', () => {
 	assert.strictEqual( ronda.warnings.difUrl( { type: 'view', newId: 42 } ), '' );
 	assert.strictEqual( ronda.warnings.difUrl( { type: 'diff', newId: null } ), '' );
 } );
+
+test( 'build: sem a marca oculta do Ronda; marca antiga ainda conta para o nível', () => {
+	const { ronda } = criar();
+	const vand = ronda.catalog.warnings.find( ( w ) => w.id === 'vandalismo' );
+	const now = Date.UTC( 2026, 11, 8, 18, 0 );
+
+	assert.doesNotMatch( ronda.warnings.build( vand, 2, { pagina: 'Artigo' }, { marker: true } ), /ronda-aviso/ );
+	assert.strictEqual( ronda.warnings.previous( vand, [], 'x <!-- ronda-aviso:vandalismo:2:2026-12-05 -->', now, 30 ).level, 2 );
+} );

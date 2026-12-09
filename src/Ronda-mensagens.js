@@ -193,7 +193,6 @@ window.rondaMessages = {
 	'core-links-rapidos-nas-mudancas-recentes': 'Links rápidos nas mudanças recentes',
 	'core-links-rapidos-nas-paginas-vigiadas': 'Links rápidos nas páginas vigiadas',
 	'core-dias-considerados-para-sugerir-o-nivel': 'Dias considerados para sugerir o nível',
-	'core-deixar-marca-oculta-depois-de-cada': 'Deixar marca oculta depois de cada aviso',
 	'core-confirmar-aviso-repetido-em-24-h': 'Confirmar aviso repetido em 24 h ou discussão editada há menos de 1 minuto',
 	'core-avisos-experiente': 'Indicar conta experiente com mais de (edições; 0 = não indicar)',
 	'core-dominios-onde-o-desligar-remove-ligacoes': 'Domínios onde o Desligar remove ligações (ex.: 0|14)',

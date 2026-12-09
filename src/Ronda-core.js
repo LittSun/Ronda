@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.16',
+		version: '0.17.17',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -187,7 +187,6 @@ var uid = 0,
 			},
 			warnings: {
 				window: 30,           // dias considerados para sugerir o nível do próximo aviso
-				marker: true,         // marca oculta <!-- ronda-aviso:… --> depois de cada aviso
 				reportPage: 'Wikipédia:Pedidos/Revisão de nomes de usuário',
 				vandalismPage: 'Wikipédia:Pedidos/Notificações de vandalismo',
 				confirm: true,        // confirmar aviso repetido em 24 h ou discussão editada há < 1 min
@@ -2938,7 +2937,6 @@ ronda.PREFS = [
 	[ 'newAccounts.edits', ronda.msg( 'core-fila-contas-edicoes' ), 'number' ],
 	{ section: 'Avisos' },
 	[ 'warnings.window', ronda.msg( 'core-dias-considerados-para-sugerir-o-nivel' ), 'number' ],
-	[ 'warnings.marker', ronda.msg( 'core-deixar-marca-oculta-depois-de-cada' ), 'check' ],
 	[ 'warnings.confirm', ronda.msg( 'core-confirmar-aviso-repetido-em-24-h' ), 'check' ],
 	[ 'warnings.experienced', ronda.msg( 'core-avisos-experiente' ), 'number', { min: 0 } ],
 	{ section: 'Eliminação rápida' },
@@ -3980,6 +3978,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.17', 'Avisar: os avisos não levam mais a marca oculta do Ronda, só a das predefinições; a opção de deixar a marca sai das preferências' ],
 		[ '0.17.16', 'Avisar: avisos em série no padrão novo da WP:AU (Aviso-spam1, Aviso-spam2…), com o diff da edição e a descrição do erro no genérico; o nível anterior passa a ser lido pela marca das próprias predefinições' ],
 		[ '0.17.15', 'ER com várias regras: o aviso ao criador ({{Aviso-ER}}) passa a mandar cada regra no seu parâmetro, como o FastButtons' ],
 		[ '0.17.14', 'Janelas fecham sozinhas quando tudo dá certo (com Próxima da fila), Tentar de novo só o que falhou, Ctrl+Enter, Esc pergunta antes de descartar texto, opções rápidas na hora, copiar nome e faixa, diff da reversão rápida e Recusar ER no lugar do Impugnar para quem elimina' ],
