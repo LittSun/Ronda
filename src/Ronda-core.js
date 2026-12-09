@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.17',
+		version: '0.17.18',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -148,7 +148,9 @@ var uid = 0,
 			},
 			move: {
 				// Eliminação do destino antes de mover; $1 = página que será movida para lá
-				deleteReason: '[[WP:ER|ER]] R2: eliminado para permitir a moção de [[$1]]'
+				deleteReason: '[[WP:ER|ER]] R2: eliminado para permitir a moção de [[$1]]',
+				relink: true,         // botão "Ajustar ligações" (Religar) depois de mover
+				relinkMax: 50         // máximo de páginas editadas de uma vez pelo Religar
 			},
 			// Filas › Grandes remoções: edições que tiraram pelo menos este número de bytes
 			removals: {
@@ -2945,6 +2947,8 @@ ronda.PREFS = [
 	{ section: 'Outros' },
 	[ 'unlink.namespaces', ronda.msg( 'core-dominios-onde-o-desligar-remove-ligacoes' ), 'text' ],
 	[ 'unlink.currentNamespace', ronda.msg( 'core-desligar-tambem-no-dominio-da-propria' ), 'check' ],
+	[ 'move.relink', ronda.msg( 'core-religar-depois-de-mover' ), 'check' ],
+	[ 'move.relinkMax', ronda.msg( 'core-religar-maximo' ), 'number', { min: 1 } ],
 	[ 'maintenance.namespaces', ronda.msg( 'core-dominios-do-botao-manutencao-ex-0' ), 'list' ],
 	{ section: 'Barra' },
 	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
@@ -3978,6 +3982,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.18', 'Mover: depois da moção, "Ajustar ligações…" troca as ligações para o título antigo, com os filtros do Lote' ],
 		[ '0.17.17', 'Avisar: os avisos não levam mais a marca oculta do Ronda, só a das predefinições; a opção de deixar a marca sai das preferências' ],
 		[ '0.17.16', 'Avisar: avisos em série no padrão novo da WP:AU (Aviso-spam1, Aviso-spam2…), com o diff da edição e a descrição do erro no genérico; o nível anterior passa a ser lido pela marca das próprias predefinições' ],
 		[ '0.17.15', 'ER com várias regras: o aviso ao criador ({{Aviso-ER}}) passa a mandar cada regra no seu parâmetro, como o FastButtons' ],

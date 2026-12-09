@@ -1,0 +1,151 @@
+/** Religar: trocar as ligações para o título antigo depois de mover */
+'use strict';
+
+const test = require( 'node:test' );
+const assert = require( 'node:assert' );
+const { criar } = require( './ambiente' );
+
+const IDS = { '': 0, 'discussão': 1, 'wikipédia': 4, wikipedia: 4, wp: 4, 'predefinição': 10, ficheiro: 6, categoria: 14 };
+
+function amb( opts ) {
+	return criar( Object.assign( { config: { wgNamespaceIds: IDS } }, opts || {} ) );
+}
+
+test( 'relinkText: variantes de ligação no domínio principal', () => {
+	const { ronda } = amb();
+	const r = ( t, o ) => ronda.relinkText( t, 0, 'Antigo título', 'Novo título', o );
+
+	assert.strictEqual( r( 'Ver [[Antigo título]].' ), 'Ver [[Novo título|Antigo título]].' );
+	assert.strictEqual( r( 'Ver [[Antigo título]].', { keepText: false } ), 'Ver [[Novo título]].' );
+	assert.strictEqual( r( '[[antigo título]]' ), '[[Novo título|antigo título]]', 'primeira letra minúscula' );
+	assert.strictEqual( r( '[[Antigo_título]]' ), '[[Novo título|Antigo título]]', 'sublinhado' );
+	assert.strictEqual( r( '[[Antigo título|o texto]]' ), '[[Novo título|o texto]]' );
+	assert.strictEqual( r( '[[Antigo título#Seção|o texto]]' ), '[[Novo título#Seção|o texto]]' );
+	assert.strictEqual( r( '[[Antigo título#Seção]]', { keepText: false } ), '[[Novo título#Seção]]' );
+	assert.strictEqual( r( '[[:Antigo título]]', { keepText: false } ), '[[:Novo título]]' );
+	assert.strictEqual( r( '[[Antigo título]]s' ), '[[Novo título|Antigo título]]s', 'sufixo colado continua fora' );
+	assert.strictEqual( r( '[[Antigo título 2]] e [[Outro]]' ), '[[Antigo título 2]] e [[Outro]]', 'outros títulos ficam' );
+} );
+
+test( 'relinkText: redirecionamento vira [[Novo]], com a âncora', () => {
+	const { ronda } = amb();
+
+	assert.strictEqual(
+		ronda.relinkText( '#REDIRECIONAMENTO [[Antigo#Seção]]\n{{R de outro nome}}', 0, 'Antigo', 'Novo', { redirect: true } ),
+		'#REDIRECIONAMENTO [[Novo#Seção]]\n{{R de outro nome}}' );
+} );
+
+test( 'relinkText: domínio com aliases', () => {
+	const { ronda } = amb();
+	const r = ( t ) => ronda.relinkText( t, 4, 'Antiga', 'Wikipédia:Nova', { keepText: false } );
+
+	assert.strictEqual( r( '[[Wikipédia:Antiga]] [[WP:Antiga|x]] [[wikipedia:Antiga]]' ),
+		'[[Wikipédia:Nova]] [[Wikipédia:Nova|x]] [[Wikipédia:Nova]]' );
+} );
+
+test( 'relinkDefault: redirecionamentos e predefinições; o resto só sem redirecionamento', () => {
+	const { ronda } = amb();
+
+	assert.strictEqual( ronda.relinkDefault( { ns: 0, redirect: true }, true ), true );
+	assert.strictEqual( ronda.relinkDefault( { ns: 10 }, true ), true );
+	assert.strictEqual( ronda.relinkDefault( { ns: 0 }, true ), false );
+	assert.strictEqual( ronda.relinkDefault( { ns: 0 }, false ), true );
+} );
+
+const TEXTOS = {
+	R: '#REDIRECIONAMENTO [[Antigo]]',
+	Artigo: 'Texto com [[Antigo]].',
+	'Predefinição:Nav': '* [[Antigo]]',
+	'Discussão:X': 'Comentário: [[Antigo]] ~~~~'
+};
+
+function janela( redirectKept, rondaConfig ) {
+	const a = amb( {
+		rondaConfig: rondaConfig,
+		responder: ( p ) => {
+			if ( p.list === 'backlinks' ) {
+				return { query: { backlinks: [
+					{ title: 'Antigo', ns: 0, redirect: true },
+					{ title: 'R', ns: 0, redirect: true },
+					{ title: 'Artigo', ns: 0 },
+					{ title: 'Predefinição:Nav', ns: 10 },
+					{ title: 'Discussão:X', ns: 1 }
+				] } };
+			}
+			if ( p.prop === 'revisions' && TEXTOS[ p.titles ] !== undefined ) {
+				return { query: { pages: [ { title: p.titles, revisions: [ { slots: { main: { content: TEXTOS[ p.titles ] } } } ] } ] } };
+			}
+		}
+	} );
+
+	a.ronda.relink.open( { from: 'Antigo', to: 'Novo', ns: 0, title: 'Antigo', redirectKept: redirectKept } );
+	return a;
+}
+
+function lista( a ) {
+	const $d = a.$( '.ronda-dialog' ).last();
+
+	return [ ...$d.find( '.ronda-list input[type=checkbox]' ).map( ( i, el ) => a.$( el ).parent().text() + ( el.checked ? ' ✓' : '' ) ).get() ];
+}
+
+test( 'janela: com redirecionamento, vêm marcados só o redirecionamento e a predefinição; discussões ficam de fora', async () => {
+	const a = janela( true );
+
+	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
+	assert.deepStrictEqual( lista( a ), [ 'R (redirecionamento) ✓', 'Artigo', 'Predefinição:Nav ✓' ],
+		'o próprio título antigo não entra; Discussão:X começa filtrada' );
+
+	a.$( '.ronda-dialog' ).last().parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length === 2 );
+	const edits = a.escritas( 'edit' );
+
+	assert.deepStrictEqual( [ ...edits.map( ( e ) => e.title ) ], [ 'R', 'Predefinição:Nav' ] );
+	assert.strictEqual( edits[ 0 ].text, '#REDIRECIONAMENTO [[Novo]]' );
+	assert.strictEqual( edits[ 1 ].text, '* [[Novo|Antigo]]' );
+	assert.match( edits[ 0 ].summary, /^Religar: \[\[Antigo\]\] → \[\[Novo\]\]/ );
+} );
+
+test( 'janela: sem redirecionamento, todas as páginas (menos discussões) vêm marcadas', async () => {
+	const a = janela( false );
+
+	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
+	assert.deepStrictEqual( lista( a ), [ 'R (redirecionamento) ✓', 'Artigo ✓', 'Predefinição:Nav ✓' ] );
+} );
+
+test( 'janela: acima do limite não edita nada', async () => {
+	const a = janela( false, { move: { relinkMax: 2 } } );
+
+	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
+	a.$( '.ronda-dialog' ).last().parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar( 80 );
+	assert.strictEqual( a.escritas( 'edit' ).length, 0 );
+	assert.ok( a.notificacoes.some( ( n ) => /limite é 2/.test( n ) ) );
+} );
+
+test( 'Mover: depois da moção aparece "Ajustar ligações…", que abre o Religar com o título antigo', async () => {
+	const a = amb( {
+		rights: [ 'edit', 'move' ],
+		ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
+		responder: ( p ) => {
+			if ( p.prop === 'info' && p.titles === 'Teste' ) {
+				return { query: { pages: [ { title: 'Teste', ns: 0, pageid: 5, lastrevid: 10 } ] } };
+			}
+			if ( p.list === 'backlinks' ) {
+				return { query: { backlinks: [ { title: 'Artigo', ns: 0 } ] } };
+			}
+		}
+	} );
+
+	a.ronda.getModule( 'mover' ).open( a.ronda.ctx );
+	await a.ate( () => a.$( '.ronda-dialog input[type=text]' ).length > 0 );
+	const $d = a.$( '.ronda-dialog' ).last();
+
+	$d.find( 'input[type=text]' ).first().val( 'Teste novo' ).trigger( 'input' ).trigger( 'change' );
+	$d.parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => /Ajustar ligações/.test( $d.parent().find( '.ui-dialog-buttonpane' ).text() ) );
+	assert.strictEqual( a.escritas( 'move' ).length, 1 );
+
+	$d.parent().find( '.ui-dialog-buttonpane button' ).filter( ( i, b ) => /Ajustar ligações/.test( a.$( b ).text() ) ).trigger( 'click' );
+	await a.ate( () => a.consultas.some( ( c ) => c.list === 'backlinks' ) );
+	assert.strictEqual( a.consultas.find( ( c ) => c.list === 'backlinks' ).bltitle, 'Teste' );
+} );

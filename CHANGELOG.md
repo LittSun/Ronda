@@ -3,6 +3,13 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.18 — 09/12/2026
+- **Ajustar ligações depois de mover (Religar)**: ao terminar uma moção, o Mover oferece **Ajustar ligações…**, que lista as páginas que ligam ao título antigo (inclusive redirecionamentos) e troca as ligações pelo título novo.
+  - Vêm marcados os redirecionamentos (que viraram duplos) e as predefinições; se a moção não deixou redirecionamento, todas as páginas. Discussões começam de fora.
+  - `[[Antigo]]` vira `[[Novo|Antigo]]` (ou `[[Novo]]`, desmarcando "Manter o texto exibido"); texto, âncora e ":" são mantidos; redirecionamentos ficam `[[Novo]]`.
+  - Os mesmos filtros do Lote (domínios, manter, tirar, regex, outra lista), agora num componente comum (`ronda.batch.filtersPanel`).
+  - No máximo 50 páginas por vez (`move.relinkMax`); `move.relink: false` tira o botão. Ficheiros e categorias ficam de fora.
+
 ## 0.17.17 — 08/12/2026
 - **Sem a marca oculta do Ronda**: os avisos deixam de levar `<!-- ronda-aviso:… -->` depois da assinatura, porque as predefinições padronizadas já deixam a própria marca. A opção "Deixar marca oculta depois de cada aviso" sai das preferências. As marcas antigas que já estão nas discussões continuam sendo lidas para sugerir o nível.
 
