@@ -148,13 +148,19 @@ ronda.catalog.maintenance = [
  *             não pede a confirmação de usuário bloqueado quando só ele é escolhido
  * ================================================================== */
 
-/** Avisos em série no formato Predefinição|nível|página */
-function serie( tpl ) {
-	return {
-		1: tpl + '|1|$pagina',
-		2: tpl + '|2|$pagina',
-		3: tpl + '|3|$pagina'
-	};
+/**
+ * Avisos em série no padrão Aviso-<tema><nível> (WP:AU):
+ * 1 = página, 2 = texto adicional, dif = endereço do diff.
+ * @param {string} prefixo Nome da série sem o nível (ex.: 'Aviso-spam')
+ * @param {string} [extra] Parâmetro 2 (ex.: '$descricao' no genérico)
+ */
+function serie( prefixo, extra ) {
+	var out = {};
+
+	[ 1, 2, 3 ].forEach( function ( n ) {
+		out[ n ] = prefixo + n + '|$pagina|' + ( extra || '' ) + '|dif=$dif';
+	} );
+	return out;
 }
 
 ronda.catalog.welcome = {
@@ -180,33 +186,34 @@ ronda.catalog.warnings = [
 
 	/* ---------------- Em série (níveis 1 a 3) ---------------- */
 	{ id: 'generico', group: 'Avisos em série', label: 'Genérico (erro em artigo)',
-		levels: { 1: 'aviso|$pagina', 2: 'aviso2|$pagina', 3: 'aviso3|$pagina' },
-		title: 'Aviso genérico sobre erro em artigo', summary: 'Aviso', match: [ 'subst:aviso|', 'predefinição:aviso|' ] },
-	{ id: 'vandalismo', group: 'Avisos em série', label: 'Vandalismo', levels: serie( 'Vandalismo' ),
+		levels: serie( 'Aviso-genérico', '$descricao' ),
+		fields: [ { key: 'descricao', label: 'Descrição do erro (opcional)' } ],
+		title: 'Aviso genérico sobre erro em artigo', summary: 'Aviso', match: [ 'subst:aviso|', 'predefinição:aviso|', 'aviso-genérico' ] },
+	{ id: 'vandalismo', group: 'Avisos em série', label: 'Vandalismo', levels: serie( 'Aviso-vandalismo' ),
 		title: 'Não vandalize os artigos', summary: 'Aviso sobre vandalismo', match: [ 'aviso-vandalismo' ] },
-	{ id: 'spam', group: 'Avisos em série', label: 'Spam', levels: serie( 'Av-Spam' ),
-		title: 'Não insira ligações externas inadequadas', summary: 'Aviso sobre spam', match: [ 'av-spam' ] },
-	{ id: 'publicidade', group: 'Avisos em série', label: 'Publicidade', levels: serie( 'Av-pub' ),
-		title: 'Não inclua informações promocionais', summary: 'Aviso sobre divulgação publicitária', match: [ 'av-pub' ] },
-	{ id: 'bpv', group: 'Avisos em série', label: 'Difamação (BPV)', levels: serie( 'Av-Bpv' ), welcome: false,
+	{ id: 'spam', group: 'Avisos em série', label: 'Spam', levels: serie( 'Aviso-spam' ),
+		title: 'Não insira ligações externas inadequadas', summary: 'Aviso sobre spam', match: [ 'av-spam', 'aviso-spam' ] },
+	{ id: 'publicidade', group: 'Avisos em série', label: 'Publicidade', levels: serie( 'Aviso-publicidade' ),
+		title: 'Não inclua informações promocionais', summary: 'Aviso sobre divulgação publicitária', match: [ 'av-pub', 'aviso-publicidade' ] },
+	{ id: 'bpv', group: 'Avisos em série', label: 'Difamação (BPV)', levels: serie( 'Aviso-bpv' ), welcome: false,
 		title: 'Não adicione conteúdo difamatório em biografias de pessoas vivas', summary: 'Aviso sobre difamação',
-		match: [ 'av-bpv', 'adição de difamação' ] },
-	{ id: 'teste', group: 'Avisos em série', label: 'Testes', levels: serie( 'Av-teste' ),
-		title: 'Não faça testes nos artigos', summary: 'Aviso sobre testes', match: [ 'av-teste' ] },
+		match: [ 'av-bpv', 'aviso-bpv', 'adição de difamação' ] },
+	{ id: 'teste', group: 'Avisos em série', label: 'Testes', levels: serie( 'Aviso-teste' ),
+		title: 'Não faça testes nos artigos', summary: 'Aviso sobre testes', match: [ 'av-teste', 'aviso-teste' ] },
 	{ id: 'fontes', group: 'Avisos em série', label: 'Cite fontes',
-		levels: { 1: 'Aviso-cite fonte|$pagina', 2: 'Aviso-cite fonte|$pagina|2', 3: 'Aviso-cite fonte|$pagina|3' },
+		levels: serie( 'Aviso-cite fonte' ),
 		title: 'Faltou citar fontes', summary: 'Aviso sobre falta de fontes', match: [ 'aviso-cite fonte' ] },
 	{ id: 'ia', group: 'Avisos em série', label: 'Uso de IA', levels: serie( 'Aviso-IA' ),
 		title: 'Não use IA para editar artigos', summary: 'Aviso sobre uso de IA', match: [ 'aviso-ia' ] },
 	{ id: 'mocao', group: 'Avisos em série', label: 'Moção indevida', levels: serie( 'Aviso-moção' ),
 		title: 'Não mova páginas indevidamente', summary: 'Aviso sobre moção indevida', match: [ 'aviso-moção' ] },
-	{ id: 'remocao', group: 'Avisos em série', label: 'Remoção de conteúdo', levels: serie( 'Av-Remoção' ),
-		title: 'Não remova conteúdo dos artigos', summary: 'Aviso sobre remoção de conteúdos', match: [ 'av-remoção' ] },
+	{ id: 'remocao', group: 'Avisos em série', label: 'Remoção de conteúdo', levels: serie( 'Aviso-remoção' ),
+		title: 'Não remova conteúdo dos artigos', summary: 'Aviso sobre remoção de conteúdos', match: [ 'av-remoção', 'aviso-remoção' ] },
 	{ id: 'tag', group: 'Avisos em série', label: 'Remoção de marcação', levels: serie( 'Aviso-tag' ),
 		title: 'Não remova predefinições de manutenção', summary: 'Aviso sobre remoção de predefinições de manutenção' },
-	{ id: 'ataques', group: 'Avisos em série', label: 'Ataques pessoais', levels: serie( 'Av-nfap' ),
-		title: 'Não faça ataques pessoais', summary: 'Aviso sobre ataques pessoais', match: [ 'av-nfap' ] },
-	{ id: 'forum', group: 'Avisos em série', label: 'Discussão como fórum', levels: serie( 'Aviso-não é um fórum' ), welcome: false,
+	{ id: 'ataques', group: 'Avisos em série', label: 'Ataques pessoais', levels: serie( 'Aviso-ataque' ),
+		title: 'Não faça ataques pessoais', summary: 'Aviso sobre ataques pessoais', match: [ 'av-nfap', 'aviso-ataque' ] },
+	{ id: 'forum', group: 'Avisos em série', label: 'Discussão como fórum', levels: serie( 'Aviso-fórum' ), welcome: false,
 		title: 'Não use páginas de discussão como fórum', summary: 'Aviso de uso de páginas de discussão como fórum' },
 
 	/* ---------------- Fontes e conteúdo ---------------- */

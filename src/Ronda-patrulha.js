@@ -120,8 +120,12 @@ function marker( item, level, date ) {
  */
 function build( item, level, values, opts ) {
 	var key, text,
-		v = { nivel: level || '' };
+		v = { nivel: level || '', dif: '' };
 
+	// Campos opcionais e o diff que não vierem preenchidos saem vazios (e são retirados do fim)
+	( item.fields || [] ).forEach( function ( f ) {
+		v[ f.key ] = '';
+	} );
 	for ( key in values ) {
 		if ( Object.prototype.hasOwnProperty.call( values, key ) ) {
 			v[ key ] = values[ key ];
@@ -140,16 +144,56 @@ function build( item, level, values, opts ) {
 	return text;
 }
 
+var MESES = [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
+	'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ];
+
+/** Nome da série (prefixo sem o nível) a partir do código do nível 1: 'Aviso-spam1|…' → 'Aviso-spam' */
+function seriesName( item ) {
+	var c = item.levels && item.levels[ 1 ];
+
+	return c ? c.split( '|' )[ 0 ].replace( /1$/, '' ).trim() : '';
+}
+
+/** Data de uma assinatura da pt.wiki ("15h30min de 8 de dezembro de 2026 (UTC)") em ms, ou NaN */
+function signatureTime( s ) {
+	var m = /(\d{1,2})h(\d{2})min de (\d{1,2}) de ([a-zç]+) de (\d{4}) \(UTC\)/i.exec( s || '' ),
+		month = m ? MESES.indexOf( m[ 4 ].toLowerCase() ) : -1;
+
+	return month === -1 ? NaN : Date.UTC( Number( m[ 5 ] ), month, Number( m[ 3 ] ), Number( m[ 1 ] ), Number( m[ 2 ] ) );
+}
+
+/**
+ * Marcas padronizadas das predefinições de aviso em série:
+ * <!-- Substituído da Predefinição:Aviso-spam2 --> seguida da assinatura (mesma linha).
+ * @return {Array} [ { level, time } ]
+ */
+function standardMarks( item, text ) {
+	var m, re, name = seriesName( item ), out = [];
+
+	if ( !name ) {
+		return out;
+	}
+	// Primeira letra sem distinção de maiúsculas; espaço e sublinhado equivalentes
+	re = new RegExp( '<!--\\s*Substitu[íi]do da Predefinição:\\s*[' + escapeRe( name.charAt( 0 ).toUpperCase() ) +
+		escapeRe( name.charAt( 0 ).toLowerCase() ) + ']' +
+		escapeRe( name.slice( 1 ) ).replace( /[ _]/g, '[ _]' ) + '([1-3])\\s*-->([^\\n]*)', 'g' );
+	while ( ( m = re.exec( text || '' ) ) ) {
+		out.push( { level: Number( m[ 1 ] ), time: signatureTime( m[ 2 ] ) } );
+	}
+	return out;
+}
+
 /**
  * Aviso mais alto desta série já recebido dentro da janela.
- * Fontes: marcas do Ronda no texto atual e resumos de edição do histórico
+ * Fontes: marca padronizada das predefinições (<!-- Substituído da Predefinição:Aviso-x2 -->,
+ * com a data da assinatura), marcas do Ronda no texto atual e resumos de edição do histórico
  * ("Aviso sobre X", "Segundo aviso sobre X", "Bem vindo + Aviso sobre X"…).
  * @param {Object} item
  * @param {Array} revisions [ { timestamp, comment } ] da discussão do usuário
  * @param {string} text Conteúdo atual da discussão
  * @param {number} now Data atual (ms)
  * @param {number} days Janela, em dias
- * @return {Object|null} { level, time, source: 'ronda' | 'resumo' }
+ * @return {Object|null} { level, time, source: 'predefinicao' | 'ronda' | 'resumo' }
  */
 function previous( item, revisions, text, now, days ) {
 	var m, re,
@@ -170,6 +214,10 @@ function previous( item, revisions, text, now, days ) {
 			best = { level: level, time: time, source: source };
 		}
 	}
+
+	standardMarks( item, text ).forEach( function ( x ) {
+		consider( x.level, x.time, 'predefinicao' );
+	} );
 
 	re = new RegExp( '<!-- ronda-aviso:' + escapeRe( item.id ) + '(?::(\\d))?:(\\d{4}-\\d{2}-\\d{2}) -->', 'g' );
 	while ( ( m = re.exec( text || '' ) ) ) {
@@ -357,6 +405,9 @@ ronda.warnings = {
 	needsPage: needsPage,
 	summaryFor: summaryFor,
 	previous: previous,
+	seriesName: seriesName,
+	signatureTime: signatureTime,
+	difUrl: difUrl,
 	suggest: suggest,
 	confirmations: confirmations,
 	blockOf: blockOf,
@@ -611,6 +662,16 @@ function checksField( f, $params ) {
  * @param {Object|null} plan Resultado de loadRevertPlan()
  * @param {Object} [standing] Resultado de loadStanding(): { block, edits }
  */
+/** Endereço do diff da edição em questão (parâmetro dif= dos avisos em série), ou '' */
+function difUrl( ctx ) {
+	var id = ctx && ctx.newId,
+		server = mw.config.get( 'wgServer' );
+
+	return id && server && ( ctx.type === 'diff' || ctx.type === 'rollback' )
+		? server + ( mw.config.get( 'wgScript' ) || '/w/index.php' ) + '?diff=' + id
+		: '';
+}
+
 function showForm( ctx, mode, talk, plan, standing ) {
 	var $dlg, $revertBox, $warnBox, cbForce, cbRollback, $comment, $revertNow,
 		revertedEarly = false,
@@ -797,7 +858,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 
 				if ( prev ) {
 					$note = $( '<div class="ronda-warn-note"></div>' ).text(
-						ronda.msg( 'patrulha-ultimo-aviso-desta-serie-em', LEVEL_ORDINAL[ prev.level ], formatDate( prev.time ), prev.source === 'ronda' ? ronda.msg( 'patrulha-marca-do-ronda' ) : ronda.msg( 'patrulha-pelo-resumo-da-edicao' ) )
+						ronda.msg( 'patrulha-ultimo-aviso-desta-serie-em', LEVEL_ORDINAL[ prev.level ], formatDate( prev.time ), prev.source === 'predefinicao' ? ronda.msg( 'patrulha-marca-da-predefinicao' ) : prev.source === 'ronda' ? ronda.msg( 'patrulha-marca-do-ronda' ) : ronda.msg( 'patrulha-pelo-resumo-da-edicao' ) )
 					);
 					$params.append( $note );
 				}
@@ -914,7 +975,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			chosen = [];
 
 		items.forEach( function ( it ) {
-			var values = { pagina: ronda.templateSafe( page ) },
+			var values = { pagina: ronda.templateSafe( page ), dif: difUrl( ctx ) },
 				level = it.$level ? Number( it.$level.val() ) : null;
 
 			if ( !it.cb.isChecked() ) {

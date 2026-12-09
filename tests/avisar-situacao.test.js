@@ -120,7 +120,7 @@ test( 'Avisar: "Enviar mesmo assim" grava o aviso do usuário bloqueado', async 
 	await a.ate( () => a.escritas( 'edit' ).length > 0 );
 
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].title, TALK );
-	assert.match( a.escritas( 'edit' )[ 0 ].appendtext, /Vandalismo\|1/ );
+	assert.match( a.escritas( 'edit' )[ 0 ].appendtext, /Aviso-vandalismo1\|/ );
 } );
 
 test( 'Avisar: bloqueio sem prazo e parcial; notificação de bloqueio não pede confirmação', async () => {
