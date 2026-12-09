@@ -96,7 +96,7 @@ Portado do "Mover" do FastButtons: domínio e novo título, motivo (do `MediaWik
 - **Ajustar ligações… (Religar)**: depois de uma moção bem-sucedida (exceto de ficheiros e categorias), o botão abre a lista das páginas que ligam ao título antigo (`list=backlinks`, com os redirecionamentos), com os mesmos filtros do Lote, e troca as ligações pelo título novo, uma edição por página.
   - Vêm marcados: os redirecionamentos para o título antigo, que viraram redirecionamentos duplos, e as predefinições, porque as navboxes só põem em negrito a ligação direta. Se a moção não deixou redirecionamento, todas as páginas vêm marcadas. As discussões começam filtradas, para não mexer em comentários alheios.
   - [[Antigo]] vira [[Novo|Antigo]] (opção "Manter o texto exibido", padrão) ou [[Novo]]; [[Antigo|texto]] vira [[Novo|texto]]; a âncora e o ":" inicial são mantidos; num redirecionamento, sempre [[Novo]].
-  - No máximo `move.relinkMax` páginas por vez (50); acima disso, o Ronda sugere pedir a um robô. Ligações que vêm de predefinições não estão no texto da página e aparecem no registro como "não encontrada".
+  - Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15; acima do máximo, o Ronda sugere dividir a lista ou pedir a um robô. Ligações que vêm de predefinições não estão no texto da página e aparecem no registro como "não encontrada".
   - Desligue o botão com `move.relink: false`.
 
 ### Eliminação por consenso (inclusive conjunta)
@@ -165,6 +165,7 @@ Módulo `impugnar` (em `Ronda-paginas.js`). Numa ER, não aparece para quem pode
   - remove as linhas de `<gallery>`;
   - comenta os parâmetros de infocaixa (`| imagem = X.jpg`).
 - Edita as páginas uma a uma, com barra de progresso e registro do resultado de cada uma. Ligações vindas de predefinições são listadas para revisão manual.
+- Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15.
 
 ### Bloqueio
 - Detecta bloqueios de intervalo que já cobrem o IP e os bloqueios do próprio alvo. **Multibloqueio**: se o alvo já está bloqueado, um menu "O que fazer" lista cada bloqueio (número, total/parcial, autor, prazo, motivo) e deixa escolher entre alterar um deles (`id`, com as opções preenchidas a partir dele), acrescentar outro bloqueio (`newblock`) ou remover um deles (`action=unblock` com `id`, motivo opcional; reversores só removem bloqueios feitos por eles).
@@ -209,7 +210,7 @@ Só o link **vandalismo** usa a reversão rápida da API, e só para quem tem o 
 
 ### Restaurar e Lote
 - **Restaurar**: numa página eliminada, mostra quantas edições existem e o último registro de eliminação e restaura a página (e, se quiser, a discussão).
-- **Lote**: carrega páginas de uma origem — ligações da página atual, membros da categoria, páginas criadas pelo usuário (nas contribuições e na página/discussão de usuário), um prefixo ou uma lista digitada (até 50) — e elimina (com as discussões, se quiser), restaura ou protege as marcadas, uma a uma, com registro. Eliminar só oferece páginas existentes; restaurar, só as eliminadas; proteger usa criação para as inexistentes. Depois de carregar, a seção **Filtros** (como o filtro de listas do AWB) restringe a lista: domínios presentes, com a contagem; manter só os títulos que contêm um texto; tirar os que contêm outro; expressões regulares (opcional); e comparação com outra lista (tirar as que estão nela ou manter só as que também estão). Só as páginas que passam pelos filtros são executadas.
+- **Lote**: carrega páginas de uma origem — ligações da página atual, membros da categoria, páginas criadas pelo usuário (nas contribuições e na página/discussão de usuário), um prefixo ou uma lista digitada (até 50) — e elimina (com as discussões, se quiser), restaura ou protege as marcadas, uma a uma, com registro. Eliminar só oferece páginas existentes; restaurar, só as eliminadas; proteger usa criação para as inexistentes. Depois de carregar, a seção **Filtros** (como o filtro de listas do AWB) restringe a lista: domínios presentes, com a contagem; manter só os títulos que contêm um texto; tirar os que contêm outro; expressões regulares (opcional); e comparação com outra lista (tirar as que estão nela ou manter só as que também estão). Só as páginas que passam pelos filtros são executadas. Toda execução pede confirmação, com o número de páginas, e cada operação tem no máximo `batch.max` páginas (50); acima disso, nada é feito e o Ronda sugere dividir a lista.
 - Cada ação usa o menu de motivos oficial (eliminação, restauro, proteção). Na eliminação, o menu é expandido para cada domínio das páginas carregadas e os motivos são juntados (com os de ficheiros e as regras do catálogo, se for o caso).
 
 ### Preferências
@@ -318,8 +319,11 @@ window.rondaConfig = {
 	},
 	move: {
 		deleteReason: '[[WP:ER|ER]] R2: eliminado para permitir a moção de [[$1]]',  // $1 = página movida
-		relink: true,                   // botão "Ajustar ligações…" depois de mover
-		relinkMax: 50                   // máximo de páginas editadas de uma vez pelo Religar
+		relink: true                    // botão "Ajustar ligações…" depois de mover
+	},
+	batch: {                            // Lote, Desligar e Religar
+		max: 50,                        // máximo de páginas por operação
+		confirmFrom: 15                 // confirmação a partir deste número (o Lote confirma sempre)
 	},
 	removals: {
 		bytes: 2000                     // Filas › Grandes remoções: tiraram pelo menos N bytes
@@ -517,6 +521,7 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.userInfo` | Funções puras do painel do usuário (grupos, atividade, bloqueios anteriores, datas dos grupos, faixa de IP) |
 | `ronda.withCatalogRules( domínios, grupos )` | Aplica `ronda.catalog.deletionReasons` a um menu de motivos |
 | `ronda.unlinkNamespaces( ctx )` | Domínios do Desligar para a página |
+| `ronda.batchGuard( n, pergunta, botão, { always } )` | Limites das ações em lote: recusa acima de `batch.max`; confirma a partir de `batch.confirmFrom` (ou sempre) |
 | `ronda.batch` | Funções puras do Lote (lista de títulos, junção de menus de motivos, filtros) e `ronda.batch.filtersPanel( aoMudar )`, o painel de filtros reaproveitado pelo Religar |
 
 

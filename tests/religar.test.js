@@ -113,7 +113,7 @@ test( 'janela: sem redirecionamento, todas as páginas (menos discussões) vêm 
 } );
 
 test( 'janela: acima do limite não edita nada', async () => {
-	const a = janela( false, { move: { relinkMax: 2 } } );
+	const a = janela( false, { batch: { max: 2 } } );
 
 	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
 	a.$( '.ronda-dialog' ).last().parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
@@ -148,4 +148,53 @@ test( 'Mover: depois da moção aparece "Ajustar ligações…", que abre o Reli
 	$d.parent().find( '.ui-dialog-buttonpane button' ).filter( ( i, b ) => /Ajustar ligações/.test( a.$( b ).text() ) ).trigger( 'click' );
 	await a.ate( () => a.consultas.some( ( c ) => c.list === 'backlinks' ) );
 	assert.strictEqual( a.consultas.find( ( c ) => c.list === 'backlinks' ).bltitle, 'Teste' );
+} );
+
+test( 'batchGuard: acima do máximo recusa; a partir de confirmFrom pede confirmação; abaixo segue direto', async () => {
+	const a = amb( { rondaConfig: { batch: { max: 50, confirmFrom: 15 } } } );
+	const estado = ( p ) => { let r = 'pendente'; p.then( () => { r = 'seguiu'; }, () => { r = 'parou'; } ); return () => r; };
+
+	const acima = estado( a.ronda.batchGuard( 51, 'Mais de 50?', 'Sim' ) );
+	const abaixo = estado( a.ronda.batchGuard( 14, 'Catorze?', 'Sim' ) );
+	await a.esperar();
+	assert.strictEqual( acima(), 'parou' );
+	assert.ok( a.notificacoes.some( ( n ) => /51 páginas escolhidas; o limite é 50/.test( n ) ) );
+	assert.strictEqual( abaixo(), 'seguiu', 'sem confirmação abaixo de 15' );
+
+	const quinze = estado( a.ronda.batchGuard( 15, 'Quinze?', 'Sim' ) );
+	await a.esperar();
+	assert.strictEqual( quinze(), 'pendente', 'espera a confirmação' );
+	assert.match( a.$( '.ronda-dialog' ).last().text(), /Quinze\?/ );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar();
+	assert.strictEqual( quinze(), 'seguiu' );
+
+	const sempre = estado( a.ronda.batchGuard( 2, 'Duas?', 'Sim', { always: true } ) );
+	await a.esperar();
+	assert.strictEqual( sempre(), 'pendente', 'com always, confirma qualquer número' );
+} );
+
+test( 'Desligar: a partir de 15 páginas, pede confirmação antes de editar', async () => {
+	const titulos = Array.from( { length: 16 }, ( _, i ) => 'P' + i );
+	const a = amb( {
+		rights: [ 'edit', 'delete' ],
+		ctx: { type: 'view', ns: 0, page: 'Alvo', title: 'Alvo', exists: true },
+		responder: ( p ) => {
+			if ( p.list === 'backlinks' ) {
+				return { query: { backlinks: titulos.map( ( t ) => ( { title: t, ns: 0 } ) ) } };
+			}
+			if ( p.prop === 'revisions' && titulos.includes( p.titles ) ) {
+				return { query: { pages: [ { title: p.titles, revisions: [ { slots: { main: { content: 'Ver [[Alvo]].' } } } ] } ] } };
+			}
+		}
+	} );
+
+	a.ronda.getModule( 'desligar' ).open( a.ronda.ctx );
+	await a.ate( () => a.$( '.ronda-dialog .ronda-item' ).length === 16 );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => /Remover as ligações em 16 páginas\?/.test( a.$( '.ronda-dialog' ).last().text() ) );
+	assert.strictEqual( a.escritas( 'edit' ).length, 0, 'nada antes de confirmar' );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => a.escritas( 'edit' ).length === 16 );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].text, 'Ver Alvo.' );
 } );
