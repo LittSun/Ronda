@@ -492,6 +492,13 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-welcome {
 	margin: 0.3em 0;
 }
 
+/* Espaço entre a caixa e o texto (sem ele, o texto encostava na caixa) */
+.ronda-form .ronda-check > input[ type="checkbox" ],
+.ronda-form .ronda-check > input[ type="radio" ] {
+	margin: 0 0.4em 0 0;
+	vertical-align: middle;
+}
+
 .ronda-form fieldset {
 	margin: 0.6em 0;
 }
@@ -1008,6 +1015,11 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-dialog-buttonpane .ui-button.
  * usar as variáveis do Codex. Os botões azul e vermelho ficam como estão.
  * ------------------------------------------------------------------ */
 
+html.skin-theme-clientpref-night .ronda-overlay.ui-widget-overlay {
+	background: #000;
+	opacity: 0.6;
+}
+
 html.skin-theme-clientpref-night .ronda-tooltip.ui-tooltip,
 html.skin-theme-clientpref-night .ronda-menu.ui-menu {
 	background: var( --background-color-base, #101418 );
@@ -1092,6 +1104,11 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 }
 
 @media screen and ( prefers-color-scheme: dark ) {
+
+	html.skin-theme-clientpref-os .ronda-overlay.ui-widget-overlay {
+		background: #000;
+		opacity: 0.6;
+	}
 
 	html.skin-theme-clientpref-os .ronda-tooltip.ui-tooltip,
 	html.skin-theme-clientpref-os .ronda-menu.ui-menu {
@@ -1308,8 +1325,43 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 	padding: 0.6em 0.2em 0;
 }
 
+/* Abas, painéis e grupos dentro dos diálogos: o tema do jQuery UI dá a todo
+   .ui-widget-content texto escuro fixo (#222/#333), que some no modo escuro;
+   aqui seguem as cores do diálogo (variáveis do Codex) */
+html:not( .ronda-tema-original ) .ronda-dialog .ui-dialog-content .ui-widget-content {
+	color: inherit;
+}
+
+html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs,
+html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-panel {
+	color: inherit;
+	background: transparent;
+}
+
+html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav {
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid var( --border-color-subtle, #c8ccd1 );
+	border-radius: 0;
+}
+
+html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li {
+	background: transparent;
+	border: 0;
+}
+
+html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li a {
+	color: var( --color-base, #202122 );
+}
+
+html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li.ui-tabs-active a {
+	color: var( --color-progressive, #36c );
+	box-shadow: inset 0 -2px 0 var( --color-progressive, #36c );
+}
+
 .ronda-prefs-ajuda {
 	margin: 0 0 0.6em;
+	color: var( --color-subtle, #54595d );
 }
 
 .ronda-prefs-oculto {

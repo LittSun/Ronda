@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.19',
+		version: '0.17.20',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -1575,6 +1575,9 @@ ronda.ui.dialog = function ( opts ) {
 			$dlg.dialog( 'destroy' ).remove();
 		}
 	} );
+
+	// Fundo escurecido próprio, para o modo escuro (o do tema do jQuery UI é cinza-claro)
+	$( '.ui-widget-overlay' ).last().addClass( 'ronda-overlay' );
 
 	// Ctrl+Enter (Cmd+Enter no Mac): o botão principal do diálogo, de onde estiver o foco
 	$dlg.closest( '.ui-dialog' ).on( 'keydown', function ( e ) {
@@ -4011,6 +4014,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.20', 'Modo escuro: textos das Preferências e de outros diálogos com abas legíveis, e fundo escurecido atrás das janelas' ],
 		[ '0.17.19', 'Lote, Desligar e Religar: no máximo 50 páginas por operação, com confirmação a partir de 15' ],
 		[ '0.17.18', 'Mover: depois da moção, "Ajustar ligações…" troca as ligações para o título antigo, com os filtros do Lote' ],
 		[ '0.17.17', 'Avisar: os avisos não levam mais a marca oculta do Ronda, só a das predefinições; a opção de deixar a marca sai das preferências' ],

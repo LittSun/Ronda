@@ -3,6 +3,14 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.20 — 09/12/2026
+- **Modo escuro** (noturno ou automático) nos diálogos:
+  - o texto dentro de abas, painéis e grupos (como nas Preferências) seguia o cinza-escuro fixo do tema do jQuery UI e quase sumia; agora usa as cores do diálogo;
+  - as abas usam as cores do Codex, com a ativa sublinhada;
+  - o fundo atrás de um diálogo do Ronda escurece a página, em vez de clareá-la com o cinza do tema;
+  - a frase de ajuda de cada aba das Preferências usa a cor secundária do tema.
+- Espaço entre a caixa de marcar e o texto nas opções.
+
 ## 0.17.19 — 09/12/2026
 - **Limites das ações em lote** (`batch`), para o Lote, o Desligar e o Religar:
   - no máximo **50 páginas por operação** (`batch.max`); acima disso, nada é feito e o Ronda sugere dividir a lista ou pedir a um robô;
