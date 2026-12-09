@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.15',
+		version: '0.17.16',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3980,6 +3980,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.16', 'Avisar: 23 avisos novos, para cobrir as predefinições não obsoletas de WP:AU (R3R, rede social, Pab, Fale com a Wikipédia, bloqueios por verificação, IP partilhado e outros)' ],
 		[ '0.17.15', 'ER com várias regras: o aviso ao criador ({{Aviso-ER}}) passa a mandar cada regra no seu parâmetro, como o FastButtons' ],
 		[ '0.17.14', 'Janelas fecham sozinhas quando tudo dá certo (com Próxima da fila), Tentar de novo só o que falhou, Ctrl+Enter, Esc pergunta antes de descartar texto, opções rápidas na hora, copiar nome e faixa, diff da reversão rápida e Recusar ER no lugar do Impugnar para quem elimina' ],
 		[ '0.17.13', 'Edições suas também ganham os links rápidos: [desfazer | +comentário], na hora e sem confirmação' ],
