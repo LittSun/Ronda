@@ -210,7 +210,9 @@ importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [
 |-
 | <code>move.relink</code> || <code>true</code> || Mostra '''Ajustar ligações…''' depois de mover.
 |-
-| <code>move.relinkMax</code> || <code>50</code> || Máximo de páginas editadas de uma vez ao ajustar ligações.
+| <code>batch.max</code> || <code>50</code> || Máximo de páginas por operação no Lote, no Desligar e no Religar.
+|-
+| <code>batch.confirmFrom</code> || <code>15</code> || Desligar e Religar pedem confirmação a partir deste número de páginas. O Lote confirma sempre.
 |-
 | <code>unlink.namespaces</code> || <code>'0'</code> || Domínios do Desligar, separados por <code>&#124;</code> ou em lista, como <code>[ 0, 14 ]</code>.
 |-

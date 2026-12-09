@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.18',
+		version: '0.17.19',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -149,8 +149,12 @@ var uid = 0,
 			move: {
 				// Eliminação do destino antes de mover; $1 = página que será movida para lá
 				deleteReason: '[[WP:ER|ER]] R2: eliminado para permitir a moção de [[$1]]',
-				relink: true,         // botão "Ajustar ligações" (Religar) depois de mover
-				relinkMax: 50         // máximo de páginas editadas de uma vez pelo Religar
+				relink: true          // botão "Ajustar ligações" (Religar) depois de mover
+			},
+			// Ações em lote (Lote, Desligar, Religar)
+			batch: {
+				max: 50,              // máximo de páginas por operação
+				confirmFrom: 15       // pedir confirmação a partir deste número (o Lote confirma sempre)
 			},
 			// Filas › Grandes remoções: edições que tiraram pelo menos este número de bytes
 			removals: {
@@ -940,6 +944,30 @@ ronda.fail = function ( code, data ) {
 		: ronda.msg( 'core-erro', code || 'desconhecido' );
 
 	mw.notify( msg, { type: 'error', title: ronda.msg( 'core-nome' ), autoHide: false } );
+};
+
+/**
+ * Limites das ações em lote (Lote, Desligar, Religar): acima de batch.max páginas
+ * nada é feito; a partir de batch.confirmFrom (ou sempre, com o.always), pede confirmação.
+ * @param {number} count Páginas escolhidas
+ * @param {string} question Texto da confirmação
+ * @param {string} okLabel Botão que confirma
+ * @param {Object} [o] { always: confirmar com qualquer número }
+ * @return {jQuery.Promise} resolvida para seguir; rejeitada se passou do limite ou foi cancelada
+ */
+ronda.batchGuard = function ( count, question, okLabel, o ) {
+	var cfg = ronda.config.batch || {},
+		max = Number( cfg.max ) || 50,
+		from = Number( cfg.confirmFrom ) || 15;
+
+	if ( count > max ) {
+		mw.notify( ronda.msg( 'core-lote-limite', count, max ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+		return $.Deferred().reject( 'ronda-batch-limit' ).promise();
+	}
+	if ( ( o && o.always ) || count >= from ) {
+		return ronda.ui.confirm( question, okLabel );
+	}
+	return $.Deferred().resolve().promise();
 };
 
 /**
@@ -2948,7 +2976,8 @@ ronda.PREFS = [
 	[ 'unlink.namespaces', ronda.msg( 'core-dominios-onde-o-desligar-remove-ligacoes' ), 'text' ],
 	[ 'unlink.currentNamespace', ronda.msg( 'core-desligar-tambem-no-dominio-da-propria' ), 'check' ],
 	[ 'move.relink', ronda.msg( 'core-religar-depois-de-mover' ), 'check' ],
-	[ 'move.relinkMax', ronda.msg( 'core-religar-maximo' ), 'number', { min: 1 } ],
+	[ 'batch.max', ronda.msg( 'core-lote-maximo' ), 'number', { min: 1 } ],
+	[ 'batch.confirmFrom', ronda.msg( 'core-lote-confirmar-a-partir' ), 'number', { min: 1 } ],
 	[ 'maintenance.namespaces', ronda.msg( 'core-dominios-do-botao-manutencao-ex-0' ), 'list' ],
 	{ section: 'Barra' },
 	[ 'paletteKey', ronda.msg( 'core-paleta-atalho' ), 'text' ],
@@ -3982,6 +4011,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.19', 'Lote, Desligar e Religar: no máximo 50 páginas por operação, com confirmação a partir de 15' ],
 		[ '0.17.18', 'Mover: depois da moção, "Ajustar ligações…" troca as ligações para o título antigo, com os filtros do Lote' ],
 		[ '0.17.17', 'Avisar: os avisos não levam mais a marca oculta do Ronda, só a das predefinições; a opção de deixar a marca sai das preferências' ],
 		[ '0.17.16', 'Avisar: avisos em série no padrão novo da WP:AU (Aviso-spam1, Aviso-spam2…), com o diff da edição e a descrição do erro no genérico; o nível anterior passa a ser lido pela marca das próprias predefinições' ],

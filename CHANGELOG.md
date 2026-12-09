@@ -3,6 +3,12 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.19 — 09/12/2026
+- **Limites das ações em lote** (`batch`), para o Lote, o Desligar e o Religar:
+  - no máximo **50 páginas por operação** (`batch.max`); acima disso, nada é feito e o Ronda sugere dividir a lista ou pedir a um robô;
+  - **confirmação a partir de 15 páginas** (`batch.confirmFrom`) no Desligar e no Religar, com o número de páginas. O Lote continua confirmando qualquer execução.
+  - `move.relinkMax` deixa de existir: o Religar usa `batch.max`.
+
 ## 0.17.18 — 09/12/2026
 - **Ajustar ligações depois de mover (Religar)**: ao terminar uma moção, o Mover oferece **Ajustar ligações…**, que lista as páginas que ligam ao título antigo (inclusive redirecionamentos) e troca as ligações pelo título novo.
   - Vêm marcados os redirecionamentos (que viraram duplos) e as predefinições; se a moção não deixou redirecionamento, todas as páginas. Discussões começam de fora.

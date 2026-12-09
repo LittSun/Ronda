@@ -671,7 +671,13 @@ function showDialog( ctx, titles, truncated, options ) {
 		if ( !selected.length ) {
 			return;
 		}
+		ronda.batchGuard( selected.length, ronda.msg( 'admin-desligar-confirmar', selected.length ), ronda.msg( 'admin-remover-ligacoes' ) )
+			.then( function () {
+				execute( selected, summary );
+			}, function () {} );
+	}
 
+	function execute( selected, summary ) {
 		ronda.ui.setBusy( $dlg, true );
 		$list.find( 'input' ).prop( 'disabled', true );
 		$progress.show().progressbar( { value: 0 } );
@@ -810,7 +816,7 @@ function openRelink( o ) {
 				return { title: p.title, ns: p.ns, redirect: !!p.redirect, checked: relinkDefault( p, o.redirectKept ) };
 			} ),
 			truncated = !!data[ 'continue' ],
-			max = Number( ronda.config.move.relinkMax ) || 50,
+			max = Number( ( ronda.config.batch || {} ).max ) || 50,
 			offTalk = {},
 			filters = filtersOrNull(),
 			cbKeep = ronda.ui.checkbox( ronda.msg( 'admin-religar-manter-texto' ), true ),
@@ -868,11 +874,13 @@ function openRelink( o ) {
 			if ( !chosen.length ) {
 				return;
 			}
-			if ( chosen.length > max ) {
-				mw.notify( ronda.msg( 'admin-religar-limite', chosen.length, max ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
-				return;
-			}
+			ronda.batchGuard( chosen.length, ronda.msg( 'admin-religar-confirmar', chosen.length ), ronda.msg( 'admin-religar-botao' ) )
+				.then( function () {
+					execute( chosen, summary, keepText );
+				}, function () {} );
+		}
 
+		function execute( chosen, summary, keepText ) {
 			ronda.ui.setBusy( $dlg, true );
 			$list.find( 'input' ).prop( 'disabled', true );
 			$progress.show().progressbar( { value: 0 } );
@@ -2640,9 +2648,10 @@ function openBatch( ctx, options ) {
 
 		function confirmRun( a, chosen, reason, expiry ) {
 			// Confirmação com a contagem, antes de qualquer escrita (diálogo, como as demais)
-			ronda.ui.confirm( ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
+			// O Lote confirma com qualquer número de páginas; acima de batch.max, não executa
+			ronda.batchGuard( chosen.length, ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
 				: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', chosen.length ),
-			ronda.msg( 'admin-executar' ) ).then( function () {
+			ronda.msg( 'admin-executar' ), { always: true } ).then( function () {
 				runBatch( a, chosen, reason, expiry );
 			}, function () {} );
 		}
