@@ -1285,8 +1285,7 @@ function extraWarnFor( spec ) {
 
 		return getLevel.then( function ( level ) {
 			return {
-				text: ronda.warnings.build( w, level, { pagina: spec.title },
-					{ marker: !ronda.config.warnings || ronda.config.warnings.marker !== false } ),
+				text: ronda.warnings.build( w, level, { pagina: spec.title } ),
 				summary: ronda.warnings.summaryFor( w, level )
 			};
 		} );

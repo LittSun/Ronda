@@ -70,10 +70,6 @@ function escapeRe( s ) {
 	return s.replace( /[.*+?^${}()|[\]\\]/g, '\\$&' );
 }
 
-function today() {
-	return new Date().toISOString().slice( 0, 10 );
-}
-
 /** Código do aviso no nível pedido */
 function codeFor( item, level ) {
 	return item.levels ? item.levels[ level ] : item.code;
@@ -105,20 +101,14 @@ function summaryFor( item, level ) {
 		: item.summary;
 }
 
-/** Marca oculta que permite reconhecer o aviso depois, mesmo com a predefinição substituída */
-function marker( item, level, date ) {
-	return '<!-- ronda-aviso:' + item.id + ( item.levels ? ':' + level : '' ) + ':' + date + ' -->';
-}
-
 /**
  * Wikitexto de um aviso.
  * @param {Object} item Item de ronda.catalog.warnings
  * @param {number|null} level
  * @param {Object} values { pagina, <campos> }
- * @param {Object} [opts] { marker: boolean, date: 'AAAA-MM-DD' }
  * @return {string}
  */
-function build( item, level, values, opts ) {
+function build( item, level, values ) {
 	var key, text,
 		v = { nivel: level || '', dif: '' };
 
@@ -136,9 +126,6 @@ function build( item, level, values, opts ) {
 
 	if ( item.sign !== false ) {
 		text += ' ~~' + '~~';
-	}
-	if ( opts && opts.marker ) {
-		text += ' ' + marker( item, level, opts.date || today() );
 	}
 
 	return text;
@@ -219,6 +206,7 @@ function previous( item, revisions, text, now, days ) {
 		consider( x.level, x.time, 'predefinicao' );
 	} );
 
+	// Marca oculta das versões anteriores (até a 0.17.15), que ainda pode estar nas discussões
 	re = new RegExp( '<!-- ronda-aviso:' + escapeRe( item.id ) + '(?::(\\d))?:(\\d{4}-\\d{2}-\\d{2}) -->', 'g' );
 	while ( ( m = re.exec( text || '' ) ) ) {
 		consider( Number( m[ 1 ] || 1 ), Date.parse( m[ 2 ] + 'T12:00:00Z' ), 'ronda' );
@@ -401,7 +389,6 @@ ronda.loadTalk = loadTalk;
 ronda.warnings = {
 	fill: fill,
 	build: build,
-	marker: marker,
 	needsPage: needsPage,
 	summaryFor: summaryFor,
 	previous: previous,
@@ -1009,9 +996,8 @@ function showForm( ctx, mode, talk, plan, standing ) {
 
 	/** Texto da edição na discussão: { top, parts, summary } */
 	function warningEdit( chosen, welcome ) {
-		var date = today(),
-			built = function ( c ) {
-				var t = build( c.item, c.level, c.values, { marker: cfg().marker, date: date } );
+		var built = function ( c ) {
+				var t = build( c.item, c.level, c.values );
 
 				return c.item.header ? '== ' + c.item.header + ' ==\n' + t : t;
 			},

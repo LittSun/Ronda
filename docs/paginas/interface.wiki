@@ -192,8 +192,6 @@ importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [
 |-
 | <code>warnings.window</code> || <code>30</code> || Dias usados para sugerir o nível dos avisos.
 |-
-| <code>warnings.marker</code> || <code>true</code> || Marca oculta depois de cada aviso.
-|-
 | <code>warnings.confirm</code> || <code>true</code> || Confirma aviso repetido em 24 horas ou discussão editada há menos de um minuto.
 |-
 | <code>warnings.experienced</code> || <code>5000</code> || Nota de conta experiente no Avisar a partir de mais deste número de edições; <code>0</code> desliga.

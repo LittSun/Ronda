@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.17 — 08/12/2026
+- **Sem a marca oculta do Ronda**: os avisos deixam de levar `<!-- ronda-aviso:… -->` depois da assinatura, porque as predefinições padronizadas já deixam a própria marca. A opção "Deixar marca oculta depois de cada aviso" sai das preferências. As marcas antigas que já estão nas discussões continuam sendo lidas para sugerir o nível.
+
 ## 0.17.16 — 08/12/2026
 - **Avisos em série no padrão novo**: as 13 séries do Avisar (e do Reverter) passam a usar as predefinições numeradas da [[WP:AU]], no formato `Aviso-<tema><nível>`: `Aviso-genérico`, `Aviso-vandalismo`, `Aviso-teste`, `Aviso-remoção`, `Aviso-tag`, `Aviso-spam`, `Aviso-publicidade`, `Aviso-cite fonte`, `Aviso-bpv`, `Aviso-IA`, `Aviso-moção`, `Aviso-ataque` e `Aviso-fórum`, níveis 1 a 3. Parâmetro 1 = página; 2 = texto adicional.
 - **Diff da edição**: avisando a partir de um diff ou de uma reversão, o aviso leva `dif=` com o endereço da edição em questão.
