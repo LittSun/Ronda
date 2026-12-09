@@ -3,6 +3,12 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.16 — 08/12/2026
+- **Avisos em série no padrão novo**: as 13 séries do Avisar (e do Reverter) passam a usar as predefinições numeradas da [[WP:AU]], no formato `Aviso-<tema><nível>`: `Aviso-genérico`, `Aviso-vandalismo`, `Aviso-teste`, `Aviso-remoção`, `Aviso-tag`, `Aviso-spam`, `Aviso-publicidade`, `Aviso-cite fonte`, `Aviso-bpv`, `Aviso-IA`, `Aviso-moção`, `Aviso-ataque` e `Aviso-fórum`, níveis 1 a 3. Parâmetro 1 = página; 2 = texto adicional.
+- **Diff da edição**: avisando a partir de um diff ou de uma reversão, o aviso leva `dif=` com o endereço da edição em questão.
+- **Genérico**: campo opcional "Descrição do erro", que vai como parâmetro 2 (`{{Aviso-genérico1|página|descrição}}`).
+- **Nível anterior pela marca da predefinição**: o Avisar lê a marca `<!-- Substituído da Predefinição:Aviso-x<n> -->` que as predefinições deixam no texto, com a data da assinatura que vem logo depois, e a nota do nível diz "(marca da predefinição)". A marca oculta do Ronda e os resumos de edição continuam valendo para os avisos dados antes da mudança.
+
 ## 0.17.15 — 08/12/2026
 - **Aviso de ER com várias regras**: o aviso ao criador passa a seguir o formato atual da `{{Aviso-ER}}` (o mesmo do FastButtons): a 1ª regra no parâmetro 2, a observação no 3 e as demais do 4 ao 12 — `{{Aviso-ER|página|2=G6|4=A4|3=obs}}`. Antes as regras iam juntas no 2 (`G6, A4`). Com uma regra só, nada muda (`{{Aviso-ER|página|A4|3=obs}}`).
 

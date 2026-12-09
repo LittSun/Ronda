@@ -329,6 +329,7 @@ window.rondaMessages = {
 	'patrulha-nivel': 'Nível $1$2',
 	'patrulha-ultimo-aviso-desta-serie-em': 'Último aviso desta série: $1, em $2$3.',
 	'patrulha-marca-do-ronda': ' (marca do Ronda)',
+	'patrulha-marca-da-predefinicao': ' (marca da predefinição)',
 	'patrulha-pelo-resumo-da-edicao': ' (pelo resumo da edição)',
 	'patrulha-notificar-em-pedido-preenchido': 'Notificar em $1 (pedido preenchido)',
 	'patrulha-registrar-pedido-em-wp-pedidos-revisao': 'Registrar pedido em WP:Pedidos/Revisão de nomes de usuário',
