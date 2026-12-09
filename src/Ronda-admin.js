@@ -563,6 +563,42 @@ function unlinkText( text, ns, title ) {
 ronda.unlinkText = unlinkText; // exposto para testes e outros scripts
 
 /**
+ * Religar: troca as ligações para o título antigo pelo novo.
+ * - [[Antigo]] → [[Novo|Antigo]] (mantendo o texto exibido) ou [[Novo]];
+ * - [[Antigo|texto]] → [[Novo|texto]]; a âncora (#seção) e o ":" inicial são mantidos;
+ * - num redirecionamento, sempre [[Novo]] (com a âncora).
+ * @param {string} text
+ * @param {number} ns Domínio do título antigo
+ * @param {string} title Título antigo, sem o domínio
+ * @param {string} target Título novo, completo
+ * @param {Object} [o] { keepText: manter o texto exibido (padrão: sim), redirect: a página é um redirecionamento }
+ * @return {string}
+ */
+function relinkText( text, ns, title, target, o ) {
+	var prefix = ns === 0 ? '' : nsPattern( ns ) + '\\s*:\\s*',
+		keep = !o || o.keepText !== false,
+		re = new RegExp(
+			'\\[\\[(\\s*:?\\s*)(' + prefix + titlePattern( title ) + ')\\s*(#[^\\]|]*)?(?:\\|([^\\]]*))?\\]\\]',
+			'g'
+		);
+
+	return text.replace( re, function ( m, colon, old, anchor, label ) {
+		var link = ( colon.indexOf( ':' ) !== -1 ? ':' : '' ) + target + ( anchor || '' ),
+			shown = old.replace( /_/g, ' ' ) + ( anchor || '' );
+
+		if ( label ) {
+			return '[[' + link + '|' + label + ']]';
+		}
+		if ( !keep || ( o && o.redirect ) || shown === target + ( anchor || '' ) ) {
+			return '[[' + link + ']]';
+		}
+		return '[[' + link + '|' + shown + ']]';
+	} );
+}
+
+ronda.relinkText = relinkText;
+
+/**
  * Domínios do Desligar: os da configuração (texto "0|14" ou lista) e, com
  * unlink.currentNamespace, o da página desligada (ex.: predefinição → predefinições).
  */
@@ -742,6 +778,189 @@ function open( ctx, options ) {
 		showDialog( ctx, titles, !!data[ 'continue' ], options );
 	}, ronda.fail );
 }
+
+/* ---------------- Religar (depois de mover) ---------------- */
+
+/**
+ * Marcação inicial de cada página do Religar: redirecionamentos sempre; o resto só
+ * se a moção não deixou redirecionamento, ou se é uma predefinição (navboxes
+ * só põem em negrito a ligação direta).
+ */
+function relinkDefault( p, redirectKept ) {
+	return !!p.redirect || !redirectKept || p.ns === 10;
+}
+
+ronda.relinkDefault = relinkDefault;
+
+/**
+ * Janela do Religar.
+ * @param {Object} o { from, to: títulos completos; ns, title: domínio e título (sem domínio) antigos; redirectKept }
+ */
+function openRelink( o ) {
+	ronda.api.get( {
+		action: 'query',
+		list: 'backlinks',
+		bltitle: o.from,
+		blfilterredir: 'all',
+		bllimit: 'max'
+	} ).then( function ( data ) {
+		var pages = ( data.query.backlinks || [] ).filter( function ( p ) {
+				return p.title !== o.from;
+			} ).map( function ( p ) {
+				return { title: p.title, ns: p.ns, redirect: !!p.redirect, checked: relinkDefault( p, o.redirectKept ) };
+			} ),
+			truncated = !!data[ 'continue' ],
+			max = Number( ronda.config.move.relinkMax ) || 50,
+			offTalk = {},
+			filters = filtersOrNull(),
+			cbKeep = ronda.ui.checkbox( ronda.msg( 'admin-religar-manter-texto' ), true ),
+			$reason = ronda.ui.text( '', ronda.msg( 'admin-motivo-opcional-vai-no-sumario' ) ),
+			$list = $( '<div class="ronda-list ui-widget-content ui-corner-all"></div>' ),
+			$progress = $( '<div class="ronda-progress"></div>' ).hide(),
+			$log = $( '<ul class="ronda-log"></ul>' ),
+			$dlg;
+
+		if ( !pages.length ) {
+			mw.notify( ronda.msg( 'admin-religar-nada', o.from ), { title: ronda.msg( 'core-nome' ) } );
+			return;
+		}
+
+		function filtersOrNull() {
+			return ronda.batch && ronda.batch.filtersPanel ? ronda.batch.filtersPanel( function () {
+				renderList();
+			} ) : null;
+		}
+
+		function renderList() {
+			var shown = filters ? filters.apply() : pages;
+
+			pages.forEach( function ( p ) {
+				p.cb = null;
+			} );
+			$list.empty();
+			if ( !shown.length ) {
+				$list.append( $( '<i></i>' ).text( ronda.msg( 'admin-nenhuma-pagina-encontrada' ) ) );
+				return;
+			}
+			shown.forEach( function ( p ) {
+				var cb = ronda.ui.checkbox( p.title + ( p.redirect ? ronda.msg( 'admin-religar-redirecionamento' ) : '' ), p.checked );
+
+				cb.$input.on( 'change', function () {
+					p.checked = cb.isChecked();
+				} );
+				p.cb = cb;
+				$list.append( cb.$element );
+			} );
+		}
+
+		function log( type, html ) {
+			$( '<li></li>' ).addClass( type ? 'ui-state-' + type : '' ).append( html ).appendTo( $log );
+		}
+
+		function run() {
+			var chosen = pages.filter( function ( p ) {
+					return p.cb && p.cb.isChecked();
+				} ),
+				reason = $reason.val().trim(),
+				keepText = cbKeep.isChecked(),
+				summary = ronda.msg( 'admin-religar-sumario', o.from, o.to ) + ( reason ? ' — ' + reason : '' );
+
+			if ( !chosen.length ) {
+				return;
+			}
+			if ( chosen.length > max ) {
+				mw.notify( ronda.msg( 'admin-religar-limite', chosen.length, max ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				return;
+			}
+
+			ronda.ui.setBusy( $dlg, true );
+			$list.find( 'input' ).prop( 'disabled', true );
+			$progress.show().progressbar( { value: 0 } );
+
+			ronda.sequence( chosen, function ( p ) {
+				return ronda.api.edit( p.title, function ( revision ) {
+					var newText = relinkText( revision.content, o.ns, o.title, o.to, { keepText: keepText, redirect: p.redirect } );
+
+					if ( newText === revision.content ) {
+						return $.Deferred().reject( 'ronda-nochange' ).promise();
+					}
+					return ronda.params( {
+						text: newText,
+						summary: summary,
+						minor: true,
+						watchlist: ronda.config.watchlist,
+						watchlistexpiry: ronda.watchExpiry( 'move' )
+					} );
+				} );
+			}, function ( done, total, result ) {
+				var $link = $( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( result.item.title ) ).text( result.item.title );
+
+				$progress.progressbar( 'value', Math.round( done / total * 100 ) );
+				if ( result.ok ) {
+					log( '', $link );
+				} else if ( result.code === 'ronda-nochange' ) {
+					log( 'highlight', [ $link, ronda.msg( 'admin-ligacao-nao-encontrada-no-texto-provavelmente' ) ] );
+				} else {
+					log( 'error', [ $link, ronda.msg( 'admin-erro', ronda.errorText( result.code, result.data ) ) ] );
+				}
+			} ).then( function ( results ) {
+				var ok = results.filter( function ( r ) {
+					return r.ok;
+				} ).length;
+
+				mw.notify( ronda.msg( 'admin-de-pagina-s-editada-s', ok, results.length ), {
+					type: ok === results.length ? 'success' : 'warn',
+					title: ronda.msg( 'core-nome' )
+				} );
+				$dlg.dialog( 'option', 'buttons', [ {
+					text: ronda.msg( 'core-fechar' ),
+					click: function () {
+						ronda.ui.close( $dlg );
+					}
+				} ] );
+			} );
+		}
+
+		// Discussões começam desmarcadas: não se mexe em comentários alheios por padrão
+		pages.forEach( function ( p ) {
+			if ( p.ns % 2 === 1 ) {
+				offTalk[ p.ns ] = true;
+			}
+		} );
+		if ( filters ) {
+			filters.setPages( pages, offTalk );
+		}
+
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'admin-religar-titulo', o.from, o.to ),
+			width: 640,
+			content: $( '<div></div>' ).append(
+				ronda.ui.message( 'highlight', $( '<span></span>' ).text(
+					ronda.msg( o.redirectKept ? 'admin-religar-info-com-redirecionamento' : 'admin-religar-info-sem-redirecionamento',
+						pages.length + ( truncated ? '+' : '' ), o.from, max ) ) ),
+				cbKeep.$element,
+				ronda.ui.row( ronda.msg( 'core-motivo' ), $reason ),
+				filters ? filters.$element : $(),
+				$list,
+				$progress,
+				$log
+			),
+			buttons: [ {
+				text: ronda.msg( 'admin-religar-botao' ),
+				'class': 'ui-priority-primary ui-button-blue',
+				click: run
+			}, {
+				text: ronda.msg( 'core-cancelar' ),
+				click: function () {
+					ronda.ui.close( $dlg );
+				}
+			} ]
+		} );
+		renderList();
+	}, ronda.fail );
+}
+
+ronda.relink = { open: openRelink };
 
 ronda.registerModule( {
 	id: 'desligar',
@@ -2076,6 +2295,101 @@ ronda.batch.filterPages = filterPages;
 ronda.batch.titleKey = titleKey;
 
 /**
+ * Painel com os filtros do Lote (domínios, manter, tirar, regex, outra lista),
+ * reaproveitado por outras janelas com listas de páginas (ex.: Religar).
+ * @param {Function} onChange Chamado quando algum filtro muda
+ * @return {Object} { $element, setPages( pages, nsOff ), apply() → páginas que passam }
+ */
+function filtersPanel( onChange ) {
+	var $element = $( '<fieldset class="ui-widget-content ui-corner-all ronda-batch-filters"></fieldset>' )
+			.append( $( '<legend></legend>' ).text( ronda.msg( 'admin-lote-filtros' ) ) ).hide(),
+		$nsBox = $( '<div class="ronda-batch-ns"></div>' ),
+		$keep = ronda.ui.text( '', ronda.msg( 'admin-lote-filtro-manter-exemplo' ) ),
+		$remove = ronda.ui.text( '', ronda.msg( 'admin-lote-filtro-remover-exemplo' ) ),
+		cbRegex = ronda.ui.checkbox( ronda.msg( 'admin-lote-filtro-regex' ), false ),
+		$other = ronda.ui.textarea( '', ronda.msg( 'admin-lote-filtro-outra-lista-exemplo' ) ).attr( 'rows', 3 ),
+		$otherMode = $( '<select></select>' )
+			.append( $( '<option value="not"></option>' ).text( ronda.msg( 'admin-lote-filtro-outra-tirar' ) ) )
+			.append( $( '<option value="and"></option>' ).text( ronda.msg( 'admin-lote-filtro-outra-manter' ) ) ),
+		$count = $( '<div class="ronda-batch-count"></div>' ),
+		nsOff = {},
+		all = [];
+
+	/** Uma caixa por domínio presente nas páginas, com a contagem */
+	function renderNamespaces() {
+		var names = mw.config.get( 'wgFormattedNamespaces' ) || {},
+			counts = {};
+
+		all.forEach( function ( p ) {
+			counts[ p.ns ] = ( counts[ p.ns ] || 0 ) + 1;
+		} );
+		$nsBox.empty();
+		Object.keys( counts ).map( Number ).sort( function ( a, b ) {
+			return a - b;
+		} ).forEach( function ( n ) {
+			var cb = ronda.ui.checkbox( ( names[ n ] || ronda.msg( 'paginas-principal' ) ) + ' (' + counts[ n ] + ')', nsOff[ n ] !== true );
+
+			cb.$element.addClass( 'ronda-tag' );
+			cb.$input.on( 'change', function () {
+				nsOff[ n ] = !cb.isChecked();
+				onChange();
+			} );
+			$nsBox.append( cb.$element );
+		} );
+	}
+
+	$element.append(
+		ronda.ui.row( ronda.msg( 'admin-lote-filtro-dominios' ), $nsBox ),
+		ronda.ui.row( ronda.msg( 'admin-lote-filtro-manter' ), $keep ),
+		ronda.ui.row( ronda.msg( 'admin-lote-filtro-remover' ), $remove ),
+		cbRegex.$element,
+		ronda.ui.row( ronda.msg( 'admin-lote-filtro-outra-lista' ), $otherMode ),
+		$other,
+		$count
+	);
+	$keep.add( $remove ).add( $other ).on( 'input', function () {
+		onChange();
+	} );
+	cbRegex.$input.on( 'change', function () {
+		onChange();
+	} );
+	ronda.ui.onChange( $otherMode, function () {
+		onChange();
+	} );
+
+	return {
+		$element: $element,
+		/** Nova lista; nsOff = domínios que já começam desmarcados ({ 1: true }) */
+		setPages: function ( pages, off ) {
+			all = pages;
+			nsOff = $.extend( {}, off || {} );
+			renderNamespaces();
+		},
+		apply: function () {
+			var f = filterPages( all, {
+				ns: Object.keys( nsOff ).reduce( function ( o, n ) {
+					o[ n ] = !nsOff[ n ];
+					return o;
+				}, {} ),
+				keep: $keep.val().trim(),
+				remove: $remove.val().trim(),
+				regex: cbRegex.isChecked(),
+				other: parseTitles( $other.val() ),
+				otherMode: $otherMode.val()
+			} );
+
+			$keep.toggleClass( 'ui-state-error', f.badKeep );
+			$remove.toggleClass( 'ui-state-error', f.badRemove );
+			$element.toggle( all.length > 0 );
+			$count.text( all.length ? ronda.msg( 'admin-lote-filtro-contagem', f.pages.length, all.length ) : '' );
+			return f.pages;
+		}
+	};
+}
+
+ronda.batch.filtersPanel = filtersPanel;
+
+/**
  * @param {Object} [options] { source: fonte já escolhida e carregada (ex.: 'created'), action }
  */
 function openBatch( ctx, options ) {
@@ -2098,18 +2412,10 @@ function openBatch( ctx, options ) {
 			$load = $( '<button type="button"></button>' ).text( ronda.msg( 'admin-carregar-paginas' ) ),
 			$list = $( '<div class="ui-widget-content ui-corner-all ronda-list"></div>' ).hide(),
 			// Filtros: aparecem depois de carregar as páginas
-			$filters = $( '<fieldset class="ui-widget-content ui-corner-all ronda-batch-filters"></fieldset>' )
-				.append( $( '<legend></legend>' ).text( ronda.msg( 'admin-lote-filtros' ) ) ).hide(),
-			$nsBox = $( '<div class="ronda-batch-ns"></div>' ),
-			$keep = ronda.ui.text( '', ronda.msg( 'admin-lote-filtro-manter-exemplo' ) ),
-			$remove = ronda.ui.text( '', ronda.msg( 'admin-lote-filtro-remover-exemplo' ) ),
-			cbRegex = ronda.ui.checkbox( ronda.msg( 'admin-lote-filtro-regex' ), false ),
-			$other = ronda.ui.textarea( '', ronda.msg( 'admin-lote-filtro-outra-lista-exemplo' ) ).attr( 'rows', 3 ),
-			$otherMode = $( '<select></select>' )
-				.append( $( '<option value="not"></option>' ).text( ronda.msg( 'admin-lote-filtro-outra-tirar' ) ) )
-				.append( $( '<option value="and"></option>' ).text( ronda.msg( 'admin-lote-filtro-outra-manter' ) ) ),
-			$count = $( '<div class="ronda-batch-count"></div>' ),
-			nsOff = {},
+			filters = filtersPanel( function () {
+				renderList();
+			} ),
+			$filters = filters.$element,
 			$action = $( '<select></select>' ),
 			$reasonBox = $( '<div></div>' ),
 			reasonFields = null,
@@ -2198,47 +2504,9 @@ function openBatch( ctx, options ) {
 			renderList();
 		}
 
-		/** Uma caixa por domínio presente nas páginas carregadas, com a contagem */
-		function renderNamespaces() {
-			var names = mw.config.get( 'wgFormattedNamespaces' ) || {},
-				counts = {};
-
-			pages.forEach( function ( p ) {
-				counts[ p.ns ] = ( counts[ p.ns ] || 0 ) + 1;
-			} );
-			$nsBox.empty();
-			Object.keys( counts ).map( Number ).sort( function ( a, b ) {
-				return a - b;
-			} ).forEach( function ( n ) {
-				var cb = ronda.ui.checkbox( ( names[ n ] || ronda.msg( 'paginas-principal' ) ) + ' (' + counts[ n ] + ')', nsOff[ n ] !== true );
-
-				cb.$element.addClass( 'ronda-tag' );
-				cb.$input.on( 'change', function () {
-					nsOff[ n ] = !cb.isChecked();
-					renderList();
-				} );
-				$nsBox.append( cb.$element );
-			} );
-		}
-
 		function renderList() {
 			var a = $action.val(),
-				f = filterPages( pages, {
-					ns: Object.keys( nsOff ).reduce( function ( o, n ) {
-						o[ n ] = !nsOff[ n ];
-						return o;
-					}, {} ),
-					keep: $keep.val().trim(),
-					remove: $remove.val().trim(),
-					regex: cbRegex.isChecked(),
-					other: parseTitles( $other.val() ),
-					otherMode: $otherMode.val()
-				} );
-
-			$keep.toggleClass( 'ui-state-error', f.badKeep );
-			$remove.toggleClass( 'ui-state-error', f.badRemove );
-			$filters.toggle( pages.length > 0 );
-			$count.text( pages.length ? ronda.msg( 'admin-lote-filtro-contagem', f.pages.length, pages.length ) : '' );
+				f = { pages: filters.apply() };
 
 			// Só as páginas que passam pelos filtros podem ser executadas
 			pages.forEach( function ( p ) {
@@ -2262,25 +2530,11 @@ function openBatch( ctx, options ) {
 			} );
 		}
 
-		$filters.append(
-			ronda.ui.row( ronda.msg( 'admin-lote-filtro-dominios' ), $nsBox ),
-			ronda.ui.row( ronda.msg( 'admin-lote-filtro-manter' ), $keep ),
-			ronda.ui.row( ronda.msg( 'admin-lote-filtro-remover' ), $remove ),
-			cbRegex.$element,
-			ronda.ui.row( ronda.msg( 'admin-lote-filtro-outra-lista' ), $otherMode ),
-			$other,
-			$count
-		);
-		$keep.add( $remove ).add( $other ).on( 'input', renderList );
-		cbRegex.$input.on( 'change', renderList );
-		ronda.ui.onChange( $otherMode, renderList );
-
 		$load.button().on( 'click', function () {
 			$load.button( 'disable' );
 			loadPages( ctx, $source.val(), $extra.val() ).then( function ( list ) {
 				pages = list;
-				nsOff = {};
-				renderNamespaces();
+				filters.setPages( pages );
 				refreshUserTalk();
 				renderList();
 				if ( $action.val() === 'delete' ) {

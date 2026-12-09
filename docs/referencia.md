@@ -93,6 +93,11 @@ Portado do "Mover" do FastButtons: domínio e novo título, motivo (do `MediaWik
 - **Suprimir redirecionamento da página de discussão** (com `suppressredirect`): sem o redirecionamento da página, a discussão também fica sem, numa operação só, e esta opção some. Com o redirecionamento da página marcado, ela aparece para suprimir só o da discussão; aí a página e a discussão são movidas em duas operações.
 - Se a discussão do destino existir e não for eliminada, só a página principal é movida.
 - Numa página de usuário raiz, a discussão do usuário nunca é movida junto, e as opções sobre a discussão não aparecem.
+- **Ajustar ligações… (Religar)**: depois de uma moção bem-sucedida (exceto de ficheiros e categorias), o botão abre a lista das páginas que ligam ao título antigo (`list=backlinks`, com os redirecionamentos), com os mesmos filtros do Lote, e troca as ligações pelo título novo, uma edição por página.
+  - Vêm marcados: os redirecionamentos para o título antigo, que viraram redirecionamentos duplos, e as predefinições, porque as navboxes só põem em negrito a ligação direta. Se a moção não deixou redirecionamento, todas as páginas vêm marcadas. As discussões começam filtradas, para não mexer em comentários alheios.
+  - [[Antigo]] vira [[Novo|Antigo]] (opção "Manter o texto exibido", padrão) ou [[Novo]]; [[Antigo|texto]] vira [[Novo|texto]]; a âncora e o ":" inicial são mantidos; num redirecionamento, sempre [[Novo]].
+  - No máximo `move.relinkMax` páginas por vez (50); acima disso, o Ronda sugere pedir a um robô. Ligações que vêm de predefinições não estão no texto da página e aparecem no registro como "não encontrada".
+  - Desligue o botão com `move.relink: false`.
 
 ### Eliminação por consenso (inclusive conjunta)
 Faz o que o FastButtons já fazia, com as páginas opcionais de uma proposta conjunta.
@@ -312,7 +317,9 @@ window.rondaConfig = {
 		oldInterwikis: 3                // alerta na ER: artigo com pelo menos N interwikis (0 = não considerar)
 	},
 	move: {
-		deleteReason: '[[WP:ER|ER]] R2: eliminado para permitir a moção de [[$1]]'  // $1 = página movida
+		deleteReason: '[[WP:ER|ER]] R2: eliminado para permitir a moção de [[$1]]',  // $1 = página movida
+		relink: true,                   // botão "Ajustar ligações…" depois de mover
+		relinkMax: 50                   // máximo de páginas editadas de uma vez pelo Religar
 	},
 	removals: {
 		bytes: 2000                     // Filas › Grandes remoções: tiraram pelo menos N bytes
@@ -493,6 +500,8 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.sequence( itens, fn, [aoAvançar] )` | Executa operações uma a uma, sem parar nos erros |
 | `ronda.ui.dialog`, `row`, `text`, `checkbox`, `message`, `reasonFields`, `expirySelect` | Componentes de interface em jQuery UI. Todo diálogo: Ctrl+Enter (Cmd+Enter) aciona o botão `ui-priority-primary` visível e habilitado; com texto digitado num campo livre, Esc ou o × pedem confirmação antes de descartar (os botões do diálogo e o fechamento depois de enviar, `setBusy`, não perguntam). `ronda.ui.confirm` de perigo começa com o foco em Cancelar |
 | `ronda.unlinkText( texto, ns, título )` | Função pura do Desligar |
+| `ronda.relinkText( texto, ns, título antigo, título novo, { keepText, redirect } )`, `ronda.relinkDefault( página, ficouRedirecionamento )` | Funções puras do Religar |
+| `ronda.relink.open( { from, to, ns, title, redirectKept } )` | Abre o Religar (ajustar ligações para um título movido) |
 | `ronda.tags.apply / analyze` | Funções puras do módulo Manutenção |
 | `ronda.consensus.buildMasterText / buildTaggedText / hasEliminationTag` | Funções puras do módulo de consenso |
 | `ronda.warnings.build / previous / suggest / summaryFor` | Funções puras do Avisar (montagem, nível anterior, sugestão) |
@@ -508,7 +517,7 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.userInfo` | Funções puras do painel do usuário (grupos, atividade, bloqueios anteriores, datas dos grupos, faixa de IP) |
 | `ronda.withCatalogRules( domínios, grupos )` | Aplica `ronda.catalog.deletionReasons` a um menu de motivos |
 | `ronda.unlinkNamespaces( ctx )` | Domínios do Desligar para a página |
-| `ronda.batch` | Funções puras do Lote (lista de títulos, junção de menus de motivos, filtros) |
+| `ronda.batch` | Funções puras do Lote (lista de títulos, junção de menus de motivos, filtros) e `ronda.batch.filtersPanel( aoMudar )`, o painel de filtros reaproveitado pelo Religar |
 
 
 ## Adições da 0.15.0

@@ -208,6 +208,10 @@ importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [
 |-
 | <code>speedy.oldDays</code>, <code>speedy.oldInterwikis</code> || <code>365</code>, <code>3</code> || Alerta ao propor ER para artigo criado há pelo menos estes dias, ou com pelo menos estes interwikis; <code>0</code> desliga cada critério.
 |-
+| <code>move.relink</code> || <code>true</code> || Mostra '''Ajustar ligações…''' depois de mover.
+|-
+| <code>move.relinkMax</code> || <code>50</code> || Máximo de páginas editadas de uma vez ao ajustar ligações.
+|-
 | <code>unlink.namespaces</code> || <code>'0'</code> || Domínios do Desligar, separados por <code>&#124;</code> ou em lista, como <code>[ 0, 14 ]</code>.
 |-
 | <code>unlink.currentNamespace</code> || <code>true</code> || Desligar também no domínio da própria página.

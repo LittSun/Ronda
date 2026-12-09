@@ -3001,7 +3001,7 @@ function showForm( ctx, page, groups ) {
 				moveTalk = !!( cbTalk && cbTalk.isChecked() ),
 				reason = reasonFields ? reasonFields.value() : $reason.val().trim(),
 				talkBlocked = moveTalk && s.talk && s.talk.exists && !( canDelete && cbDeleteTalk.isChecked() ),
-				plan;
+				plan, redirectKept;
 
 			// O destino existe, mas a situação mostrada era outra (ou nenhuma): mostra e espera nova confirmação
 			if ( s.exists && ( !seen || seen.title !== s.title || !seen.exists || seen.isRedirect !== s.isRedirect ||
@@ -3044,6 +3044,7 @@ function showForm( ctx, page, groups ) {
 				} } );
 			}
 
+			redirectKept = !cbRedirect || cbRedirect.isChecked();
 			plan = movePlan( {
 				from: page.title,
 				to: s.title,
@@ -3052,7 +3053,7 @@ function showForm( ctx, page, groups ) {
 				reason: reason,
 				moveTalk: moveTalk && !talkBlocked,
 				hasTalk: hasTalk,
-				redirect: !cbRedirect || cbRedirect.isChecked(),
+				redirect: redirectKept,
 				talkRedirect: !( cbTalkSuppress && cbTalkSuppress.isChecked() ),
 				canSuppress: canSuppress
 			} );
@@ -3067,32 +3068,43 @@ function showForm( ctx, page, groups ) {
 				log( 'highlight', ronda.msg( 'paginas-a-discussao-nao-sera-movida-ja', s.talk.title ) );
 			}
 
-			run( tasks, s.title );
+			run( tasks, s.title, { from: page.title, to: s.title, ns: ctx.ns, title: ctx.title, redirectKept: redirectKept } );
 		}, function () {
 			ronda.ui.setBusy( $dlg, false );
 		} );
 	}
 
-	function run( tasks, newTitle ) {
+	function run( tasks, newTitle, relink ) {
 		ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, finish );
 
 		function finish( ok ) {
-			mw.notify( ok ? ronda.msg( 'paginas-pagina-movida' ) : ronda.msg( 'paginas-a-mocao-nao-foi-concluida-veja' ), {
-				type: ok ? 'success' : 'error',
-				title: ronda.msg( 'core-nome' )
-			} );
-			$dlg.dialog( 'option', 'buttons', ok ? [ {
+			var buttons = [ {
 				text: ronda.msg( 'paginas-abrir-a-pagina-movida' ),
 				'class': 'ui-priority-primary ui-button-blue',
 				click: function () {
 					location.href = mw.util.getUrl( newTitle );
 				}
-			}, {
+			} ];
+
+			mw.notify( ok ? ronda.msg( 'paginas-pagina-movida' ) : ronda.msg( 'paginas-a-mocao-nao-foi-concluida-veja' ), {
+				type: ok ? 'success' : 'error',
+				title: ronda.msg( 'core-nome' )
+			} );
+			// Ajustar as ligações para o título antigo (Religar); arquivos e categorias ficam de fora
+			if ( ok && ronda.config.move.relink !== false && ronda.relink && relink.ns !== 6 && relink.ns !== 14 ) {
+				buttons.push( {
+					text: ronda.msg( 'paginas-ajustar-ligacoes' ),
+					click: function () {
+						ronda.relink.open( relink );
+					}
+				} );
+			}
+			$dlg.dialog( 'option', 'buttons', ok ? buttons.concat( [ {
 				text: ronda.msg( 'core-fechar' ),
 				click: function () {
 					ronda.ui.close( $dlg );
 				}
-			} ] : [ {
+			} ] ) : [ {
 				text: ronda.msg( 'core-fechar' ),
 				click: function () {
 					ronda.ui.close( $dlg );
