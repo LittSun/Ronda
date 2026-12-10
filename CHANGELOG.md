@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.23 — 10/12/2026
+- **"{{ER" que não é marcação:** um `{{ER|…}}` (ou ESR, Apagar, ER-múltipla) dentro de comentário `<!-- -->`, `<nowiki>`, `<pre>`, `<syntaxhighlight>`/`<source>`, `<math>`, `<chem>`, `<score>` ou `<includeonly>` deixa de contar como marcação de eliminação: nem "já marcada" nas propostas, nem regra lida no Eliminar, no Impugnar ou no Recusar ER (`ronda.liveWikitext`). Antes, uma página que só citava a predefinição era tratada como marcada.
+
 ## 0.17.22 — 10/12/2026
 - **Reversão rápida mais rápida** (os links [reverter | +comentário | vandalismo]). Antes, cada clique fazia de 6 a 8 pedidos à API, um esperando o outro (1–2 s).
   - **Pré-carregamento:** no diff da versão atual, as revisões da página, a checagem de conta experiente e a chave de reversão são buscadas ao abrir; nas listas (mudanças recentes, histórico, contribuições), quando o mouse ou o foco chega aos links. Valem por um minuto.

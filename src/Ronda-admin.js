@@ -182,7 +182,7 @@ function showForm( ctx, page, groups ) {
 	var text = ( page.revisions && page.revisions[ 0 ] && page.revisions[ 0 ].slots.main.content ) || '',
 		erTag = ronda.speedy.parse( text ),
 		erNote = erTag ? erTag.obs : '',
-		otherProcess = /\{\{\s*(?:subst:)?(?:ESR[\w\-]*|apagar\d*|Página para eliminar)\s*[|}]/i.test( text ),
+		otherProcess = /\{\{\s*(?:subst:)?(?:ESR[\w\-]*|apagar\d*|Página para eliminar)\s*[|}]/i.test( ronda.liveWikitext( text ) ),
 		// Redirecionamentos para a página vêm da tabela de redirecionamentos (prop=redirects):
 		// um afluente marcado como redirecionamento pode apontar para outra página e só
 		// ligar a esta (ex.: módulo que redireciona para outro e liga à própria /doc)
