@@ -4,9 +4,9 @@ Esta página descreve as ferramentas do Ronda para patrulhar edições: reverter
 == Reversão ==
 === Links rápidos ===
 Ao lado das edições, nas diferenças, nos históricos, nas contribuições, nas mudanças recentes e nas páginas vigiadas, aparecem três links:
-* '''reverter''': desfaz na hora, com o resumo padrão;
+* '''reverter''': desfaz na hora, com o resumo padrão. Num diff, desfaz só o que o diff mostra (volta à versão da esquerda); nas listas, todas as edições seguidas do autor;
 * '''+comentário''': desfaz com um comentário seu no resumo. Desfaz só o que está na tela: num diff, volta à versão da esquerda; no histórico, nas contribuições e nas mudanças recentes, só aquela edição. A opção '''Edição de boa-fé''', marcada por padrão, usa o resumo de boa-fé; desmarcada, o resumo padrão com o comentário entre parênteses. A escolha fica lembrada no navegador;
-* '''vandalismo''': desfaz e abre o {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o aviso de vandalismo e a página já escolhidos e o nível sugerido.
+* '''vandalismo''': desfaz todas as edições seguidas do autor e abre o {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o aviso de vandalismo e a página já escolhidos e o nível sugerido.
 Depois de reverter pelos outros links, '''avisar''' aparece ao lado de '''revertido''' e abre o Avisar com a página já preenchida.
 
 Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desfazem na hora: num diff, o que o diff mostra (volta à versão da esquerda); no histórico, nas contribuições e nas mudanças recentes, só aquela edição. Sem confirmação (a não ser que o diff inclua edições de outras pessoas), com o resumo "Desfeita(s) uma ou mais edições minhas" (e o comentário, se houver).

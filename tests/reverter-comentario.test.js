@@ -205,11 +205,28 @@ test( '+comentário nas listas: só a edição da linha', async () => {
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 7 );
 } );
 
-test( '"reverter" continua pegando todas as edições seguidas do autor, mesmo num diff=prev', async () => {
+test( '"reverter" num diff: só o que o diff mostra (diff=prev: só aquela edição)', async () => {
 	const a = montarSeguidas( 7 );
 
 	clicar( a, 'reverter' );
 	await a.ate( () => a.escritas( 'edit' ).length );
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undo, 8 );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 7 );
+} );
+
+test( '"reverter" nas listas: todas as edições seguidas do autor', async () => {
+	const a = montarSeguidas( null );
+
+	clicar( a, 'reverter' );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 5 );
+} );
+
+test( '"vandalismo" num diff=prev: todas as edições seguidas do autor', async () => {
+	const a = montarSeguidas( 7 );
+
+	a.ronda.config.revert.vandalWarn = false;
+	clicar( a, 'vandalismo' );
+	await a.ate( () => a.escritas( 'edit' ).length );
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 5 );
 } );

@@ -616,6 +616,7 @@ window.rondaMessages = {
 	'patrulha-desfeito-edicao-oes': 'desfeito ($1 edição(ões))',
 	'patrulha-desfeita-s-propria-s-em': 'Desfeita(s) $1 edição(ões) sua(s) em $2.',
 	'patrulha-reverter-comentario-dica': 'Desfazer só esta edição, com um comentário seu no resumo (de boa-fé, se marcado)',
+	'patrulha-reverter-diff-dica': 'Desfazer o que este diff mostra (voltar à versão da esquerda)',
 	'patrulha-reverter-comentario-diff-dica': 'Desfazer o que este diff mostra (voltar à versão da esquerda), com um comentário seu no resumo (de boa-fé, se marcado)',
 	'patrulha-comentario-titulo': 'Reverter as edições de $1 com um comentário',
 	'patrulha-comentario': 'Comentário',
