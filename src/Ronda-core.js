@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.21',
+		version: '0.17.22',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -1535,14 +1535,31 @@ ronda.ui.id = function ( prefix ) {
  */
 ronda.ui.dialog = function ( opts ) {
 	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content ),
-		dirty = false;
+		free = 'textarea, input[type=text], input:not([type])';
 
 	var narrow = $( window ).width() < ( opts.width || 540 ) + 32;
 
-	// Texto digitado num campo livre: Esc ou o × pedem confirmação antes de descartar
-	$dlg.on( 'input', 'textarea, input[type=text], input:not([type])', function () {
-		dirty = true;
+	// Texto digitado num campo livre: Esc ou o × pedem confirmação antes de descartar.
+	// Conta só o que a pessoa digitou (não os eventos disparados pelo próprio Ronda,
+	// como o do filtro de avisos) e só se o campo ficou diferente do valor que tinha
+	// antes; campos de filtro (.ronda-filtro) não contam.
+	$dlg.on( 'focusin', free, function () {
+		if ( $( this ).data( 'ronda-inicial' ) === undefined ) {
+			$( this ).data( 'ronda-inicial', $( this ).val() );
+		}
 	} );
+	$dlg.on( 'input', free, function ( e ) {
+		if ( e.originalEvent && !$( this ).is( '.ronda-filtro' ) ) {
+			$( this ).data( 'ronda-tocado', true );
+		}
+	} );
+	function dirty() {
+		return $dlg.find( free ).filter( function () {
+			var $f = $( this ), was = $f.data( 'ronda-inicial' );
+
+			return $f.data( 'ronda-tocado' ) && String( $f.val() ).trim() !== String( was === undefined ? '' : was ).trim();
+		} ).length > 0;
+	}
 
 	$dlg.dialog( {
 		title: opts.title,
@@ -1563,7 +1580,7 @@ ronda.ui.dialog = function ( opts ) {
 				byUser = how && ( how.type === 'keydown' || $( how.target ).closest( '.ui-dialog-titlebar-close' ).length );
 
 			// Só Esc e o × perguntam; os botões do próprio diálogo fecham direto
-			if ( dirty && byUser && !$dlg.data( 'ronda-discard' ) && !$dlg.data( 'ronda-sent' ) ) {
+			if ( byUser && dirty() && !$dlg.data( 'ronda-discard' ) && !$dlg.data( 'ronda-sent' ) ) {
 				ronda.ui.confirm( ronda.msg( 'core-descartar-texto' ), ronda.msg( 'core-descartar' ) ).then( function () {
 					$dlg.data( 'ronda-discard', true );
 					ronda.ui.close( $dlg );
@@ -4014,6 +4031,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],
 		[ '0.17.21', 'Desligar e Religar: páginas que só recebem a ligação por predefinição vêm bloqueadas, com a predefinição a corrigir' ],
 		[ '0.17.20', 'Modo escuro: textos das Preferências e de outros diálogos com abas legíveis, e fundo escurecido atrás das janelas' ],
 		[ '0.17.19', 'Lote, Desligar e Religar: no máximo 50 páginas por operação, com confirmação a partir de 15' ],

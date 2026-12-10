@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.22 — 10/12/2026
+- **"Fechar e descartar o texto digitado?" sem nada digitado.** No Avisar, fechar pelo × ou com Esc pedia confirmação mesmo sem texto: o filtro de avisos, atualizado pelo próprio Ronda ao abrir, contava como digitação. Agora só conta o que a pessoa digita, e só se o campo ficou diferente do que era (digitar e apagar não pede confirmação).
+  - Os campos de filtro (Avisar e marcações de página) não contam como texto a descartar.
+
 ## 0.17.21 — 09/12/2026
 - **Desligar e Religar: ligações que vêm de predefinição.** Antes de abrir a lista, o Ronda lê o texto das páginas. As que só recebem a ligação por predefinição (ex.: uma caixa de navegação) vêm desmarcadas e bloqueadas, com "vem de Predefinição:X", e um aviso aponta a predefinição a corrigir. Antes, elas vinham marcadas e a edição falhava com "ligação não encontrada".
   - Se nenhuma página tem a ligação no texto, o botão de remover (ou trocar) fica desativado.
