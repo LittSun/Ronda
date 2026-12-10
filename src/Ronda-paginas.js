@@ -4857,19 +4857,21 @@ function deletionKind( ctx ) {
 function deletionTemplates( text, kind ) {
 	var found = [],
 		re = /\{\{\s*(?:subst:\s*)?([^|{}]+?)\s*(?=[|}])/g,
-		m, depth, i, inner;
+		live, m, depth, i, inner;
 
 	text = text || '';
-	while ( ( m = re.exec( text ) ) ) {
+	// Procura fora de comentários, <nowiki> etc. (mesmas posições do texto original)
+	live = ronda.liveWikitext( text );
+	while ( ( m = re.exec( live ) ) ) {
 		if ( !IMP[ kind ].re.test( m[ 1 ] ) ) {
 			continue;
 		}
 		depth = 0;
-		for ( i = m.index; i < text.length - 1; i++ ) {
-			if ( text.substr( i, 2 ) === '{{' ) {
+		for ( i = m.index; i < live.length - 1; i++ ) {
+			if ( live.substr( i, 2 ) === '{{' ) {
 				depth++;
 				i++;
-			} else if ( text.substr( i, 2 ) === '}}' ) {
+			} else if ( live.substr( i, 2 ) === '}}' ) {
 				depth--;
 				i++;
 				if ( !depth ) {

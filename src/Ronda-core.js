@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.22',
+		version: '0.17.23',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -1044,6 +1044,23 @@ ronda.literal = function ( value ) {
 };
 
 /**
+ * O texto com as partes que não são transcluídas na própria página trocadas por espaços
+ * (o tamanho e as posições não mudam): comentários <!-- -->, <nowiki>, <pre>,
+ * <syntaxhighlight>/<source>, <math>, <chem>, <score> e <includeonly> (só vale onde a
+ * página é transcluída). Um "{{ER|…}}" escrito ali é texto, não uma marcação.
+ */
+ronda.liveWikitext = function ( text ) {
+	var blank = function ( m ) {
+		return m.replace( /[^\n]/g, ' ' );
+	};
+
+	return String( text || '' )
+		.replace( /<!--[\s\S]*?(?:-->|$)/g, blank )
+		// Sem "/" nos atributos: <nowiki/> e <nowiki /> não abrem nada
+		.replace( /<(nowiki|pre|syntaxhighlight|source|math|chem|score|includeonly)(?:\s[^>\/]*)?>[\s\S]*?(?:<\/\1\s*>|$)/gi, blank );
+};
+
+/**
  * Parâmetros da primeira chamada de uma predefinição no texto, respeitando
  * predefinições e ligações aninhadas (a barra de [[A|b]] não separa parâmetros).
  * @param {string} text
@@ -1053,7 +1070,9 @@ ronda.literal = function ( value ) {
 ronda.templateParams = function ( text, name ) {
 	var re = new RegExp( '\\{\\{\\s*(?:subst:)?[' + name.charAt( 0 ).toUpperCase() + name.charAt( 0 ).toLowerCase() + ']' +
 			name.slice( 1 ).replace( /[.*+?^${}()|[\]\\]/g, '\\$&' ).replace( / /g, '[ _]' ) + '\\s*(?=[|}])' ),
-		m = re.exec( String( text || '' ) ),
+		// Procura só no que é transcluído (fora de comentários, <nowiki> etc.); os valores
+		// vêm do texto original, nas mesmas posições
+		m = re.exec( ronda.liveWikitext( text ) ),
 		out = {},
 		parts = [],
 		cur = '',
@@ -1131,7 +1150,7 @@ ronda.ELIMINATION_TAG = /\{\{\s*(?:subst:)?(?:ER|ER-múltipla|ESR(?:2|-[\w\-]+)?
 
 /** A página já tem marcação de eliminação (ER, ER-múltipla, ESR, Apagar)? */
 ronda.hasEliminationTag = function ( text ) {
-	return ronda.ELIMINATION_TAG.test( text || '' );
+	return ronda.ELIMINATION_TAG.test( ronda.liveWikitext( text ) );
 };
 
 /**
@@ -4059,6 +4078,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
+		[ '0.17.23', 'Um {{ER}} em comentário, <nowiki> ou <pre> não conta mais como marcação de eliminação' ],
 		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],
 		[ '0.17.21', 'Desligar e Religar: páginas que só recebem a ligação por predefinição vêm bloqueadas, com a predefinição a corrigir' ],
 		[ '0.17.20', 'Modo escuro: textos das Preferências e de outros diálogos com abas legíveis, e fundo escurecido atrás das janelas' ],
