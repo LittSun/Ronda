@@ -3,6 +3,13 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.24 — 10/12/2026
+- **"desfazer" numa edição sua com o escopo certo.** Antes, desfazia todas as suas edições seguidas até a última versão de outra pessoa, mesmo que fossem de dias ou meses antes.
+  - **Num diff:** desfaz o que o diff mostra, voltando à versão da esquerda. Num diff de uma edição só, desfaz só ela.
+  - **No histórico, nas contribuições e nas mudanças recentes:** desfaz só a edição da linha.
+  - Se o intervalo do diff tiver edições de outras pessoas, o Ronda lista os nomes e pergunta antes ("Desfazer mesmo assim").
+  - Na primeira edição da página, explica que não há o que desfazer.
+
 ## 0.17.23 — 10/12/2026
 - **"{{ER" que não é marcação:** um `{{ER|…}}` (ou ESR, Apagar, ER-múltipla) dentro de comentário `<!-- -->`, `<nowiki>`, `<pre>`, `<syntaxhighlight>`/`<source>`, `<math>`, `<chem>`, `<score>` ou `<includeonly>` deixa de contar como marcação de eliminação: nem "já marcada" nas propostas, nem regra lida no Eliminar, no Impugnar ou no Recusar ER (`ronda.liveWikitext`). Antes, uma página que só citava a predefinição era tratada como marcada.
 

@@ -9,7 +9,7 @@ Ao lado das edições, nas diferenças, nos históricos, nas contribuições, na
 * '''vandalismo''': desfaz e abre o {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o aviso de vandalismo e a página já escolhidos e o nível sugerido.
 Depois de reverter pelos outros links, '''avisar''' aparece ao lado de '''revertido''' e abre o Avisar com a página já preenchida.
 
-Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desfazem na hora as suas edições seguidas, sem confirmação, com o resumo "Desfeita(s) uma ou mais edições minhas" (e o comentário, se houver).
+Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desfazem na hora: num diff, o que o diff mostra (volta à versão da esquerda); no histórico, nas contribuições e nas mudanças recentes, só aquela edição. Sem confirmação (a não ser que o diff inclua edições de outras pessoas), com o resumo "Desfeita(s) uma ou mais edições minhas" (e o comentário, se houver).
 
 Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Para o clique responder logo, o Ronda já busca as revisões da página ao abrir um diff da versão atual e, nas listas, quando o mouse chega aos links. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
 
