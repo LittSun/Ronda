@@ -3,6 +3,21 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.22 — 10/12/2026
+- **Reversão rápida mais rápida** (os links [reverter | +comentário | vandalismo]). Antes, cada clique fazia de 6 a 8 pedidos à API, um esperando o outro (1–2 s).
+  - **Pré-carregamento:** no diff da versão atual, as revisões da página, a checagem de conta experiente e a chave de reversão são buscadas ao abrir; nas listas (mudanças recentes, histórico, contribuições), quando o mouse ou o foco chega aos links. Valem por um minuto.
+  - O rollback (vandalismo) usa as revisões pré-carregadas: o servidor confere se a última edição ainda é do autor. Se a página mudou, o Ronda consulta de novo e explica (ex.: "já revertido por X"). O desfazer só as usa se forem de poucos segundos atrás; senão, consulta de novo.
+  - Sem pré-carregamento, as consultas saem juntas, não uma depois da outra.
+  - **Sem patrulha redundante:** a reversão rápida de quem tem autopatrol já marca as edições revertidas como patrulhadas; o Ronda não pede de novo. Nos demais casos, as marcações saem em paralelo.
+- **Auditoria de QoL:**
+  - **Foco inicial nas janelas:** abrem com o foco no primeiro campo de texto (antes, no primeiro link, como o nome do usuário no topo). Em telas de toque, nenhum campo recebe o foco, para o teclado virtual não abrir sozinho. Um campo pode pedir o foco com `autofocus`.
+  - **Avisar pelo teclado:** o foco começa no **Filtrar**; Enter marca o primeiro aviso visível e deixa o texto do filtro selecionado, para procurar o próximo.
+  - **Esc nos filtros:** com texto num campo de filtro (Avisar, marcações), Esc limpa o filtro em vez de fechar a janela.
+  - **"avisar" depois de reverter:** pelos links [reverter | +comentário] (e por vandalismo com o Avisar automático desligado), "avisar" aparece ao lado de "revertido" e abre o Avisar com a página já preenchida.
+  - Os textos "reverter", "restaurar", "revertendo…" e "restaurando…" dos links rápidos passam para as mensagens.
+- **"Fechar e descartar o texto digitado?" sem nada digitado.** No Avisar, fechar pelo × ou com Esc pedia confirmação mesmo sem texto: o filtro de avisos, atualizado pelo próprio Ronda ao abrir, contava como digitação. Agora só conta o que a pessoa digita, e só se o campo ficou diferente do que era (digitar e apagar não pede confirmação).
+  - Os campos de filtro (Avisar e marcações de página) não contam como texto a descartar.
+
 ## 0.17.21 — 09/12/2026
 - **Desligar e Religar: ligações que vêm de predefinição.** Antes de abrir a lista, o Ronda lê o texto das páginas. As que só recebem a ligação por predefinição (ex.: uma caixa de navegação) vêm desmarcadas e bloqueadas, com "vem de Predefinição:X", e um aviso aponta a predefinição a corrigir. Antes, elas vinham marcadas e a edição falhava com "ligação não encontrada".
   - Se nenhuma página tem a ligação no texto, o botão de remover (ou trocar) fica desativado.

@@ -99,7 +99,11 @@ test( 'Esc com texto digitado pede confirmação; sem texto, fecha direto', asyn
 
 	const d = dialogo( a );
 
-	d.$dlg.find( 'textarea' ).val( 'motivo longo' ).trigger( 'input' );
+	// Digitação de verdade (evento nativo); o .trigger( 'input' ) do próprio Ronda não conta
+	const ta = d.$dlg.find( 'textarea' )[ 0 ];
+	ta.dispatchEvent( new a.window.FocusEvent( 'focusin', { bubbles: true } ) );
+	ta.value = 'motivo longo';
+	ta.dispatchEvent( new a.window.Event( 'input', { bubbles: true } ) );
 	d.$dlg.dialog( 'close', a.$.Event( 'keydown', { originalEvent: { type: 'keydown', target: d.$dlg[ 0 ] } } ) );
 	assert.ok( d.$dlg.closest( 'body' ).length, 'com texto: continua aberto' );
 	assert.match( a.$( '.ui-dialog' ).last().text(), /descartar o texto digitado/ );

@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.21',
+		version: '0.17.22',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -596,15 +596,14 @@ ronda.patrolRevisions = function ( revids ) {
 	if ( !ids.length || !ronda.can( 'patrol' ) ) {
 		return $.Deferred().resolve( 0 ).promise();
 	}
-	return ids.reduce( function ( chain, id ) {
-		return chain.then( function () {
-			return ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', revid: id } ) ).then( function () {
-				done++;
-			}, function () {
-				return $.Deferred().resolve().promise();
-			} );
+	// Em paralelo: uma por revisão, mas sem esperar uma pela outra
+	return $.when.apply( $, ids.map( function ( id ) {
+		return ronda.api.postWithToken( 'patrol', ronda.params( { action: 'patrol', revid: id } ) ).then( function () {
+			done++;
+		}, function () {
+			return $.Deferred().resolve().promise();
 		} );
-	}, $.Deferred().resolve().promise() ).then( function () {
+	} ) ).then( function () {
 		return done;
 	} );
 };
@@ -1533,16 +1532,59 @@ ronda.ui.id = function ( prefix ) {
  * @param {Object} opts { title, content, buttons: [ { text, click, class } ], width }
  * @return {jQuery}
  */
+/** Tela de toque (celular, tablet): o foco num campo abriria o teclado virtual */
+function touchScreen() {
+	return !!( window.matchMedia && window.matchMedia( '(pointer: coarse)' ).matches );
+}
+
 ronda.ui.dialog = function ( opts ) {
 	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content ),
-		dirty = false;
+		free = 'textarea, input[type=text], input:not([type])';
 
 	var narrow = $( window ).width() < ( opts.width || 540 ) + 32;
 
-	// Texto digitado num campo livre: Esc ou o × pedem confirmação antes de descartar
-	$dlg.on( 'input', 'textarea, input[type=text], input:not([type])', function () {
-		dirty = true;
+	// Texto digitado num campo livre: Esc ou o × pedem confirmação antes de descartar.
+	// Conta só o que a pessoa digitou (não os eventos disparados pelo próprio Ronda,
+	// como o do filtro de avisos) e só se o campo ficou diferente do valor que tinha
+	// antes; campos de filtro (.ronda-filtro) não contam.
+	$dlg.on( 'focusin', free, function () {
+		if ( $( this ).data( 'ronda-inicial' ) === undefined ) {
+			$( this ).data( 'ronda-inicial', $( this ).val() );
+		}
 	} );
+	$dlg.on( 'input', free, function ( e ) {
+		if ( e.originalEvent && !$( this ).is( '.ronda-filtro' ) ) {
+			$( this ).data( 'ronda-tocado', true );
+		}
+	} );
+	// Esc num campo de filtro com texto só limpa o filtro, sem fechar a janela
+	$dlg.on( 'keydown', '.ronda-filtro', function ( e ) {
+		if ( e.key === 'Escape' && $( this ).val() ) {
+			e.preventDefault();
+			e.stopPropagation();
+			$( this ).val( '' ).trigger( 'input' );
+		}
+	} );
+	function dirty() {
+		return $dlg.find( free ).filter( function () {
+			var $f = $( this ), was = $f.data( 'ronda-inicial' );
+
+			return $f.data( 'ronda-tocado' ) && String( $f.val() ).trim() !== String( was === undefined ? '' : was ).trim();
+		} ).length > 0;
+	}
+
+	// Foco inicial no primeiro campo de texto (o jQuery UI começaria pelo primeiro link,
+	// como o nome do usuário no topo). Um campo pode pedir o foco com [autofocus]. Em tela
+	// de toque, nada recebe o foco, para o teclado virtual não abrir sozinho.
+	if ( !$dlg.find( '[autofocus]' ).length && !touchScreen() ) {
+		$dlg.find( free ).filter( function () {
+			return !this.disabled && !this.readOnly && !$( this ).parents().addBack().filter( function () {
+				return this.style.display === 'none';
+			} ).length;
+		} ).first().attr( 'autofocus', 'autofocus' );
+	} else if ( touchScreen() ) {
+		$dlg.find( '[autofocus]' ).removeAttr( 'autofocus' );
+	}
 
 	$dlg.dialog( {
 		title: opts.title,
@@ -1563,7 +1605,7 @@ ronda.ui.dialog = function ( opts ) {
 				byUser = how && ( how.type === 'keydown' || $( how.target ).closest( '.ui-dialog-titlebar-close' ).length );
 
 			// Só Esc e o × perguntam; os botões do próprio diálogo fecham direto
-			if ( dirty && byUser && !$dlg.data( 'ronda-discard' ) && !$dlg.data( 'ronda-sent' ) ) {
+			if ( byUser && dirty() && !$dlg.data( 'ronda-discard' ) && !$dlg.data( 'ronda-sent' ) ) {
 				ronda.ui.confirm( ronda.msg( 'core-descartar-texto' ), ronda.msg( 'core-descartar' ) ).then( function () {
 					$dlg.data( 'ronda-discard', true );
 					ronda.ui.close( $dlg );
@@ -4014,6 +4056,10 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
+		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
+		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
+		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],
 		[ '0.17.21', 'Desligar e Religar: páginas que só recebem a ligação por predefinição vêm bloqueadas, com a predefinição a corrigir' ],
 		[ '0.17.20', 'Modo escuro: textos das Preferências e de outros diálogos com abas legíveis, e fundo escurecido atrás das janelas' ],
 		[ '0.17.19', 'Lote, Desligar e Religar: no máximo 50 páginas por operação, com confirmação a partir de 15' ],

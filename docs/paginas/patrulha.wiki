@@ -7,10 +7,11 @@ Ao lado das edições, nas diferenças, nos históricos, nas contribuições, na
 * '''reverter''': desfaz na hora, com o resumo padrão;
 * '''+comentário''': desfaz com um comentário seu no resumo. A opção '''Edição de boa-fé''', marcada por padrão, usa o resumo de boa-fé; desmarcada, o resumo padrão com o comentário entre parênteses. A escolha fica lembrada no navegador;
 * '''vandalismo''': desfaz e abre o {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o aviso de vandalismo e a página já escolhidos e o nível sugerido.
+Depois de reverter pelos outros links, '''avisar''' aparece ao lado de '''revertido''' e abre o Avisar com a página já preenchida.
 
 Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desfazem na hora as suas edições seguidas, sem confirmação, com o resumo "Desfeita(s) uma ou mais edições minhas" (e o comentário, se houver).
 
-Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
+Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Para o clique responder logo, o Ronda já busca as revisões da página ao abrir um diff da versão atual e, nas listas, quando o mouse chega aos links. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
 
 Depois de uma reversão pelos links, o texto '''revertido''' vira um link para o diff da reversão.
 
@@ -48,7 +49,7 @@ As teclas A, B e os números não colidem com os atalhos do MediaWiki. Elas não
 Nas contribuições de um usuário, {{Usuário:Little Sunshine/Ronda/Botão|Reverter várias}} lista as páginas em que a edição dele ainda é a versão atual, todas marcadas. Escolha as páginas, o tipo (reverter ou vandalismo) e um comentário opcional: cada página volta à última versão de outra pessoa, uma por vez, com o progresso na janela. Se a conta for experiente, o aviso aparece no topo do diálogo. O link '''reverter todas no topo''' do [[#Informações do usuário|painel do usuário]] abre o mesmo diálogo, com as páginas em que o usuário está no topo.
 
 == Avisos ==
-{{Usuário:Little Sunshine/Ronda/Botão|Avisar}} envia um ou mais avisos numa única edição da discussão do usuário. Alguns avisos abrem campos adicionais, e {{Usuário:Little Sunshine/Ronda/Botão|Prévia}} mostra o resultado antes de publicar. As boas-vindas são opcionais e vêm marcadas quando a discussão ainda não existe.
+{{Usuário:Little Sunshine/Ronda/Botão|Avisar}} envia um ou mais avisos numa única edição da discussão do usuário. Alguns avisos abrem campos adicionais, e {{Usuário:Little Sunshine/Ronda/Botão|Prévia}} mostra o resultado antes de publicar. As boas-vindas são opcionais e vêm marcadas quando a discussão ainda não existe. O foco começa em '''Filtrar''': digite parte do nome do aviso e pressione Enter para marcar o primeiro que aparecer; Esc limpa o filtro.
 
 * '''Nível sugerido:''' o Ronda consulta os avisos dos últimos 30 dias, inclusive os do Reversão e Avisos, para sugerir o próximo nível de cada série.
 * '''Depois do terceiro aviso:''' uma faixa no topo do diálogo lista as séries em que o usuário já recebeu o terceiro aviso, com {{Usuário:Little Sunshine/Ronda/Botão|Bloquear|tipo=admin}} para quem pode bloquear. Ao marcar o aviso dessa série, o Ronda sugere o bloqueio e prepara uma notificação em [[Wikipédia:Pedidos/Notificações de vandalismo]], com os diffs das edições do usuário revertidas nos últimos 7 dias (até 10).

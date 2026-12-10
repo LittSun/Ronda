@@ -640,7 +640,7 @@ ronda.tags.suggest = suggestTags;
 function showForm( ctx, text, aliases, info ) {
 	var byId = {},
 		base, a, groupablePresent, items = [],
-		$filter = ronda.ui.text( '', ronda.msg( 'paginas-filtrar-marcacoes' ) ),
+		$filter = ronda.ui.text( '', ronda.msg( 'paginas-filtrar-marcacoes' ) ).addClass( 'ronda-filtro' ),
 		$presentBox = $( '<fieldset class="ui-widget-content ui-corner-all"></fieldset>' )
 			.append( $( '<legend></legend>' ).text( ronda.msg( 'paginas-presentes-na-pagina-desmarque-para-remover' ) ) ),
 		$addBox = $( '<div class="ronda-tag-groups"></div>' ),
