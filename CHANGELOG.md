@@ -3,6 +3,12 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.21 — 09/12/2026
+- **Desligar e Religar: ligações que vêm de predefinição.** Antes de abrir a lista, o Ronda lê o texto das páginas. As que só recebem a ligação por predefinição (ex.: uma caixa de navegação) vêm desmarcadas e bloqueadas, com "vem de Predefinição:X", e um aviso aponta a predefinição a corrigir. Antes, elas vinham marcadas e a edição falhava com "ligação não encontrada".
+  - Se nenhuma página tem a ligação no texto, o botão de remover (ou trocar) fica desativado.
+  - "Selecionar todas" não marca as páginas bloqueadas.
+- Desligar: o aviso mostra o nome dos domínios ("(Principal)") em vez do número.
+
 ## 0.17.20 — 09/12/2026
 - **Modo escuro** (noturno ou automático) nos diálogos:
   - o texto dentro de abas, painéis e grupos (como nas Preferências) seguia o cinza-escuro fixo do tema do jQuery UI e quase sumia; agora usa as cores do diálogo;
