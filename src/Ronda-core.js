@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.17.23',
+		version: '0.17.22',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -4030,7 +4030,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
-		[ '0.17.23', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
+		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],
 		[ '0.17.21', 'Desligar e Religar: páginas que só recebem a ligação por predefinição vêm bloqueadas, com a predefinição a corrigir' ],
 		[ '0.17.20', 'Modo escuro: textos das Preferências e de outros diálogos com abas legíveis, e fundo escurecido atrás das janelas' ],
