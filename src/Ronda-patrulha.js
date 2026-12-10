@@ -4386,7 +4386,7 @@ function nsOf( title ) {
 	return found;
 }
 
-ronda.quick = { plan: quickPlan, summary: fillSummary, nsOf: nsOf, links: revertLinks, revert: revertNow, experienced: experiencedCheck, revertMany: openRevertMany };
+ronda.quick = { plan: quickPlan, summary: fillSummary, nsOf: nsOf, links: revertLinks, revert: revertNow, prefetch: prefetch, experienced: experiencedCheck, revertMany: openRevertMany };
 
 /* ---------------- Ações ---------------- */
 
@@ -4411,24 +4411,73 @@ function titleOfRevision( revid, fallback ) {
 	} );
 }
 
-function revertNow( title, user, mode, reason, revid ) {
+/** Título (pela revisão, nas contribuições) e as últimas 50 revisões: { title, data } */
+function fetchRevisions( title, revid ) {
 	return titleOfRevision( revid, title ).then( function ( t ) {
-		title = t;
 		return ronda.api.get( {
 			action: 'query',
-			titles: title,
+			titles: t,
 			prop: 'revisions',
 			rvprop: 'ids|user|timestamp|tags',
 			rvlimit: 50
+		} ).then( function ( data ) {
+			return { title: t, data: data };
 		} );
-	} ).then( function ( data ) {
-		var page = data.query.pages[ 0 ] || {},
-			revs = page.revisions || [],
-			plan = page.missing ? { ok: false, reason: ronda.msg( 'patrulha-pagina-nao-encontrada', title ) } : quickPlan( revs, user ),
-			useRollback = mode === 'vandal' && ronda.can( 'rollback' ),
-			tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary
-				: mode === 'self' || mode === 'selfComment' ? cfg().selfSummary || cfg().summary : cfg().summary,
-			summary;
+	} );
+}
+
+/*
+ * Pré-carregamento da reversão rápida: as revisões, a checagem de conta experiente e a
+ * chave de rollback, em paralelo. Vale por PREFETCH_TTL; no clique, o que já veio é
+ * reaproveitado. O rollback usa as revisões pré-carregadas mesmo que tenham alguns
+ * segundos (o servidor confere se a última edição ainda é do autor); o desfazer
+ * (undo/undoafter) só as usa se forem bem recentes, senão consulta de novo.
+ */
+var PREFETCH_TTL = 60000,
+	UNDO_FRESH = 5000,
+	prefetched = {};
+
+function prefetch( title, user, revid ) {
+	var key = title + '\n' + user + '\n' + ( revid || '' ),
+		cur = prefetched[ key ];
+
+	if ( cur && Date.now() - cur.at < PREFETCH_TTL ) {
+		return cur;
+	}
+	cur = prefetched[ key ] = {
+		key: key,
+		at: Date.now(),
+		revisions: fetchRevisions( title, revid ),
+		experienced: experiencedCheck( user )
+	};
+	cur.revisions.then( null, function () {
+		if ( prefetched[ key ] === cur ) {
+			delete prefetched[ key ];
+		}
+	} );
+	if ( ronda.can( 'rollback' ) && ronda.api.getToken ) {
+		ronda.api.getToken( 'rollback' );
+	}
+	return cur;
+}
+
+function revertNow( title, user, mode, reason, revid, pre ) {
+	var useRollback = mode === 'vandal' && ronda.can( 'rollback' ),
+		usePre = !!pre && ( useRollback || Date.now() - pre.at < UNDO_FRESH );
+
+	if ( pre ) {
+		delete prefetched[ pre.key ];
+	}
+	return ( usePre ? pre.revisions : fetchRevisions( title, revid ) ).then( function ( got ) {
+		var data = got.data,
+			page, revs, plan, tpl, summary;
+
+		title = got.title;
+		page = data.query.pages[ 0 ] || {};
+		revs = page.revisions || [];
+		plan = page.missing ? { ok: false, reason: ronda.msg( 'patrulha-pagina-nao-encontrada', title ) } : quickPlan( revs, user );
+		tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary
+			: mode === 'self' || mode === 'selfComment' ? cfg().selfSummary || cfg().summary : cfg().summary;
 
 		if ( !plan.ok ) {
 			return $.Deferred().reject( 'ronda-quick', plan.reason ).promise();
@@ -4463,11 +4512,23 @@ function revertNow( title, user, mode, reason, revid ) {
 		} ) ).then( function ( res ) {
 			// A versão gravada pela reversão (0 ou ausente na simulação), para ligar ao diff
 			plan.newrevid = ( res && res.edit && res.edit.newrevid ) || ( res && res.rollback && res.rollback.revid ) || null;
-			// Reverter é revisar: as edições desfeitas ficam marcadas como patrulhadas
+			// Reverter é revisar: as edições desfeitas ficam marcadas como patrulhadas.
+			// A reversão rápida de quem tem autopatrol já as marca no servidor.
+			if ( useRollback && ronda.can( 'autopatrol' ) ) {
+				plan.patrolled = plan.revids.length;
+				return plan;
+			}
 			return ronda.patrolRevisions( plan.revids ).then( function ( n ) {
 				plan.patrolled = n;
 				return plan;
 			} );
+		}, function ( code, info ) {
+			// Revisões pré-carregadas e a página mudou: refaz com as atuais (dá a mensagem
+			// certa, como "já revertido por X", ou reverte o que for do autor agora)
+			if ( usePre && code === 'alreadyrolled' ) {
+				return revertNow( title, user, mode, reason, revid );
+			}
+			return $.Deferred().reject( code, info ).promise();
 		} );
 	} );
 }
@@ -4554,11 +4615,13 @@ function status( $box, type, text, href ) {
 
 /** Executa a reversão rápida a partir de um conjunto de links */
 function quick( $box, title, user, mode, revid ) {
-	var self = mode === 'self' || mode === 'selfComment';
+	var self = mode === 'self' || mode === 'selfComment',
+		// Revisões, conta experiente e chave em paralelo (ou o que já foi pré-carregado)
+		pre = self ? null : prefetch( title, user, revid );
 
 	function go( reason ) {
 		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : 'revertendo…' );
-		revertNow( title, user, mode, reason, revid ).then( function ( plan ) {
+		revertNow( title, user, mode, reason, revid, pre ).then( function ( plan ) {
 			title = plan.title || title;
 			// O texto vira link para o diff da reversão, para conferir ou citar num pedido
 			status( $box, 'ok', ronda.msg( self ? 'patrulha-desfeito-edicao-oes' : 'patrulha-revertido-edicao-oes', plan.count ),
@@ -4608,7 +4671,7 @@ function quick( $box, title, user, mode, revid ) {
 		return;
 	}
 	// Conta experiente (muitas edições ou com o direito de reverter): confirma antes
-	experiencedCheck( user ).then( function ( text ) {
+	pre.experienced.then( function ( text ) {
 		if ( text ) {
 			ronda.ui.confirm( text, ronda.msg( 'patrulha-reverter-mesmo-assim' ) ).then( function () {
 				start( true );
@@ -4877,6 +4940,10 @@ function revertLinks( title, user, revid ) {
 				quick( $box, title, user, 'selfComment', revid );
 			}, 'ronda-quick-comment' ), ']' );
 	}
+	// Nas listas, pré-carrega quando o mouse (ou o foco) chega aos links
+	$box.one( 'mouseenter focusin', function () {
+		prefetch( title, user, revid );
+	} );
 	$box.append( '[',
 		link( 'reverter', ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {
 			quick( $box, title, user, 'normal', revid );
@@ -4931,6 +4998,10 @@ function decorate( $root ) {
 	if ( ctx.type === 'diff' && links.diff ) {
 		if ( ctx.newId && ( !cur || Number( ctx.newId ) === Number( cur ) ) && !$( '#mw-diff-ntitle2 .ronda-quick' ).length ) {
 			$( '#mw-diff-ntitle2' ).append( ' ', revertLinks( ctx.page, ctx.targetUser ) );
+			// No diff da versão atual, a reversão é provável: pré-carrega já
+			if ( $( '#mw-diff-ntitle2 .ronda-quick-vandal' ).length ) {
+				prefetch( ctx.page, ctx.targetUser );
+			}
 		}
 		if ( ctx.oldId && !$( '#mw-diff-otitle1 .ronda-quick' ).length ) {
 			$( '#mw-diff-otitle1' ).append( ' ', restoreLink( ctx.page, ctx.oldId ) );

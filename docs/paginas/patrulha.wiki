@@ -10,7 +10,7 @@ Ao lado das edições, nas diferenças, nos históricos, nas contribuições, na
 
 Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desfazem na hora as suas edições seguidas, sem confirmação, com o resumo "Desfeita(s) uma ou mais edições minhas" (e o comentário, se houver).
 
-Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
+Os links desfazem as edições consecutivas do mesmo autor até a última versão de outra pessoa, e não revertem se outra pessoa editou depois. Se essa edição posterior for uma reversão, o lugar dos links mostra '''Já revertido por''' quem reverteu e há quanto tempo. Só '''vandalismo''' usa a reversão rápida, e apenas para reversores; os outros dois links, e todos os links para quem não é reversor, usam o desfazimento comum. Para o clique responder logo, o Ronda já busca as revisões da página ao abrir um diff da versão atual e, nas listas, quando o mouse chega aos links. Nas versões antigas, diferenças e históricos, o link '''restaurar''' republica o texto de uma versão anterior, com motivo opcional.
 
 Depois de uma reversão pelos links, o texto '''revertido''' vira um link para o diff da reversão.
 

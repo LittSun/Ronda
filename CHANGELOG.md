@@ -3,6 +3,13 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.17.23 — 10/12/2026
+- **Reversão rápida mais rápida** (os links [reverter | +comentário | vandalismo]). Antes, cada clique fazia de 6 a 8 pedidos à API, um esperando o outro (1–2 s).
+  - **Pré-carregamento:** no diff da versão atual, as revisões da página, a checagem de conta experiente e a chave de reversão são buscadas ao abrir; nas listas (mudanças recentes, histórico, contribuições), quando o mouse ou o foco chega aos links. Valem por um minuto.
+  - O rollback (vandalismo) usa as revisões pré-carregadas: o servidor confere se a última edição ainda é do autor. Se a página mudou, o Ronda consulta de novo e explica (ex.: "já revertido por X"). O desfazer só as usa se forem de poucos segundos atrás; senão, consulta de novo.
+  - Sem pré-carregamento, as consultas saem juntas, não uma depois da outra.
+  - **Sem patrulha redundante:** a reversão rápida de quem tem autopatrol já marca as edições revertidas como patrulhadas; o Ronda não pede de novo. Nos demais casos, as marcações saem em paralelo.
+
 ## 0.17.22 — 10/12/2026
 - **"Fechar e descartar o texto digitado?" sem nada digitado.** No Avisar, fechar pelo × ou com Esc pedia confirmação mesmo sem texto: o filtro de avisos, atualizado pelo próprio Ronda ao abrir, contava como digitação. Agora só conta o que a pessoa digita, e só se o campo ficou diferente do que era (digitar e apagar não pede confirmação).
   - Os campos de filtro (Avisar e marcações de página) não contam como texto a descartar.
