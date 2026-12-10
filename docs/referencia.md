@@ -96,7 +96,7 @@ Portado do "Mover" do FastButtons: domínio e novo título, motivo (do `MediaWik
 - **Ajustar ligações… (Religar)**: depois de uma moção bem-sucedida (exceto de ficheiros e categorias), o botão abre a lista das páginas que ligam ao título antigo (`list=backlinks`, com os redirecionamentos), com os mesmos filtros do Lote, e troca as ligações pelo título novo, uma edição por página.
   - Vêm marcados: os redirecionamentos para o título antigo, que viraram redirecionamentos duplos, e as predefinições, porque as navboxes só põem em negrito a ligação direta. Se a moção não deixou redirecionamento, todas as páginas vêm marcadas. As discussões começam filtradas, para não mexer em comentários alheios.
   - [[Antigo]] vira [[Novo|Antigo]] (opção "Manter o texto exibido", padrão) ou [[Novo]]; [[Antigo|texto]] vira [[Novo|texto]]; a âncora e o ":" inicial são mantidos; num redirecionamento, sempre [[Novo]].
-  - Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15; acima do máximo, o Ronda sugere dividir a lista ou pedir a um robô. Ligações que vêm de predefinições não estão no texto da página e aparecem no registro como "não encontrada".
+  - Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15; acima do máximo, o Ronda sugere dividir a lista ou pedir a um robô. Páginas que só recebem a ligação por predefinição vêm bloqueadas, como no Desligar, com a predefinição a corrigir.
   - Desligue o botão com `move.relink: false`.
 
 ### Eliminação por consenso (inclusive conjunta)
@@ -164,7 +164,7 @@ Módulo `impugnar` (em `Ronda-paginas.js`). Numa ER, não aparece para quem pode
   - remove `[[Ficheiro:…]]`, mesmo com ligações na legenda;
   - remove as linhas de `<gallery>`;
   - comenta os parâmetros de infocaixa (`| imagem = X.jpg`).
-- Edita as páginas uma a uma, com barra de progresso e registro do resultado de cada uma. Ligações vindas de predefinições são listadas para revisão manual.
+- Edita as páginas uma a uma, com barra de progresso e registro do resultado de cada uma. Antes de abrir a lista, o Ronda lê o texto de cada página: as que só recebem a ligação por predefinição vêm desmarcadas e bloqueadas, com a predefinição de onde ela vem ("vem de Predefinição:X") e um aviso para corrigir a predefinição. Se nenhuma página tem a ligação no texto, o botão de remover fica desativado.
 - Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15.
 
 ### Bloqueio

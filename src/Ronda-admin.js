@@ -621,9 +621,159 @@ function unlinkNamespaces( ctx ) {
 
 ronda.unlinkNamespaces = unlinkNamespaces;
 
+/** Nomes dos domínios ("0|14" → "(Principal), Categoria") */
+function namespaceNames( list ) {
+	var names = mw.config.get( 'wgFormattedNamespaces' ) || {};
+
+	return String( list ).split( '|' ).filter( Boolean ).map( function ( n ) {
+		return names[ n ] || ( n === '0' ? ronda.msg( 'paginas-principal' ) : n );
+	} ).join( ', ' );
+}
+
+function chunks( list, size ) {
+	var out = [],
+		i;
+
+	for ( i = 0; i < list.length; i += size ) {
+		out.push( list.slice( i, i + size ) );
+	}
+	return out;
+}
+
+/**
+ * Separa as páginas que têm a ligação no próprio texto das que só a recebem por
+ * predefinição: nessas, desligar ou religar não muda nada no texto, e a edição
+ * falharia. Também tenta dizer de quais predefinições a ligação vem.
+ * @param {string[]} titles Páginas que ligam ao alvo (backlinks)
+ * @param {Function} changes ( texto ) → true se a página tem a ligação no texto
+ * @param {string} target Título ligado
+ * @return {jQuery.Promise} → { direct: { título: true }, via: { título: [ predefinições ] } }
+ */
+function classifyLinks( titles, changes, target ) {
+	var direct = {},
+		via = {};
+
+	return $.when.apply( $, chunks( titles, 50 ).map( function ( batch ) {
+		return ronda.api.get( {
+			action: 'query',
+			titles: batch.join( '|' ),
+			prop: 'revisions',
+			rvprop: 'content',
+			rvslots: 'main'
+		} ).then( function ( d ) {
+			( ( d.query && d.query.pages ) || [] ).forEach( function ( p ) {
+				var rev = p.revisions && p.revisions[ 0 ],
+					text = rev && rev.slots && rev.slots.main && rev.slots.main.content;
+
+				// Sem texto para conferir, a página fica como estava (marcada)
+				if ( typeof text !== 'string' || changes( text ) ) {
+					direct[ p.title ] = true;
+				} else {
+					via[ p.title ] = [];
+				}
+			} );
+		}, function () {
+			batch.forEach( function ( t ) {
+				direct[ t ] = true;
+			} );
+			return $.Deferred().resolve().promise();
+		} );
+	} ) ).then( function () {
+		var indirect = Object.keys( via );
+
+		if ( !indirect.length ) {
+			return;
+		}
+		// Predefinições que ligam ao alvo e que essas páginas usam
+		return ronda.api.get( {
+			action: 'query',
+			list: 'backlinks',
+			bltitle: target,
+			blnamespace: '10',
+			bllimit: 'max'
+		} ).then( function ( d ) {
+			var templates = ( ( d.query && d.query.backlinks ) || [] ).map( function ( p ) {
+				return p.title;
+			} ).slice( 0, 50 );
+
+			if ( !templates.length ) {
+				return;
+			}
+			return $.when.apply( $, chunks( indirect, 50 ).map( function ( batch ) {
+				return ronda.api.get( {
+					action: 'query',
+					titles: batch.join( '|' ),
+					prop: 'templates',
+					tltemplates: templates.join( '|' ),
+					tllimit: 'max'
+				} ).then( function ( d2 ) {
+					( ( d2.query && d2.query.pages ) || [] ).forEach( function ( p ) {
+						if ( via[ p.title ] ) {
+							via[ p.title ] = ( p.templates || [] ).map( function ( t ) {
+								return t.title;
+							} );
+						}
+					} );
+				}, function () {
+					return $.Deferred().resolve().promise();
+				} );
+			} ) );
+		}, function () {
+			return $.Deferred().resolve().promise();
+		} );
+	} ).then( function () {
+		return { direct: direct, via: via };
+	} );
+}
+
+ronda.classifyLinks = classifyLinks;
+
+/** Aviso com as páginas que só ligam por predefinição e as predefinições a corrigir */
+function viaNotice( via, total ) {
+	var titles = Object.keys( via ),
+		templates = [],
+		$text;
+
+	if ( !titles.length ) {
+		return $();
+	}
+	titles.forEach( function ( t ) {
+		via[ t ].forEach( function ( tpl ) {
+			if ( templates.indexOf( tpl ) === -1 ) {
+				templates.push( tpl );
+			}
+		} );
+	} );
+	$text = $( '<span></span>' ).text( titles.length === total
+		? ronda.msg( 'admin-via-nenhuma' )
+		: ronda.msg( 'admin-via-aviso', titles.length ) );
+	if ( templates.length ) {
+		$text.append( ' ', ronda.msg( 'admin-via-corrija' ), ' ' );
+		templates.forEach( function ( tpl, i ) {
+			$text.append( i ? ', ' : '', $( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( tpl ) ).text( tpl ) );
+		} );
+		$text.append( '.' );
+	}
+	return ronda.ui.message( 'error', $text );
+}
+
+/** Sufixo do item: " — vem de Predefinição:X" */
+function viaSuffix( list ) {
+	var $s = $( '<span class="ronda-via"></span>' );
+
+	if ( !list || !list.length ) {
+		return $s.text( ronda.msg( 'admin-via-predefinicao' ) );
+	}
+	$s.text( ronda.msg( 'admin-via-de' ) + ' ' );
+	list.forEach( function ( tpl, i ) {
+		$s.append( i ? ', ' : '', $( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( tpl ) ).text( tpl ) );
+	} );
+	return $s;
+}
+
 /* ---------------- interface ---------------- */
 
-function showDialog( ctx, titles, truncated, options ) {
+function showDialog( ctx, titles, truncated, options, via ) {
 	var $reason = ronda.ui.text( ( options && options.reason ) || '', ronda.msg( 'admin-motivo-opcional-vai-no-sumario' ) ),
 		$list = $( '<div class="ronda-list ui-widget-content ui-corner-all"></div>' ),
 		$all = $( '<input type="checkbox" class="ronda-native" checked>' ),
@@ -632,23 +782,30 @@ function showDialog( ctx, titles, truncated, options ) {
 		$content = $( '<div></div>' ),
 		$dlg;
 
+	via = via || {};
+
 	titles.forEach( function ( t ) {
-		$( '<label></label>' ).append(
-			$( '<input type="checkbox" class="ronda-native ronda-item" checked>' ).val( t ),
+		var indirect = !!via[ t ];
+
+		$( '<label></label>' ).toggleClass( 'ronda-disabled', indirect ).append(
+			$( '<input type="checkbox" class="ronda-native ronda-item">' ).val( t )
+				.prop( { checked: !indirect, disabled: indirect } ),
 			' ',
-			$( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( t ) ).text( t )
+			$( '<a target="_blank"></a>' ).attr( 'href', mw.util.getUrl( t ) ).text( t ),
+			indirect ? viaSuffix( via[ t ] ) : ''
 		).appendTo( $list );
 	} );
 
 	$all.on( 'change', function () {
-		$list.find( '.ronda-item' ).prop( 'checked', $all.prop( 'checked' ) );
+		$list.find( '.ronda-item:not(:disabled)' ).prop( 'checked', $all.prop( 'checked' ) );
 	} );
 
 	$content.append(
 		ronda.ui.message( 'highlight', $( '<span></span>' ).text(
 			titles.length + ( truncated ? '+' : '' ) + ronda.msg( 'admin-pagina-s-ligam-a' ) + ctx.page + '"'
-			+ ronda.msg( 'admin-dominios' ) + unlinkNamespaces( ctx ) + ronda.msg( 'admin-revise-antes-de-continuar' )
+			+ ronda.msg( 'admin-dominios' ) + namespaceNames( unlinkNamespaces( ctx ) ) + ronda.msg( 'admin-revise-antes-de-continuar' )
 		) ),
+		viaNotice( via, titles.length ),
 		ronda.ui.row( ronda.msg( 'core-motivo' ), $reason ),
 		$( '<label></label>' ).append( $all, ronda.msg( 'admin-selecionar-todas' ) ),
 		$list,
@@ -745,6 +902,10 @@ function showDialog( ctx, titles, truncated, options ) {
 			}
 		} ]
 	} );
+	// Nenhuma página tem a ligação no texto: não há o que remover aqui
+	if ( Object.keys( via ).length === titles.length ) {
+		$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button.ui-priority-primary' ).button( 'disable' );
+	}
 }
 
 function open( ctx, options ) {
@@ -781,7 +942,11 @@ function open( ctx, options ) {
 			return;
 		}
 
-		showDialog( ctx, titles, !!data[ 'continue' ], options );
+		classifyLinks( titles, function ( text ) {
+			return unlinkText( text, ctx.ns, ctx.title ) !== text;
+		}, ctx.page ).then( function ( c ) {
+			showDialog( ctx, titles, !!data[ 'continue' ], options, c.via );
+		} );
 	}, ronda.fail );
 }
 
@@ -831,6 +996,20 @@ function openRelink( o ) {
 			return;
 		}
 
+		classifyLinks( pages.map( function ( p ) {
+			return p.title;
+		} ), function ( text ) {
+			return relinkText( text, o.ns, o.title, o.to ) !== text;
+		}, o.from ).then( function ( c ) {
+			pages.forEach( function ( p ) {
+				if ( c.via[ p.title ] ) {
+					p.via = c.via[ p.title ];
+					p.checked = false;
+				}
+			} );
+			show();
+		} );
+
 		function filtersOrNull() {
 			return ronda.batch && ronda.batch.filtersPanel ? ronda.batch.filtersPanel( function () {
 				renderList();
@@ -851,6 +1030,11 @@ function openRelink( o ) {
 			shown.forEach( function ( p ) {
 				var cb = ronda.ui.checkbox( p.title + ( p.redirect ? ronda.msg( 'admin-religar-redirecionamento' ) : '' ), p.checked );
 
+				// Só por predefinição: o texto não tem a ligação, não há o que trocar
+				if ( p.via ) {
+					cb.$input.prop( 'disabled', true );
+					cb.$element.addClass( 'ronda-disabled' ).append( ' ', viaSuffix( p.via ) );
+				}
 				cb.$input.on( 'change', function () {
 					p.checked = cb.isChecked();
 				} );
@@ -929,42 +1113,55 @@ function openRelink( o ) {
 			} );
 		}
 
-		// Discussões começam desmarcadas: não se mexe em comentários alheios por padrão
-		pages.forEach( function ( p ) {
-			if ( p.ns % 2 === 1 ) {
-				offTalk[ p.ns ] = true;
-			}
-		} );
-		if ( filters ) {
-			filters.setPages( pages, offTalk );
-		}
-
-		$dlg = ronda.ui.dialog( {
-			title: ronda.msg( 'admin-religar-titulo', o.from, o.to ),
-			width: 640,
-			content: $( '<div></div>' ).append(
-				ronda.ui.message( 'highlight', $( '<span></span>' ).text(
-					ronda.msg( o.redirectKept ? 'admin-religar-info-com-redirecionamento' : 'admin-religar-info-sem-redirecionamento',
-						pages.length + ( truncated ? '+' : '' ), o.from, max ) ) ),
-				cbKeep.$element,
-				ronda.ui.row( ronda.msg( 'core-motivo' ), $reason ),
-				filters ? filters.$element : $(),
-				$list,
-				$progress,
-				$log
-			),
-			buttons: [ {
-				text: ronda.msg( 'admin-religar-botao' ),
-				'class': 'ui-priority-primary ui-button-blue',
-				click: run
-			}, {
-				text: ronda.msg( 'core-cancelar' ),
-				click: function () {
-					ronda.ui.close( $dlg );
+		function show() {
+			// Discussões começam desmarcadas: não se mexe em comentários alheios por padrão
+			pages.forEach( function ( p ) {
+				if ( p.ns % 2 === 1 ) {
+					offTalk[ p.ns ] = true;
 				}
-			} ]
-		} );
-		renderList();
+			} );
+			if ( filters ) {
+				filters.setPages( pages, offTalk );
+			}
+
+			$dlg = ronda.ui.dialog( {
+				title: ronda.msg( 'admin-religar-titulo', o.from, o.to ),
+				width: 640,
+				content: $( '<div></div>' ).append(
+					ronda.ui.message( 'highlight', $( '<span></span>' ).text(
+						ronda.msg( o.redirectKept ? 'admin-religar-info-com-redirecionamento' : 'admin-religar-info-sem-redirecionamento',
+							pages.length + ( truncated ? '+' : '' ), o.from, max ) ) ),
+					viaNotice( pages.reduce( function ( v, p ) {
+						if ( p.via ) {
+							v[ p.title ] = p.via;
+						}
+						return v;
+					}, {} ), pages.length ),
+					cbKeep.$element,
+					ronda.ui.row( ronda.msg( 'core-motivo' ), $reason ),
+					filters ? filters.$element : $(),
+					$list,
+					$progress,
+					$log
+				),
+				buttons: [ {
+					text: ronda.msg( 'admin-religar-botao' ),
+					'class': 'ui-priority-primary ui-button-blue',
+					click: run
+				}, {
+					text: ronda.msg( 'core-cancelar' ),
+					click: function () {
+						ronda.ui.close( $dlg );
+					}
+				} ]
+			} );
+			if ( pages.every( function ( p ) {
+				return p.via;
+			} ) ) {
+				$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button.ui-priority-primary' ).button( 'disable' );
+			}
+			renderList();
+		}
 	}, ronda.fail );
 }
 
