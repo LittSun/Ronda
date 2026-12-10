@@ -674,7 +674,8 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		// nas contribuições e ao só visitar a página ou a discussão do usuário, fica vazia
 		$page = ronda.ui.text( ctx.ns !== -1 && ( ctx.type === 'diff' || ctx.type === 'rollback' || ctx.isRevision || [ 2, 3 ].indexOf( ctx.ns ) === -1 )
 			? ctx.page : '', ronda.msg( 'patrulha-pagina-relacionada-ao-aviso' ) ),
-		$filter = ronda.ui.text( '', ronda.msg( 'patrulha-filtrar-avisos' ) ).addClass( 'ronda-filtro' ),
+		// O foco começa no filtro: digitar "vand" e Enter já marca o aviso
+		$filter = ronda.ui.text( '', ronda.msg( 'patrulha-filtrar-avisos' ) ).addClass( 'ronda-filtro' ).attr( 'autofocus', 'autofocus' ),
 		cbWelcome = ronda.ui.checkbox( ronda.msg( 'patrulha-incluir-boas-vindas', isIP ? ronda.catalog.welcome.ip : ronda.catalog.welcome.user ), !talk.exists ),
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
@@ -948,6 +949,25 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				return this.style.display !== 'none';
 			} ).length > 0 );
 		} );
+	} );
+
+	// Enter no filtro marca o primeiro aviso visível (Esc com texto limpa o filtro: ronda.ui.dialog)
+	$filter.on( 'keydown', function ( e ) {
+		var $first;
+
+		if ( e.key === 'Enter' && !e.ctrlKey && !e.metaKey && $filter.val().trim() ) {
+			e.preventDefault();
+			$first = $warnBox.find( '.ronda-warn' ).filter( function () {
+				return this.style.display !== 'none' && !$( this ).closest( '.ronda-warn-group' ).is( function () {
+					return this.style.display === 'none';
+				} );
+			} ).first();
+			if ( $first.length ) {
+				$first.children( 'input[type=checkbox]' ).first().prop( 'checked', true ).trigger( 'change' );
+				// O texto do filtro fica selecionado: digitar de novo já procura o próximo aviso
+				$filter.trigger( 'select' );
+			}
+		}
 	} );
 
 	/* ---------------- Execução ---------------- */
@@ -4620,7 +4640,7 @@ function quick( $box, title, user, mode, revid ) {
 		pre = self ? null : prefetch( title, user, revid );
 
 	function go( reason ) {
-		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : 'revertendo…' );
+		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : ronda.msg( 'patrulha-link-revertendo' ) );
 		revertNow( title, user, mode, reason, revid, pre ).then( function ( plan ) {
 			title = plan.title || title;
 			// O texto vira link para o diff da reversão, para conferir ou citar num pedido
@@ -4629,14 +4649,22 @@ function quick( $box, title, user, mode, revid ) {
 			mw.notify( self ? ronda.msg( 'patrulha-desfeita-s-propria-s-em', plan.count, title )
 				: ronda.msg( 'patrulha-revertida-s-edicao-oes-de-em', plan.count, user, title ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 
-			if ( mode === 'vandal' && cfg().vandalWarn && ronda.getModule( 'avisar' ) ) {
-				ronda.getModule( 'avisar' ).open( $.extend( {}, ronda.ctx, {
+			function warnCtx( extra ) {
+				return $.extend( {}, ronda.ctx, {
 					type: 'diff',
 					ns: nsOf( title ),
 					page: title,
-					targetUser: user,
-					preselect: 'vandalismo'
-				} ) );
+					targetUser: user
+				}, extra || {} );
+			}
+
+			if ( mode === 'vandal' && cfg().vandalWarn && ronda.getModule( 'avisar' ) ) {
+				ronda.getModule( 'avisar' ).open( warnCtx( { preselect: 'vandalismo' } ) );
+			} else if ( !self && ronda.getModule( 'avisar' ) ) {
+				// Reversão comum: o aviso costuma vir em seguida; "avisar" abre o Avisar já com a página
+				$box.append( ' · ', link( ronda.msg( 'patrulha-fila-acao-avisar' ), ronda.msg( 'patrulha-avisar-depois-dica', user ), function () {
+					ronda.getModule( 'avisar' ).open( warnCtx() );
+				}, 'ronda-quick-avisar' ) );
 			}
 		}, function ( code, info ) {
 			var msg = code === 'ronda-quick' ? info
@@ -4856,7 +4884,7 @@ ronda.registerModule( {
 /** Restaura uma versão antiga (pede um motivo opcional) */
 function restore( title, revid, $box ) {
 	ask( 'Restaurar a versão ' + revid, 'Motivo (opcional)', 'Acrescentado ao resumo', false, function ( reason ) {
-		status( $box, '', 'restaurando…' );
+		status( $box, '', ronda.msg( 'patrulha-link-restaurando' ) );
 		var undone = [];
 
 		ronda.api.get( {
@@ -4945,7 +4973,7 @@ function revertLinks( title, user, revid ) {
 		prefetch( title, user, revid );
 	} );
 	$box.append( '[',
-		link( 'reverter', ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {
+		link( ronda.msg( 'patrulha-fila-acao-reverter' ), ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {
 			quick( $box, title, user, 'normal', revid );
 		} ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( 'patrulha-reverter-comentario-dica' ), function () {
@@ -4963,7 +4991,7 @@ function restoreLink( title, revid ) {
 	if ( !revid || !ronda.can( 'edit' ) ) {
 		return $();
 	}
-	return $box.append( '[', link( 'restaurar', ronda.msg( 'patrulha-restaurar-esta-versao' ), function () {
+	return $box.append( '[', link( ronda.msg( 'patrulha-link-restaurar' ), ronda.msg( 'patrulha-restaurar-esta-versao' ), function () {
 		restore( title, revid, $box );
 	} ), ']' );
 }

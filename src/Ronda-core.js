@@ -1532,6 +1532,11 @@ ronda.ui.id = function ( prefix ) {
  * @param {Object} opts { title, content, buttons: [ { text, click, class } ], width }
  * @return {jQuery}
  */
+/** Tela de toque (celular, tablet): o foco num campo abriria o teclado virtual */
+function touchScreen() {
+	return !!( window.matchMedia && window.matchMedia( '(pointer: coarse)' ).matches );
+}
+
 ronda.ui.dialog = function ( opts ) {
 	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content ),
 		free = 'textarea, input[type=text], input:not([type])';
@@ -1552,12 +1557,33 @@ ronda.ui.dialog = function ( opts ) {
 			$( this ).data( 'ronda-tocado', true );
 		}
 	} );
+	// Esc num campo de filtro com texto só limpa o filtro, sem fechar a janela
+	$dlg.on( 'keydown', '.ronda-filtro', function ( e ) {
+		if ( e.key === 'Escape' && $( this ).val() ) {
+			e.preventDefault();
+			e.stopPropagation();
+			$( this ).val( '' ).trigger( 'input' );
+		}
+	} );
 	function dirty() {
 		return $dlg.find( free ).filter( function () {
 			var $f = $( this ), was = $f.data( 'ronda-inicial' );
 
 			return $f.data( 'ronda-tocado' ) && String( $f.val() ).trim() !== String( was === undefined ? '' : was ).trim();
 		} ).length > 0;
+	}
+
+	// Foco inicial no primeiro campo de texto (o jQuery UI começaria pelo primeiro link,
+	// como o nome do usuário no topo). Um campo pode pedir o foco com [autofocus]. Em tela
+	// de toque, nada recebe o foco, para o teclado virtual não abrir sozinho.
+	if ( !$dlg.find( '[autofocus]' ).length && !touchScreen() ) {
+		$dlg.find( free ).filter( function () {
+			return !this.disabled && !this.readOnly && !$( this ).parents().addBack().filter( function () {
+				return this.style.display === 'none';
+			} ).length;
+		} ).first().attr( 'autofocus', 'autofocus' );
+	} else if ( touchScreen() ) {
+		$dlg.find( '[autofocus]' ).removeAttr( 'autofocus' );
 	}
 
 	$dlg.dialog( {
@@ -4031,6 +4057,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  */
 	ronda.news = [
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
+		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
+		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
 		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],
 		[ '0.17.21', 'Desligar e Religar: páginas que só recebem a ligação por predefinição vêm bloqueadas, com a predefinição a corrigir' ],
 		[ '0.17.20', 'Modo escuro: textos das Preferências e de outros diálogos com abas legíveis, e fundo escurecido atrás das janelas' ],
