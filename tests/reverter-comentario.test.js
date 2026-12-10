@@ -169,3 +169,47 @@ test( 'Contribuições de IP e globais: links com o autor de cada linha; nas glo
 	glob.ronda.quick.decorate( glob.$( '#mw-content-text' ) );
 	assert.strictEqual( glob.$( '.ronda-quick' ).length, 1, 'só a linha deste wiki' );
 } );
+
+/* Escopo: "+comentário" desfaz o que está na tela; só "reverter" pega todas as edições seguidas */
+function montarSeguidas( base ) {
+	const revs = { query: { pages: [ { title: 'Artigo', revisions: [
+		{ revid: 8, user: 'Fulano' }, { revid: 7, user: 'Fulano' }, { revid: 6, user: 'Fulano' },
+		{ revid: 5, user: 'Beltrano' } ] } ] } };
+	const a = criar( { ctx: { type: 'diff', ns: 0, page: 'Artigo', title: 'Artigo', exists: true, targetUser: 'Fulano', oldId: base || 7, newId: 8 },
+		rondaConfig: { revert: { confirm: false } },
+		responder: ( p ) => p.prop === 'revisions' && p.rvlimit ? revs : undefined } );
+
+	a.$( '#mw-content-text' ).append( '<div id="mw-diff-ntitle2"></div>' );
+	a.$( '#mw-diff-ntitle2' ).append( a.ronda.quick.links( 'Artigo', 'Fulano', null, base ) );
+	return a;
+}
+
+test( '+comentário num diff: volta à versão da esquerda (diff=prev: só aquela edição)', async () => {
+	const a = montarSeguidas( 7 );
+
+	clicar( a, '+comentário' );
+	await a.ate( () => a.$( '.ui-dialog' ).length );
+	comentar( a, 'sem fonte', true );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undo, 8 );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 7 );
+} );
+
+test( '+comentário nas listas: só a edição da linha', async () => {
+	const a = montarSeguidas( null );
+
+	clicar( a, '+comentário' );
+	await a.ate( () => a.$( '.ui-dialog' ).length );
+	comentar( a, 'sem fonte', true );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 7 );
+} );
+
+test( '"reverter" continua pegando todas as edições seguidas do autor, mesmo num diff=prev', async () => {
+	const a = montarSeguidas( 7 );
+
+	clicar( a, 'reverter' );
+	await a.ate( () => a.escritas( 'edit' ).length );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undo, 8 );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 5 );
+} );

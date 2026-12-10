@@ -4389,11 +4389,12 @@ function quickPlan( revs, user ) {
 }
 
 /**
- * Plano do "desfazer" de uma edição própria. Num diff (baseId = a versão da esquerda),
- * desfaz o que o diff mostra: volta à versão da esquerda. Nas listas, só a edição da
- * linha (a versão atual), não as suas seguidas. `others`: outras pessoas no intervalo.
+ * Plano com o escopo do que está na tela ("desfazer" e "+comentário"; só o "reverter" e o
+ * "vandalismo" pegam todas as edições seguidas do autor). Num diff (baseId = a versão da
+ * esquerda), desfaz o que o diff mostra: volta à versão da esquerda. Nas listas, só a
+ * edição da linha (a versão atual). `others`: outras pessoas no intervalo do diff.
  */
-function selfPlan( revs, user, baseId ) {
+function scopedPlan( revs, user, baseId ) {
 	var top = quickPlan( revs, user ),
 		i, others;
 
@@ -4448,7 +4449,7 @@ function nsOf( title ) {
 	return found;
 }
 
-ronda.quick = { plan: quickPlan, selfPlan: selfPlan, summary: fillSummary, nsOf: nsOf, links: revertLinks, revert: revertNow, prefetch: prefetch, experienced: experiencedCheck, revertMany: openRevertMany };
+ronda.quick = { plan: quickPlan, scopedPlan: scopedPlan, summary: fillSummary, nsOf: nsOf, links: revertLinks, revert: revertNow, prefetch: prefetch, experienced: experiencedCheck, revertMany: openRevertMany };
 
 /* ---------------- Ações ---------------- */
 
@@ -4523,9 +4524,12 @@ function prefetch( title, user, revid ) {
 	return cur;
 }
 
-function revertNow( title, user, mode, reason, revid, pre, baseId ) {
-	var self = mode === 'self' || mode === 'selfComment',
-		useRollback = mode === 'vandal' && ronda.can( 'rollback' ),
+/**
+ * scope: null = todas as edições seguidas do autor (reverter, vandalismo, Reverter várias);
+ * { base } = o escopo da tela (scopedPlan), com base = a versão da esquerda do diff ou null.
+ */
+function revertNow( title, user, mode, reason, revid, pre, scope ) {
+	var useRollback = mode === 'vandal' && ronda.can( 'rollback' ),
 		usePre = !!pre && ( useRollback || Date.now() - pre.at < UNDO_FRESH );
 
 	if ( pre ) {
@@ -4539,7 +4543,7 @@ function revertNow( title, user, mode, reason, revid, pre, baseId ) {
 		page = data.query.pages[ 0 ] || {};
 		revs = page.revisions || [];
 		plan = page.missing ? { ok: false, reason: ronda.msg( 'patrulha-pagina-nao-encontrada', title ) }
-			: self ? selfPlan( revs, user, baseId ) : quickPlan( revs, user );
+			: scope ? scopedPlan( revs, user, scope.base ) : quickPlan( revs, user );
 		tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary
 			: mode === 'self' || mode === 'selfComment' ? cfg().selfSummary || cfg().summary : cfg().summary;
 
@@ -4694,12 +4698,14 @@ function status( $box, type, text, href ) {
 /** Executa a reversão rápida a partir de um conjunto de links */
 function quick( $box, title, user, mode, revid, baseId ) {
 	var self = mode === 'self' || mode === 'selfComment',
+		// "desfazer" e "+comentário": o escopo da tela (o diff exibido ou a edição da linha)
+		scope = self || mode === 'comment' ? { base: baseId || null } : null,
 		// Revisões, conta experiente e chave em paralelo (ou o que já foi pré-carregado)
 		pre = self ? null : prefetch( title, user, revid );
 
 	function go( reason ) {
 		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : ronda.msg( 'patrulha-link-revertendo' ) );
-		revertNow( title, user, mode, reason, revid, pre, self ? baseId : null ).then( function ( plan ) {
+		revertNow( title, user, mode, reason, revid, pre, scope ).then( function ( plan ) {
 			title = plan.title || title;
 			// O texto vira link para o diff da reversão, para conferir ou citar num pedido
 			status( $box, 'ok', ronda.msg( self ? 'patrulha-desfeito-edicao-oes' : 'patrulha-revertido-edicao-oes', plan.count ),
@@ -5011,8 +5017,8 @@ function link( text, title, fn, cls ) {
 
 /**
  * [reverter | +comentário | vandalismo]; numa edição sua, [desfazer | +comentário].
- * baseId (só no diff): a versão da esquerda; o "desfazer" volta a ela. Sem baseId, desfaz
- * só a edição da linha.
+ * baseId (só no diff): a versão da esquerda; "desfazer" e "+comentário" voltam a ela. Sem baseId,
+ * desfazem só a edição da linha.
  */
 function revertLinks( title, user, revid, baseId ) {
 	var $box = $( '<span class="ronda-quick"></span>' );
@@ -5038,8 +5044,8 @@ function revertLinks( title, user, revid, baseId ) {
 		link( ronda.msg( 'patrulha-fila-acao-reverter' ), ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {
 			quick( $box, title, user, 'normal', revid );
 		} ), ' | ',
-		link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( 'patrulha-reverter-comentario-dica' ), function () {
-			quick( $box, title, user, 'comment', revid );
+		link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( baseId ? 'patrulha-reverter-comentario-diff-dica' : 'patrulha-reverter-comentario-dica' ), function () {
+			quick( $box, title, user, 'comment', revid, baseId );
 		}, 'ronda-quick-comment' ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-vandalismo' ), ronda.msg( 'patrulha-reverter-como-vandalismo-e-abrir-o' ), function () {
 			quick( $box, title, user, 'vandal', revid );
