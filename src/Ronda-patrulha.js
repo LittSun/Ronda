@@ -3311,7 +3311,7 @@ function removerFlags( item, creator, account, limits, now ) {
  * ER removidas: das mudanças recentes da categoria de ER, as páginas cuja última mudança as
  * deixou fora da categoria e que ainda existem (eliminadas não contam; quem voltou a ser
  * marcada também não). Para cada uma: quem tirou, quando, o resumo da edição, se é o autor
- * da página ou conta nova. As 20 mais recentes.
+ * da página ou conta nova. As 50 mais recentes (a coluna rola).
  */
 function removedSpeedy( list ) {
 	var latest = latestByPage( list ).slice( 0, 50 ),
@@ -3337,7 +3337,7 @@ function removedSpeedy( list ) {
 		} );
 		removed = latest.filter( function ( x ) {
 			return state[ x.title ] === 'out';
-		} ).slice( 0, 20 );
+		} ).slice( 0, 50 );
 		if ( !removed.length ) {
 			return [];
 		}

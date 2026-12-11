@@ -1520,6 +1520,14 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li.ui-tabs-
 	gap: 0 2em;
 }
 
+/* Cada coluna rola sozinha: listas longas não empurram a página */
+#ronda-toolbar .ronda-fila-col-corpo {
+	max-height: 60vh;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding-right: 0.4em;
+}
+
 #ronda-toolbar .ronda-fila-col-titulo {
 	font-weight: bold;
 	padding-bottom: 0.3em;
@@ -1534,6 +1542,10 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li.ui-tabs-
 
 	#ronda-toolbar .ronda-fila-col + .ronda-fila-col {
 		margin-top: 1em;
+	}
+
+	#ronda-toolbar .ronda-fila-col-corpo {
+		max-height: 45vh;
 	}
 }
 
