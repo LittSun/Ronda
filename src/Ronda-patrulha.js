@@ -2903,6 +2903,19 @@ var MAX = 10,
 				} );
 				return $note;
 			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ) },
+		// ER removidas: páginas que saíram da categoria de ER sem ser eliminadas (últimos 30 dias,
+		// limite das mudanças recentes), com quem tirou a marca, quando e com que resumo
+		{ id: 'ERR', label: ronda.msg( 'patrulha-fila-er-removidas' ), title: ronda.msg( 'patrulha-fila-er-removidas-dica' ),
+			show: function () {
+				return ( ronda.config.adminQueues || {} ).er !== false;
+			}, params: function () {
+				return { list: 'recentchanges', rctype: 'categorize', rctitle: ronda.catalog.speedyCategory,
+					rcprop: 'ids|timestamp|comment|user|flags', rclimit: 100 };
+			}, pick: function ( list ) {
+				return removedSpeedy( list );
+			}, note: function ( item ) {
+				return removedNote( item );
+			}, key: 'recentchanges', link: 'page', empty: ronda.msg( 'patrulha-fila-er-removidas-vazia' ) },
 		// ESR vencidas (quem pode eliminar): subcategorias diárias com o prazo esgotado, as mais antigas primeiro.
 		// As diárias ficam dentro das mensais, não na raiz: consulta direta pelos títulos dos últimos ESR_BACK dias.
 		{ id: 'ESRV', label: ronda.msg( 'patrulha-fila-esr' ), title: ronda.msg( 'patrulha-fila-esr-dica' ), right: 'delete',
@@ -3245,6 +3258,173 @@ function speedySignals( list ) {
 	} );
 }
 
+/* ---------------- ER removidas ---------------- */
+
+/** Página de uma mudança de categoria: o primeiro [[…]] do comentário ("[[:A]] removida da categoria") */
+function categorizedPage( comment ) {
+	var m = /\[\[:?([^|\]]+)/.exec( String( comment || '' ) );
+
+	return m ? m[ 1 ].replace( /_/g, ' ' ).trim() : null;
+}
+
+/**
+ * Da lista de mudanças da categoria (mais recentes primeiro), a última de cada página.
+ * @return {Object[]} [ { title, user, timestamp, revid, anon, temp } ]
+ */
+function latestByPage( list ) {
+	var seen = {},
+		out = [];
+
+	( list || [] ).forEach( function ( rc ) {
+		var page = categorizedPage( rc.comment );
+
+		if ( page && !seen[ page ] ) {
+			seen[ page ] = true;
+			out.push( { title: page, user: rc.user, timestamp: rc.timestamp, revid: rc.revid, anon: rc.anon !== undefined && rc.anon !== false,
+				temp: !!rc.temp } );
+		}
+	} );
+	return out;
+}
+
+/**
+ * Quem removeu: o autor da página? conta nova (pelos limites da fila de contas novas)? IP?
+ * @param {Object} item { user, anon, temp }
+ * @param {string} creator autor da primeira versão
+ * @param {Object} [account] { registration, editcount }
+ * @return {Object[]} [ { id, text, hot } ]
+ */
+function removerFlags( item, creator, account, limits, now ) {
+	var flags = [],
+		days;
+
+	if ( creator && creator === item.user ) {
+		flags.push( { id: 'criador', text: ronda.msg( 'patrulha-er-removida-criador' ), hot: true } );
+	}
+	if ( item.anon || item.temp || ( item.user && mw.util.isIPAddress( item.user ) ) ) {
+		flags.push( { id: 'ip', text: ronda.msg( item.temp ? 'patrulha-er-removida-temporaria' : 'patrulha-fila-contas-ip' ), hot: true } );
+	} else if ( account ) {
+		days = account.registration ? Math.floor( ( now - Date.parse( account.registration ) ) / 864e5 ) : null;
+		if ( ( days !== null && days < limits.days ) || ( Number( account.editcount ) || 0 ) < limits.edits ) {
+			flags.push( { id: 'nova', text: ronda.msg( 'patrulha-er-removida-conta-nova', account.editcount || 0 ), hot: true } );
+		}
+	}
+	return flags;
+}
+
+/**
+ * ER removidas: das mudanças recentes da categoria de ER, as páginas cuja última mudança as
+ * deixou fora da categoria e que ainda existem (eliminadas não contam; quem voltou a ser
+ * marcada também não). Para cada uma: quem tirou, quando, o resumo da edição, se é o autor
+ * da página ou conta nova. As 20 mais recentes.
+ */
+function removedSpeedy( list ) {
+	var latest = latestByPage( list ).slice( 0, 50 ),
+		titles = latest.map( function ( x ) {
+			return x.title;
+		} ),
+		removed;
+
+	if ( !titles.length ) {
+		return [];
+	}
+	return ronda.api.get( { action: 'query', titles: titles.join( '|' ), prop: 'info|categories',
+		clcategories: ronda.catalog.speedyCategory, cllimit: 'max' } ).then( function ( data ) {
+		var state = {};
+
+		( ( data.query || {} ).pages || [] ).forEach( function ( p ) {
+			state[ p.title ] = p.missing ? 'missing' : ( p.categories || [] ).length ? 'in' : 'out';
+		} );
+		( ( data.query || {} ).normalized || [] ).forEach( function ( n ) {
+			if ( state[ n.to ] !== undefined ) {
+				state[ n.from ] = state[ n.to ];
+			}
+		} );
+		removed = latest.filter( function ( x ) {
+			return state[ x.title ] === 'out';
+		} ).slice( 0, 20 );
+		if ( !removed.length ) {
+			return [];
+		}
+		return removedDetails( removed );
+	} );
+}
+
+/** Resumo e página da edição, autor de cada página e dados das contas */
+function removedDetails( removed ) {
+	var revids = removed.map( function ( x ) {
+			return x.revid;
+		} ).filter( Boolean ),
+		users = [],
+		edits = {},
+		creators = {},
+		accounts = {};
+
+	removed.forEach( function ( x ) {
+		if ( x.user && !x.anon && !x.temp && !mw.util.isIPAddress( x.user ) && users.indexOf( x.user ) === -1 ) {
+			users.push( x.user );
+		}
+	} );
+	return $.when(
+		revids.length ? ronda.api.get( { action: 'query', revids: revids.join( '|' ), prop: 'revisions', rvprop: 'ids|comment|user|timestamp' } ).then( function ( r ) {
+			( ( r.query || {} ).pages || [] ).forEach( function ( p ) {
+				( p.revisions || [] ).forEach( function ( rev ) {
+					edits[ rev.revid ] = { page: p.title, comment: rev.comment || '' };
+				} );
+			} );
+		}, $.noop ) : null,
+		users.length ? ronda.api.get( { action: 'query', list: 'users', ususers: users.slice( 0, 50 ).join( '|' ), usprop: 'registration|editcount' } ).then( function ( r ) {
+			( ( r.query || {} ).users || [] ).forEach( function ( u ) {
+				accounts[ u.name ] = u;
+			} );
+		}, $.noop ) : null,
+		$.when.apply( $, removed.map( function ( x ) {
+			return ronda.api.get( { action: 'query', titles: x.title, prop: 'revisions', rvprop: 'user', rvdir: 'newer', rvlimit: 1 } ).then( function ( r ) {
+				var p = ( ( r.query || {} ).pages || [] )[ 0 ] || {};
+
+				creators[ x.title ] = ( ( p.revisions || [] )[ 0 ] || {} ).user || null;
+			}, $.noop );
+		} ) )
+	).then( function () {
+		var limits = newAccountLimits(),
+			now = Date.now();
+
+		return removed.map( function ( x ) {
+			var e = edits[ x.revid ] || {};
+
+			return $.extend( {}, x, {
+				summary: e.comment || '',
+				// Remoção por edição de outra página (ex.: uma predefinição que trazia a marca)
+				via: e.page && e.page !== x.title ? e.page : null,
+				creator: creators[ x.title ] || null,
+				flags: removerFlags( x, creators[ x.title ], accounts[ x.user ], limits, now )
+			} );
+		} );
+	} );
+}
+
+/** "removida por Fulano (autor da página · conta nova) há 3 h · diff · «resumo»" */
+function removedNote( item ) {
+	var $note = $( '<span class="ronda-feed-muted"></span>' ),
+		$who = $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contributions/' + item.user ) ).text( item.user || '?' );
+
+	$note.append( document.createTextNode( ronda.msg( 'patrulha-er-removida-por' ) + ' ' ), $who );
+	( item.flags || [] ).forEach( function ( f ) {
+		$note.append( ' · ', $( '<span></span>' ).addClass( 'ronda-er-sinal' + ( f.hot ? ' ronda-up-hot' : '' ) ).text( f.text ) );
+	} );
+	$note.append( ' · ', document.createTextNode( ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ) );
+	if ( item.revid ) {
+		$note.append( ' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + item.revid ) ).text( ronda.msg( 'patrulha-er-removida-diff' ) ) );
+	}
+	if ( item.via ) {
+		$note.append( ' · ', document.createTextNode( ronda.msg( 'patrulha-er-removida-via', item.via ) ) );
+	}
+	$note.append( ' · ', item.summary
+		? $( '<i></i>' ).text( '«' + item.summary + '»' )
+		: $( '<i></i>' ).text( ronda.msg( 'patrulha-er-removida-sem-resumo' ) ) );
+	return $note;
+}
+
 /** Regra(s) da marcação {{ER|regra}} ou {{ER-múltipla|regra|…}} de cada página da fila ("G6, A4") */
 function speedyRules( list ) {
 	if ( !list.length ) {
@@ -3407,7 +3587,8 @@ function sizeDiff( item ) {
 
 ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob, speedyRules: speedyRules, expiredEsr: expiredEsr, age: age,
 	erSignalsFor: erSignalsFor, speedySignals: speedySignals, speedyWarnMode: speedyWarnMode, openRequests: openRequests, isAnswered: isAnswered, requestHeading: requestHeading,
-	firstSignature: firstSignature, proposalStatus: proposalStatus, proposalItems: proposalItems };
+	firstSignature: firstSignature, proposalStatus: proposalStatus, proposalItems: proposalItems,
+	categorizedPage: categorizedPage, latestByPage: latestByPage, removerFlags: removerFlags, removedSpeedy: removedSpeedy };
 
 /** O texto tem alguma tag <ref> (inclusive <ref name="…"/>)? Comentários não contam */
 function hasRefTag( text ) {
