@@ -33,7 +33,7 @@ test( 'Pré-carregado: o clique em "vandalismo" não consulta as revisões de no
 	a.ronda.quick.prefetch( 'Artigo', 'Fulano' );
 	await a.esperar();
 	assert.strictEqual( consultasRevisoes( a ), 1 );
-	clicar( a, 'vandalismo' );
+	clicar( a, 'reverter todas' );
 	await a.ate( () => a.escritas( 'rollback' ).length );
 	assert.strictEqual( consultasRevisoes( a ), 1, 'reaproveitou' );
 } );
@@ -41,7 +41,7 @@ test( 'Pré-carregado: o clique em "vandalismo" não consulta as revisões de no
 test( 'Rollback com autopatrol: sem os pedidos de patrulha (o servidor já marca)', async () => {
 	const a = montar( [ 'edit', 'rollback', 'patrol', 'autopatrol' ] );
 
-	clicar( a, 'vandalismo' );
+	clicar( a, 'reverter todas' );
 	await a.ate( () => a.escritas( 'rollback' ).length );
 	await a.esperar( 30 );
 	assert.strictEqual( a.escritas( 'patrol' ).length, 0 );
@@ -51,7 +51,7 @@ test( 'Rollback com autopatrol: sem os pedidos de patrulha (o servidor já marca
 test( 'Rollback sem autopatrol: continua patrulhando as edições desfeitas', async () => {
 	const a = montar( [ 'edit', 'rollback', 'patrol' ] );
 
-	clicar( a, 'vandalismo' );
+	clicar( a, 'reverter todas' );
 	await a.ate( () => a.escritas( 'patrol' ).length === 2 );
 	assert.deepStrictEqual( a.escritas( 'patrol' ).map( ( p ) => p.revid ).sort(), [ 6, 7 ] );
 } );
@@ -75,7 +75,7 @@ test( 'Rollback recusado porque a página mudou: refaz com as revisões atuais e
 	a.ronda.quick.prefetch( 'Artigo', 'Fulano' );
 	await a.esperar();
 	a.estado.revs = [ { revid: 8, user: 'Sicrano', timestamp: new Date().toISOString(), tags: [ 'mw-rollback' ] } ].concat( REVS );
-	clicar( a, 'vandalismo' );
+	clicar( a, 'reverter todas' );
 	await a.ate( () => a.notificacoes.length );
 	assert.strictEqual( consultasRevisoes( a ), 2, 'consultou de novo' );
 	assert.strictEqual( a.escritas( 'rollback' ).length, 1, 'não tentou de novo às cegas' );

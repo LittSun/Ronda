@@ -38,7 +38,7 @@ A regra geral segue o FastButtons: o que marca o texto da página aparece na lei
 | Eliminação | Eliminar | Páginas existentes em qualquer ação; discussões de usuário só se forem subpáginas ou o usuário não existir (`ronda.keptUserTalk`; o mesmo vale para propor eliminação e para o Lote) | `delete` |
 | Restaurar | Restaurar | Páginas eliminadas (inexistentes com edições eliminadas) | `undelete` |
 | Lote | Lote | Páginas (leitura e histórico), categorias, contribuições, página/discussão de usuário | `delete`, `undelete` ou `protect` (as ações aparecem conforme o direito) |
-| Reversão rápida | links `[reverter \| +comentário \| vandalismo]` e `[restaurar]` | Diff, versão antiga, histórico, contribuições, mudanças recentes, páginas vigiadas | `edit` (`rollback` para a reversão rápida da API, só no modo vandalismo) |
+| Reversão rápida | links `[reverter \| +comentário \| reverter todas]` e `[restaurar]` | Diff, versão antiga, histórico, contribuições, mudanças recentes, páginas vigiadas | `edit` (`rollback` para a reversão rápida da API, só no modo vandalismo) |
 | Desligar | Desligar | Páginas, exceto categorias, em qualquer ação | `delete` (configurável) |
 | Bloqueio | Bloquear | Diff, reversão, página/discussão de usuário, contribuições | `block` (reversores com limites: só não confirmados, até 24 h, por vandalismo) |
 | Proteção | Proteger | Páginas (inclusive inexistentes, para proteção contra criação), em qualquer ação | `protect` |
@@ -96,7 +96,7 @@ Portado do "Mover" do FastButtons: domínio e novo título, motivo (do `MediaWik
 - **Ajustar ligações… (Religar)**: depois de uma moção bem-sucedida (exceto de ficheiros e categorias), o botão abre a lista das páginas que ligam ao título antigo (`list=backlinks`, com os redirecionamentos), com os mesmos filtros do Lote, e troca as ligações pelo título novo, uma edição por página.
   - Vêm marcados: os redirecionamentos para o título antigo, que viraram redirecionamentos duplos, e as predefinições, porque as navboxes só põem em negrito a ligação direta. Se a moção não deixou redirecionamento, todas as páginas vêm marcadas. As discussões começam filtradas, para não mexer em comentários alheios.
   - [[Antigo]] vira [[Novo|Antigo]] (opção "Manter o texto exibido", padrão) ou [[Novo]]; [[Antigo|texto]] vira [[Novo|texto]]; a âncora e o ":" inicial são mantidos; num redirecionamento, sempre [[Novo]].
-  - Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15; acima do máximo, o Ronda sugere dividir a lista ou pedir a um robô. Páginas que só recebem a ligação por predefinição vêm bloqueadas, como no Desligar, com a predefinição a corrigir.
+  - Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15; acima do máximo, o Ronda pergunta se processa as primeiras (na ordem da lista) ou volta para ajustar a seleção, e lista as restantes no fim (`ronda.batchRest`). Páginas que só recebem a ligação por predefinição vêm bloqueadas, como no Desligar, com a predefinição a corrigir.
   - Desligue o botão com `move.relink: false`.
 
 ### Eliminação por consenso (inclusive conjunta)
@@ -165,7 +165,7 @@ Módulo `impugnar` (em `Ronda-paginas.js`). Numa ER, não aparece para quem pode
   - remove as linhas de `<gallery>`;
   - comenta os parâmetros de infocaixa (`| imagem = X.jpg`).
 - Edita as páginas uma a uma, com barra de progresso e registro do resultado de cada uma. Antes de abrir a lista, o Ronda lê o texto de cada página: as que só recebem a ligação por predefinição vêm desmarcadas e bloqueadas, com a predefinição de onde ela vem ("vem de Predefinição:X") e um aviso para corrigir a predefinição. Se nenhuma página tem a ligação no texto, o botão de remover fica desativado.
-- Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez e confirmação a partir de 15.
+- Segue os limites das ações em lote (`batch`): no máximo 50 páginas por vez (acima disso, a parcial é uma escolha, como no Religar) e confirmação a partir de 15.
 
 ### Bloqueio
 - Detecta bloqueios de intervalo que já cobrem o IP e os bloqueios do próprio alvo. **Multibloqueio**: se o alvo já está bloqueado, um menu "O que fazer" lista cada bloqueio (número, total/parcial, autor, prazo, motivo) e deixa escolher entre alterar um deles (`id`, com as opções preenchidas a partir dele), acrescentar outro bloqueio (`newblock`) ou remover um deles (`action=unblock` com `id`, motivo opcional; reversores só removem bloqueios feitos por eles).
@@ -194,12 +194,12 @@ As faixas (Usuário, Busca, PetScan, Informações, Listar) ficam dentro da barr
 ### Reversão rápida (como no Twinkle)
 Ao lado da edição atual, em diffs, no histórico, nas contribuições, nas mudanças recentes e nas páginas vigiadas:
 - **reverter**: reverte direto (`revert.summary`);
-- **+comentário**: pede um comentário (obrigatório) e reverte com ele no resumo. Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
-- **vandalismo**: reverte (`revert.vandalSummary`) e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido.
+- **+comentário**: pede um comentário (obrigatório) e desfaz o que está na tela: num diff, volta à versão da esquerda; nas listas, só a edição da linha (`ronda.quick.scopedPlan`; com edições de outras pessoas no intervalo do diff, pergunta antes). Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
+- **reverter todas** (em vermelho; antes "vandalismo"): reverte todas as edições seguidas do autor e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido. O resumo é neutro (`revert.allSummary`, com `$5` = número de edições e `{{PLURAL:$5|…|…}}`); o juízo fica no aviso. Com as revisões pré-carregadas (ao passar o mouse; no diff da versão atual, ao abrir), o rótulo mostra a contagem — **reverter todas (3)** — e a dica, o efeito em bytes. Em tela de toque, sem passar o mouse, o alcance aparece numa confirmação curta antes de gravar.
 
-Numa edição sua, os links são `[desfazer | +comentário]`: desfazem na hora as suas edições seguidas até a última versão de outra pessoa (`revert.selfSummary`; o comentário, obrigatório no **+comentário**, vai entre parênteses ou no `$4`), sem a confirmação de conta experiente, sem `revert.confirm` e sem abrir o Avisar.
+Numa edição sua, os links são `[desfazer | +comentário]`: desfazem na hora, num diff, o que o diff mostra (`undo` = versão nova, `undoafter` = a da esquerda) e, nas listas, só a edição da linha (`ronda.quick.scopedPlan`); com edições de outras pessoas no intervalo do diff, pergunta antes (`revert.selfSummary`; o comentário, obrigatório no **+comentário**, vai entre parênteses ou no `$4`), sem a confirmação de conta experiente, sem `revert.confirm` e sem abrir o Avisar. Depois, a notificação traz **Refazer** por 10 segundos, que desfaz o desfazimento (`revert.redoSummary`).
 
-Só o link **vandalismo** usa a reversão rápida da API, e só para quem tem o direito `rollback`; **reverter** e **+comentário**, e todos os links para quem não tem o direito, desfazem até a última versão de outra pessoa pelo desfazimento comum. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
+Só **reverter todas** pega todas as edições seguidas do autor, até a última versão de outra pessoa: pela reversão rápida da API para quem tem o direito `rollback`, pelo desfazimento comum para os demais. **reverter**, **+comentário** e **desfazer** desfazem o que está na tela (`ronda.quick.scopedPlan`): num diff, voltam à versão da esquerda; nas listas, só a edição da linha. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
 
 **Restaurar esta versão**: `[restaurar]` na versão da esquerda do diff, na página de uma versão antiga e em cada linha do histórico. Pede um motivo opcional e grava o texto daquela versão (`revert.restoreSummary`), com detecção de conflito.
 
@@ -210,7 +210,7 @@ Só o link **vandalismo** usa a reversão rápida da API, e só para quem tem o 
 
 ### Restaurar e Lote
 - **Restaurar**: numa página eliminada, mostra quantas edições existem e o último registro de eliminação e restaura a página (e, se quiser, a discussão).
-- **Lote**: carrega páginas de uma origem — ligações da página atual, membros da categoria, páginas criadas pelo usuário (nas contribuições e na página/discussão de usuário), um prefixo ou uma lista digitada (até 50) — e elimina (com as discussões, se quiser), restaura ou protege as marcadas, uma a uma, com registro. Eliminar só oferece páginas existentes; restaurar, só as eliminadas; proteger usa criação para as inexistentes. Depois de carregar, a seção **Filtros** (como o filtro de listas do AWB) restringe a lista: domínios presentes, com a contagem; manter só os títulos que contêm um texto; tirar os que contêm outro; expressões regulares (opcional); e comparação com outra lista (tirar as que estão nela ou manter só as que também estão). Só as páginas que passam pelos filtros são executadas. Toda execução pede confirmação, com o número de páginas, e cada operação tem no máximo `batch.max` páginas (50); acima disso, nada é feito e o Ronda sugere dividir a lista.
+- **Lote**: carrega páginas de uma origem — ligações da página atual, membros da categoria, páginas criadas pelo usuário (nas contribuições e na página/discussão de usuário), um prefixo ou uma lista digitada (até 50) — e elimina (com as discussões, se quiser), restaura ou protege as marcadas, uma a uma, com registro. Eliminar só oferece páginas existentes; restaurar, só as eliminadas; proteger usa criação para as inexistentes. Depois de carregar, a seção **Filtros** (como o filtro de listas do AWB) restringe a lista: domínios presentes, com a contagem; manter só os títulos que contêm um texto; tirar os que contêm outro; expressões regulares (opcional); e comparação com outra lista (tirar as que estão nela ou manter só as que também estão). Só as páginas que passam pelos filtros são executadas. Toda execução pede confirmação, com o número de páginas, e cada operação tem no máximo `batch.max` páginas (50); acima disso, o Ronda pergunta se processa as primeiras ou volta para ajustar a seleção, e lista as restantes no fim.
 - Cada ação usa o menu de motivos oficial (eliminação, restauro, proteção). Na eliminação, o menu é expandido para cada domínio das páginas carregadas e os motivos são juntados (com os de ficheiros e as regras do catálogo, se for o caso).
 
 ### Preferências
@@ -343,8 +343,10 @@ window.rondaConfig = {
 		summary: 'Desfeita(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
 		rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]', // quando usa a reversão rápida (rollback)
 		agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4',
-		vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
+		allSummary: 'Revertidas {{PLURAL:$5|1 edição|$5 edições}} de [[Special:Contribs/$2|$2]], de volta à versão $3 de [[Special:Contribs/$1|$1]]', // reverter todas; $5 = edições
+		vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo', // Reverter várias, tipo Vandalismo
 		selfSummary: 'Desfeita(s) uma ou mais edições minhas', // links rápidos numa edição sua
+		redoSummary: 'Refeita(s) a(s) edição(ões) desfeita(s) por engano', // "Refazer" na notificação
 		restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 		confirm: false,                 // confirmar antes de reverter pelos links rápidos
 		vandalWarn: true,               // abrir o Avisar depois de reverter vandalismo
@@ -521,7 +523,8 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.userInfo` | Funções puras do painel do usuário (grupos, atividade, bloqueios anteriores, datas dos grupos, faixa de IP) |
 | `ronda.withCatalogRules( domínios, grupos )` | Aplica `ronda.catalog.deletionReasons` a um menu de motivos |
 | `ronda.unlinkNamespaces( ctx )` | Domínios do Desligar para a página |
-| `ronda.batchGuard( n, pergunta, botão, { always } )` | Limites das ações em lote: recusa acima de `batch.max`; confirma a partir de `batch.confirmFrom` (ou sempre) |
+| `ronda.batchGuard( itens, pergunta( n ), botão, { always } )` | Limites das ações em lote. Acima de `batch.max`, pergunta: processar as primeiras (na ordem dos itens) ou voltar (rejeita); para administradores (`ronda.isAdmin()`, grupo `sysop`), também processar todas. Confirma a partir de `batch.confirmFrom` (ou sempre), já com o número final. Resolve com `{ items, rest }` |
+| `ronda.batchRest( títulos )` | Depois de um lote parcial, mostra as páginas que ficaram de fora num bloco para copiar |
 | `ronda.batch` | Funções puras do Lote (lista de títulos, junção de menus de motivos, filtros) e `ronda.batch.filtersPanel( aoMudar )`, o painel de filtros reaproveitado pelo Religar |
 
 

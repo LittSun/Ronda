@@ -828,13 +828,14 @@ function showDialog( ctx, titles, truncated, options, via ) {
 		if ( !selected.length ) {
 			return;
 		}
-		ronda.batchGuard( selected.length, ronda.msg( 'admin-desligar-confirmar', selected.length ), ronda.msg( 'admin-remover-ligacoes' ) )
-			.then( function () {
-				execute( selected, summary );
-			}, function () {} );
+		ronda.batchGuard( selected, function ( n ) {
+			return ronda.msg( 'admin-desligar-confirmar', n );
+		}, ronda.msg( 'admin-remover-ligacoes' ) ).then( function ( g ) {
+			execute( g.items, summary, g.rest );
+		}, function () {} );
 	}
 
-	function execute( selected, summary ) {
+	function execute( selected, summary, rest ) {
 		ronda.ui.setBusy( $dlg, true );
 		$list.find( 'input' ).prop( 'disabled', true );
 		$progress.show().progressbar( { value: 0 } );
@@ -876,6 +877,7 @@ function showDialog( ctx, titles, truncated, options, via ) {
 				type: ok === results.length ? 'success' : 'warn',
 				title: ronda.msg( 'core-nome' )
 			} );
+			ronda.batchRest( rest || [] );
 
 			// Troca o botão principal por "Fechar"
 			$dlg.dialog( 'option', 'buttons', [ {
@@ -1058,13 +1060,14 @@ function openRelink( o ) {
 			if ( !chosen.length ) {
 				return;
 			}
-			ronda.batchGuard( chosen.length, ronda.msg( 'admin-religar-confirmar', chosen.length ), ronda.msg( 'admin-religar-botao' ) )
-				.then( function () {
-					execute( chosen, summary, keepText );
-				}, function () {} );
+			ronda.batchGuard( chosen, function ( n ) {
+				return ronda.msg( 'admin-religar-confirmar', n );
+			}, ronda.msg( 'admin-religar-botao' ) ).then( function ( g ) {
+				execute( g.items, summary, keepText, g.rest );
+			}, function () {} );
 		}
 
-		function execute( chosen, summary, keepText ) {
+		function execute( chosen, summary, keepText, rest ) {
 			ronda.ui.setBusy( $dlg, true );
 			$list.find( 'input' ).prop( 'disabled', true );
 			$progress.show().progressbar( { value: 0 } );
@@ -1104,6 +1107,9 @@ function openRelink( o ) {
 					type: ok === results.length ? 'success' : 'warn',
 					title: ronda.msg( 'core-nome' )
 				} );
+				ronda.batchRest( ( rest || [] ).map( function ( p ) {
+					return p.title;
+				} ) );
 				$dlg.dialog( 'option', 'buttons', [ {
 					text: ronda.msg( 'core-fechar' ),
 					click: function () {
@@ -2845,15 +2851,17 @@ function openBatch( ctx, options ) {
 
 		function confirmRun( a, chosen, reason, expiry ) {
 			// Confirmação com a contagem, antes de qualquer escrita (diálogo, como as demais)
-			// O Lote confirma com qualquer número de páginas; acima de batch.max, não executa
-			ronda.batchGuard( chosen.length, ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
-				: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', chosen.length ),
-			ronda.msg( 'admin-executar' ), { always: true } ).then( function () {
-				runBatch( a, chosen, reason, expiry );
+			// O Lote confirma com qualquer número de páginas; acima de batch.max, a pessoa
+			// escolhe processar as primeiras ou voltar
+			ronda.batchGuard( chosen, function ( n ) {
+				return ronda.msg( a === 'delete' ? 'admin-lote-confirmar-eliminar'
+					: a === 'undelete' ? 'admin-lote-confirmar-restaurar' : 'admin-lote-confirmar-proteger', n );
+			}, ronda.msg( 'admin-executar' ), { always: true } ).then( function ( g ) {
+				runBatch( a, g.items, reason, expiry, g.rest );
 			}, function () {} );
 		}
 
-		function runBatch( a, chosen, reason, expiry ) {
+		function runBatch( a, chosen, reason, expiry, rest ) {
 			ronda.ui.runner( $dlg, $progress, $log, apiError )( chosen.map( function ( p ) {
 				return { label: ( a === 'delete' ? ronda.msg( 'admin-eliminando' ) : a === 'undelete' ? ronda.msg( 'admin-restaurando' ) : ronda.msg( 'admin-protegendo' ) ) + p.title, fn: function () {
 					var protections;
@@ -2872,6 +2880,9 @@ function openBatch( ctx, options ) {
 				} };
 			} ), function ( done ) {
 				mw.notify( done ? ronda.msg( 'admin-lote-concluido' ) : ronda.msg( 'admin-lote-interrompido-veja-o-registro' ), { type: done ? 'success' : 'error', title: ronda.msg( 'core-nome' ) } );
+				ronda.batchRest( ( rest || [] ).map( function ( p ) {
+					return p.title;
+				} ) );
 				ronda.ui.finishButtons( $dlg, false );
 			} );
 		}

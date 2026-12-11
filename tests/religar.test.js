@@ -112,14 +112,32 @@ test( 'janela: sem redirecionamento, todas as páginas (menos discussões) vêm 
 	assert.deepStrictEqual( lista( a ), [ 'R (redirecionamento) ✓', 'Artigo ✓', 'Predefinição:Nav ✓' ] );
 } );
 
-test( 'janela: acima do limite não edita nada', async () => {
+test( 'janela: acima do limite, nada é gravado sem escolha; "voltar" preserva a seleção', async () => {
 	const a = janela( false, { batch: { max: 2 } } );
 
 	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
-	a.$( '.ronda-dialog' ).last().parent().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.esperar( 80 );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => /O limite por operação é 2/.test( a.$( '.ronda-dialog' ).last().text() ) );
 	assert.strictEqual( a.escritas( 'edit' ).length, 0 );
-	assert.ok( a.notificacoes.some( ( n ) => /limite é 2/.test( n ) ) );
+	// Voltar e ajustar: fecha só a pergunta; a lista continua com as 3 marcadas
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).last().trigger( 'click' );
+	await a.esperar( 50 );
+	assert.strictEqual( a.escritas( 'edit' ).length, 0 );
+	assert.deepStrictEqual( lista( a ), [ 'R (redirecionamento) ✓', 'Artigo ✓', 'Predefinição:Nav ✓' ] );
+} );
+
+test( 'janela: acima do limite, "Processar as 2 primeiras" grava exatamente 2, na ordem da lista, e lista a restante', async () => {
+	const a = janela( false, { batch: { max: 2 } } );
+
+	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.ate( () => /O limite por operação é 2/.test( a.$( '.ronda-dialog' ).last().text() ) );
+	const $parcial = a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first();
+	assert.strictEqual( $parcial.text(), 'Processar as 2 primeiras' );
+	$parcial.trigger( 'click' );
+	await a.ate( () => a.$( '.ronda-lote-resto' ).length );
+	assert.deepStrictEqual( [ ...a.escritas( 'edit' ).map( ( e ) => e.title ) ], [ 'R', 'Artigo' ] );
+	assert.strictEqual( a.$( '.ronda-lote-resto' ).val(), 'Predefinição:Nav' );
 } );
 
 test( 'Mover: depois da moção aparece "Ajustar ligações…", que abre o Religar com o título antigo', async () => {
@@ -150,26 +168,42 @@ test( 'Mover: depois da moção aparece "Ajustar ligações…", que abre o Reli
 	assert.strictEqual( a.consultas.find( ( c ) => c.list === 'backlinks' ).bltitle, 'Teste' );
 } );
 
-test( 'batchGuard: acima do máximo recusa; a partir de confirmFrom pede confirmação; abaixo segue direto', async () => {
+test( 'batchGuard: acima do máximo pergunta (parcial ou voltar); a partir de confirmFrom confirma; abaixo segue direto', async () => {
 	const a = amb( { rondaConfig: { batch: { max: 50, confirmFrom: 15 } } } );
-	const estado = ( p ) => { let r = 'pendente'; p.then( () => { r = 'seguiu'; }, () => { r = 'parou'; } ); return () => r; };
+	const estado = ( p ) => { let r = 'pendente'; p.then( ( g ) => { r = g; }, () => { r = 'parou'; } ); return () => r; };
+	const itens = ( n ) => Array.from( { length: n }, ( _, i ) => 'P' + i );
 
-	const acima = estado( a.ronda.batchGuard( 51, 'Mais de 50?', 'Sim' ) );
-	const abaixo = estado( a.ronda.batchGuard( 14, 'Catorze?', 'Sim' ) );
+	const acima = estado( a.ronda.batchGuard( itens( 51 ), ( n ) => n + '?', 'Sim' ) );
 	await a.esperar();
-	assert.strictEqual( acima(), 'parou' );
-	assert.ok( a.notificacoes.some( ( n ) => /51 páginas escolhidas; o limite é 50/.test( n ) ) );
-	assert.strictEqual( abaixo(), 'seguiu', 'sem confirmação abaixo de 15' );
+	assert.strictEqual( acima(), 'pendente' );
+	assert.match( a.$( '.ronda-dialog' ).last().text(), /Você selecionou 51 páginas\. O limite por operação é 50/ );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).last().trigger( 'click' );
+	await a.esperar();
+	assert.strictEqual( acima(), 'parou', '"voltar" não executa nada' );
 
-	const quinze = estado( a.ronda.batchGuard( 15, 'Quinze?', 'Sim' ) );
+	const parcial = estado( a.ronda.batchGuard( itens( 51 ), ( n ) => n + ' páginas?', 'Sim' ) );
+	await a.esperar();
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar();
+	assert.match( a.$( '.ronda-dialog' ).last().text(), /50 páginas\?/, 'a confirmação já vem com o número final' );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar();
+	assert.strictEqual( parcial().items.length, 50 );
+	assert.deepStrictEqual( [ ...parcial().rest ], [ 'P50' ] );
+
+	const abaixo = estado( a.ronda.batchGuard( itens( 14 ), 'Catorze?', 'Sim' ) );
+	await a.esperar();
+	assert.strictEqual( abaixo().items.length, 14, 'sem confirmação abaixo de 15' );
+
+	const quinze = estado( a.ronda.batchGuard( itens( 15 ), 'Quinze?', 'Sim' ) );
 	await a.esperar();
 	assert.strictEqual( quinze(), 'pendente', 'espera a confirmação' );
 	assert.match( a.$( '.ronda-dialog' ).last().text(), /Quinze\?/ );
 	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.esperar();
-	assert.strictEqual( quinze(), 'seguiu' );
+	assert.strictEqual( quinze().items.length, 15 );
 
-	const sempre = estado( a.ronda.batchGuard( 2, 'Duas?', 'Sim', { always: true } ) );
+	const sempre = estado( a.ronda.batchGuard( itens( 2 ), 'Duas?', 'Sim', { always: true } ) );
 	await a.esperar();
 	assert.strictEqual( sempre(), 'pendente', 'com always, confirma qualquer número' );
 } );
@@ -197,4 +231,31 @@ test( 'Desligar: a partir de 15 páginas, pede confirmação antes de editar', a
 	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.ate( () => a.escritas( 'edit' ).length === 16 );
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].text, 'Ver Alvo.' );
+} );
+
+test( 'batchGuard: administrador pode passar do limite, com a confirmação do número final', async () => {
+	const a = amb( { rondaConfig: { batch: { max: 50, confirmFrom: 15 } }, config: { wgUserGroups: [ '*', 'user', 'sysop' ] } } );
+	let r = 'pendente';
+	const itens = Array.from( { length: 80 }, ( _, i ) => 'P' + i );
+
+	a.ronda.batchGuard( itens, ( n ) => 'Executar em ' + n + '?', 'Sim' ).then( ( g ) => { r = g; }, () => { r = 'parou'; } );
+	await a.esperar();
+	const $b = a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' );
+	assert.deepStrictEqual( [ ...$b.map( ( i, el ) => a.$( el ).text() ).get() ], [ 'Processar todas as 80', 'Processar as 50 primeiras', 'Voltar e ajustar a seleção' ] );
+	$b.first().trigger( 'click' );
+	await a.esperar();
+	assert.match( a.$( '.ronda-dialog' ).last().text(), /Executar em 80\?/, 'confirmação com o número final' );
+	assert.strictEqual( r, 'pendente' );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar();
+	assert.strictEqual( r.items.length, 80 );
+	assert.strictEqual( r.rest.length, 0 );
+} );
+
+test( 'batchGuard: quem não é administrador não vê "Processar todas"', async () => {
+	const a = amb( { rondaConfig: { batch: { max: 50 } } } );
+
+	a.ronda.batchGuard( Array.from( { length: 60 }, ( _, i ) => 'P' + i ), 'x', 'Sim' ).then( () => {}, () => {} );
+	await a.esperar();
+	assert.doesNotMatch( a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane' ).text(), /Processar todas/ );
 } );
