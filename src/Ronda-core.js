@@ -181,13 +181,19 @@ var uid = 0,
 				// Mesmo caso, quando feito pela reversão rápida (rollback)
 				rollbackSummary: 'Revertida(s) uma ou mais edições de [[Special:Contribs/$2|$2]]',
 				agfSummary: 'Revertidas edições de boa-fé de [[Special:Contribs/$2|$2]]: $4', // +comentário com "boa-fé"
+				// "reverter todas" (links rápidos): neutro, sem juízo; $5 = número de edições.
+				// O juízo (vandalismo, teste…) fica no aviso, escolhido no Avisar
+				allSummary: 'Revertidas {{PLURAL:$5|1 edição|$5 edições}} de [[Special:Contribs/$2|$2]], de volta à versão $3 de [[Special:Contribs/$1|$1]]',
+				// Reverter várias com o tipo "Vandalismo" (escolha explícita)
 				vandalSummary: 'Revertidas edições de [[Special:Contribs/$2|$2]] identificadas como vandalismo',
 				// Links rápidos numa edição sua ("desfazer"); o comentário vai no $4 ou entre parênteses
 				selfSummary: 'Desfeita(s) uma ou mais edições minhas',
+				// "Refazer" na notificação depois de desfazer uma edição sua
+				redoSummary: 'Refeita(s) a(s) edição(ões) desfeita(s) por engano',
 				restoreSummary: 'Restaurada a versão $3 de [[Special:Contribs/$1|$1]]',
 				confirm: false,       // pedir confirmação antes de reverter pelos links rápidos
 				experienced: 1000,    // links rápidos: confirmar antes de reverter quem tem N edições ou mais, ou o direito de reverter (0 = nunca)
-				vandalWarn: true,     // abrir o Avisar depois de reverter vandalismo
+				vandalWarn: true,     // abrir o Avisar depois de "reverter todas"
 				// Onde aparecem os links rápidos (reverter / +comentário / vandalismo / restaurar)
 				links: { diff: true, history: true, contribs: true, recentchanges: true, watchlist: true }
 			},
@@ -954,19 +960,68 @@ ronda.fail = function ( code, data ) {
  * @param {Object} [o] { always: confirmar com qualquer número }
  * @return {jQuery.Promise} resolvida para seguir; rejeitada se passou do limite ou foi cancelada
  */
-ronda.batchGuard = function ( count, question, okLabel, o ) {
+ronda.batchGuard = function ( items, question, okLabel, o ) {
 	var cfg = ronda.config.batch || {},
 		max = Number( cfg.max ) || 50,
-		from = Number( cfg.confirmFrom ) || 15;
+		from = Number( cfg.confirmFrom ) || 15,
+		take = items,
+		rest = [],
+		ask = function ( n ) {
+			return typeof question === 'function' ? question( n ) : question;
+		},
+		step = $.Deferred().resolve().promise();
 
-	if ( count > max ) {
-		mw.notify( ronda.msg( 'core-lote-limite', count, max ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
-		return $.Deferred().reject( 'ronda-batch-limit' ).promise();
+	// Acima do limite: nada parcial sem consentimento. A pessoa escolhe processar as
+	// primeiras (na ordem da lista) ou voltar e ajustar a seleção (que fica como estava)
+	if ( items.length > max ) {
+		step = ronda.ui.confirm( ronda.msg( 'core-lote-limite', items.length, max ),
+			ronda.msg( 'core-lote-processar-primeiras', max ),
+			{ cancelLabel: ronda.msg( 'core-lote-voltar' ), danger: false } ).then( function () {
+			take = items.slice( 0, max );
+			rest = items.slice( max );
+		}, function () {
+			return $.Deferred().reject( 'ronda-batch-limit' ).promise();
+		} );
 	}
-	if ( ( o && o.always ) || count >= from ) {
-		return ronda.ui.confirm( question, okLabel );
+	return step.then( function () {
+		var result = { items: take, rest: rest };
+
+		if ( ( o && o.always ) || take.length >= from ) {
+			return ronda.ui.confirm( ask( take.length ), okLabel ).then( function () {
+				return result;
+			} );
+		}
+		return result;
+	} );
+};
+
+/** Depois de um lote parcial: as páginas que ficaram de fora, num bloco para copiar */
+ronda.batchRest = function ( titles ) {
+	var $text = $( '<textarea readonly class="ronda-lote-resto"></textarea>' )
+			.attr( 'rows', Math.min( 10, titles.length ) )
+			.val( titles.join( '\n' ) ),
+		$dlg;
+
+	if ( !titles.length ) {
+		return;
 	}
-	return $.Deferred().resolve().promise();
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'core-lote-resto-titulo', titles.length ),
+		width: 480,
+		content: $( '<div></div>' ).append( $( '<p></p>' ).text( ronda.msg( 'core-lote-resto-texto' ) ), $text ),
+		buttons: [ { text: ronda.msg( 'core-lote-copiar' ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
+			$text.trigger( 'select' );
+			if ( navigator.clipboard ) {
+				navigator.clipboard.writeText( $text.val() );
+			} else if ( document.execCommand ) {
+				document.execCommand( 'copy' );
+			}
+			mw.notify( ronda.msg( 'core-lote-copiado' ), { title: ronda.msg( 'core-nome' ), tag: 'ronda-lote-resto' } );
+		} }, { text: ronda.msg( 'core-fechar' ), click: function () {
+			ronda.ui.close( $dlg );
+		} } ]
+	} );
+	return $dlg;
 };
 
 /**
@@ -1026,6 +1081,10 @@ ronda.joinReason = function ( selected, extra ) {
  */
 ronda.revertSummary = function ( tpl, o ) {
 	var s = String( tpl || '' )
+		.replace( /\{\{PLURAL:\$5\|([^|}]*)\|([^}]*)\}\}/g, function ( m, one, many ) {
+			return Math.abs( Number( o.count ) ) < 2 ? one : many;
+		} )
+		.split( '$5' ).join( o.count === undefined || o.count === null ? '' : String( o.count ) )
 		.split( '$1' ).join( o.restored === undefined || o.restored === null ? '?' : String( o.restored ) )
 		.split( '$2' ).join( String( o.target || '' ) )
 		.split( '$3' ).join( o.revid === undefined || o.revid === null ? '' : String( o.revid ) )
@@ -1556,6 +1615,8 @@ function touchScreen() {
 	return !!( window.matchMedia && window.matchMedia( '(pointer: coarse)' ).matches );
 }
 
+ronda.ui.touchScreen = touchScreen;
+
 ronda.ui.dialog = function ( opts ) {
 	var $dlg = $( '<div class="ronda-form"></div>' ).append( opts.content ),
 		free = 'textarea, input[type=text], input:not([type])';
@@ -2050,7 +2111,7 @@ ronda.ui.confirm = function ( content, okLabel, opts ) {
 		buttons: [ { text: okLabel, 'class': 'ui-priority-primary ' + ( opts.danger === false ? 'ui-button-blue' : 'ui-button-red' ), click: function () {
 			d.resolve();
 			ronda.ui.close( $dlg );
-		} }, { text: ronda.msg( 'core-cancelar' ), click: function () {
+		} }, { text: opts.cancelLabel || ronda.msg( 'core-cancelar' ), click: function () {
 			ronda.ui.close( $dlg );
 		} } ]
 	} );
@@ -4078,6 +4139,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
+		[ '0.17.24', '"reverter todas" com resumo neutro e a contagem no link (ex.: reverter todas (3)); "Refazer" depois de desfazer uma edição sua' ],
+		[ '0.17.24', 'Lote acima de 50: escolha entre processar as 50 primeiras ou voltar e ajustar a seleção' ],
 		[ '0.17.24', 'Links rápidos consistentes: "reverter", "+comentário" e "desfazer" desfazem o que o diff mostra, ou só a edição da linha; o vermelho "reverter todas" (antes "vandalismo") pega todas as edições seguidas' ],
 		[ '0.17.23', 'Um {{ER}} em comentário, <nowiki> ou <pre> não conta mais como marcação de eliminação' ],
 		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],

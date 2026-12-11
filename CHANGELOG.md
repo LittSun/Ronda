@@ -9,6 +9,10 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
   - **reverter todas** (o antigo "vandalismo", ainda em vermelho): desfaz todas as edições seguidas do autor, com o resumo de vandalismo e o Avisar em seguida, como antes.
   - Se o intervalo do diff tiver edições de outras pessoas, o Ronda lista os nomes e pergunta antes ("Desfazer mesmo assim").
   - Na primeira edição da página, explica que não há o que desfazer.
+- **"reverter todas" sem juízo no histórico.** O resumo passa a ser neutro ("Revertidas 3 edições de X, de volta à versão… de Y", `revert.allSummary`); o juízo (vandalismo, teste…) fica no aviso, escolhido no Avisar. O resumo de vandalismo continua no Reverter várias com o tipo Vandalismo.
+- **Alcance antes do clique.** Com as revisões pré-carregadas, o link mostra a contagem, **reverter todas (3)**, e a dica mostra o efeito em bytes. Em tela de toque, isso aparece numa confirmação curta antes de gravar.
+- **"Refazer" depois de desfazer uma edição sua.** A notificação traz **Refazer** por 10 segundos, para o clique por engano.
+- **Lote acima de 50: parcial só com consentimento.** No Lote, no Desligar e no Religar, acima do limite o Ronda pergunta: **Processar as 50 primeiras** (na ordem da lista) ou **Voltar e ajustar a seleção** (a seleção fica como estava). Com a parcial, a confirmação já vem com o número final, e as restantes aparecem no fim numa lista para copiar. Antes, a operação era recusada inteira.
 
 ## 0.17.23 — 10/12/2026
 - **"{{ER" que não é marcação:** um `{{ER|…}}` (ou ESR, Apagar, ER-múltipla) dentro de comentário `<!-- -->`, `<nowiki>`, `<pre>`, `<syntaxhighlight>`/`<source>`, `<math>`, `<chem>`, `<score>` ou `<includeonly>` deixa de contar como marcação de eliminação: nem "já marcada" nas propostas, nem regra lida no Eliminar, no Impugnar ou no Recusar ER (`ronda.liveWikitext`). Antes, uma página que só citava a predefinição era tratada como marcada.

@@ -1505,3 +1505,10 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li.ui-tabs-
 #ronda-toolbar .ronda-investigacao {
 	white-space: normal;
 }
+
+/* Lote parcial: páginas que ficaram de fora, para copiar */
+.ronda-lote-resto {
+	width: 100%;
+	box-sizing: border-box;
+	font-family: monospace;
+}

@@ -38,6 +38,7 @@ function criar( opts ) {
 	const calls = [];
 	const consultas = [];
 	const notificacoes = [];
+	const notificacoesEl = [];
 	const confirmacoes = [];
 	const user = opts.user || 'Eu';
 	const rights = opts.rights || [ 'edit', 'createpage', 'move', 'patrol' ];
@@ -146,7 +147,7 @@ function criar( opts ) {
 				remove: ( k ) => { delete sessao[ k ]; }
 			} },
 		hook: () => ( { add: () => {}, fire: () => {} } ),
-		notify: ( m ) => { notificacoes.push( typeof m === 'string' ? m : $( m ).text() ); return D(); },
+		notify: ( m ) => { notificacoes.push( typeof m === 'string' ? m : $( m ).text() ); notificacoesEl.push( m ); return D(); },
 		message: ( k ) => ( { exists: () => false, text: () => k, plain: () => k, parse: () => k } ),
 		loader: { using: () => D(), load: () => {}, getState: () => 'ready', getScript: () => D() },
 		libs: {}
@@ -167,6 +168,7 @@ function criar( opts ) {
 		ronda: ronda,
 		calls: calls,
 		notificacoes: notificacoes,
+		notificacoesEl: notificacoesEl,
 		confirmacoes: confirmacoes,
 		/** Carrega os arquivos do Ronda de novo (carga dupla) */
 		carregarDeNovo: () => ARQUIVOS.forEach( ( f ) => w.eval( fs.readFileSync( path.join( SRC, f ), 'utf8' ) ) ),
