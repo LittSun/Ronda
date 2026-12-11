@@ -3,6 +3,13 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.18.0 — 11/12/2026
+- **Marcações removidas**, numa coluna ao lado da fila de eliminação rápida: páginas que saíram da categoria de ER nos últimos 30 dias sem ser eliminadas (as marcadas de novo ficam de fora), as mais recentes primeiro.
+  - Em cada uma: a página e o resumo da edição; embaixo, quem tirou a marca, há quanto tempo e o diff.
+  - Sinais entre parênteses, depois do nome: **autor** da página, **conta nova** (pelos limites da fila de contas novas), **IP** ou **conta temporária**. A borda fica laranja com um sinal e vermelha com dois ou mais.
+  - Quando a marca saiu por uma edição em outra página (por exemplo, uma predefinição que a trazia), a coluna diz qual.
+  - Cada coluna rola sozinha, para listas longas não empurrarem a página; em telas estreitas, as duas ficam uma embaixo da outra. Até 50 marcações removidas.
+
 ## 0.17.24 — 10/12/2026
 - **Links rápidos consistentes.** Antes, "reverter", "+comentário" e "desfazer" desfaziam todas as edições seguidas do autor até a última versão de outra pessoa, mesmo que fossem de dias ou meses antes. Agora cada link faz uma coisa só, em qualquer lugar:
   - **reverter**, **+comentário** e, numa edição sua, **desfazer**: desfazem o que está na tela. Num diff, voltam à versão da esquerda (num diff de uma edição só, só ela); no histórico, nas contribuições e nas mudanças recentes, só a edição da linha.

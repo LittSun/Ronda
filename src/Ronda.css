@@ -1512,3 +1512,67 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li.ui-tabs-
 	box-sizing: border-box;
 	font-family: monospace;
 }
+
+/* Fila com coluna ao lado (ER: marcadas | marcações removidas) */
+#ronda-toolbar .ronda-fila-colunas {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr ) minmax( 0, 1fr );
+	gap: 0 2em;
+}
+
+/* Cada coluna rola sozinha: listas longas não empurram a página */
+#ronda-toolbar .ronda-fila-col-corpo {
+	max-height: 60vh;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding-right: 0.4em;
+}
+
+#ronda-toolbar .ronda-fila-col-titulo {
+	font-weight: bold;
+	padding-bottom: 0.3em;
+	margin-bottom: 0.4em;
+	border-bottom: 1px solid var( --border-color-subtle, #c8ccd1 );
+}
+
+@media ( max-width: 720px ) {
+	#ronda-toolbar .ronda-fila-colunas {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+
+	#ronda-toolbar .ronda-fila-col + .ronda-fila-col {
+		margin-top: 1em;
+	}
+
+	#ronda-toolbar .ronda-fila-col-corpo {
+		max-height: 45vh;
+	}
+}
+
+/* Marcação removida: borda pela gravidade (sem sinal, um sinal, dois ou mais) */
+#ronda-toolbar .ronda-er-removida {
+	border-left: 3px solid var( --border-color-progressive, #36c );
+	padding: 0.15em 0 0.15em 0.6em;
+	margin: 0 0 0.7em;
+	line-height: 1.5;
+}
+
+#ronda-toolbar .ronda-er-removida-titulo {
+	font-weight: bold;
+}
+
+#ronda-toolbar .ronda-er-removida-aviso {
+	border-left-color: var( --border-color-warning, #ab7f2a );
+}
+
+#ronda-toolbar .ronda-er-removida-aviso .ronda-er-removida-sinais {
+	color: var( --color-warning, #886425 );
+}
+
+#ronda-toolbar .ronda-er-removida-perigo {
+	border-left-color: var( --border-color-error, #d73333 );
+}
+
+#ronda-toolbar .ronda-er-removida-perigo .ronda-er-removida-sinais {
+	color: var( --color-error, #d73333 );
+}
