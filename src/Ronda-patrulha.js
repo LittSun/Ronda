@@ -4389,8 +4389,8 @@ function quickPlan( revs, user ) {
 }
 
 /**
- * Plano com o escopo do que está na tela ("desfazer", "+comentário" e, num diff, "reverter";
- * o "vandalismo", e o "reverter" nas listas, pegam todas as edições seguidas do autor). Num diff (baseId = a versão da
+ * Plano com o escopo do que está na tela (todos os links rápidos menos "reverter todas", que
+ * pega todas as edições seguidas do autor). Num diff (baseId = a versão da
  * esquerda), desfaz o que o diff mostra: volta à versão da esquerda. Nas listas, só a
  * edição da linha (a versão atual). `others`: outras pessoas no intervalo do diff.
  */
@@ -4698,10 +4698,9 @@ function status( $box, type, text, href ) {
 /** Executa a reversão rápida a partir de um conjunto de links */
 function quick( $box, title, user, mode, revid, baseId ) {
 	var self = mode === 'self' || mode === 'selfComment',
-		// "desfazer" e "+comentário": o escopo da tela (o diff exibido ou a edição da linha).
-		// "reverter": num diff, o diff exibido; nas listas, todas as edições seguidas do autor.
-		// "vandalismo": sempre todas as seguidas.
-		scope = self || mode === 'comment' || ( mode === 'normal' && baseId ) ? { base: baseId || null } : null,
+		// Todos os links desfazem o que está na tela (o diff exibido ou a edição da linha);
+		// só "reverter todas" (modo vandal) pega todas as edições seguidas do autor.
+		scope = mode === 'vandal' ? null : { base: baseId || null },
 		// Revisões, conta experiente e chave em paralelo (ou o que já foi pré-carregado)
 		pre = self ? null : prefetch( title, user, revid );
 
@@ -5018,9 +5017,9 @@ function link( text, title, fn, cls ) {
 }
 
 /**
- * [reverter | +comentário | vandalismo]; numa edição sua, [desfazer | +comentário].
- * baseId (só no diff): a versão da esquerda; "desfazer", "+comentário" e "reverter" voltam a
- * ela. Sem baseId, "desfazer" e "+comentário" desfazem só a edição da linha.
+ * [reverter | +comentário | reverter todas]; numa edição sua, [desfazer | +comentário].
+ * baseId (só no diff): a versão da esquerda, à qual todos voltam, menos "reverter todas".
+ * Sem baseId, desfazem só a edição da linha.
  */
 function revertLinks( title, user, revid, baseId ) {
 	var $box = $( '<span class="ronda-quick"></span>' );
@@ -5043,13 +5042,13 @@ function revertLinks( title, user, revid, baseId ) {
 		prefetch( title, user, revid );
 	} );
 	$box.append( '[',
-		link( ronda.msg( 'patrulha-fila-acao-reverter' ), baseId ? ronda.msg( 'patrulha-reverter-diff-dica' ) : ronda.msg( 'patrulha-reverter-as-edicoes-de', user ), function () {
+		link( ronda.msg( 'patrulha-fila-acao-reverter' ), ronda.msg( baseId ? 'patrulha-reverter-diff-dica' : 'patrulha-reverter-linha-dica', user ), function () {
 			quick( $box, title, user, 'normal', revid, baseId );
 		} ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( baseId ? 'patrulha-reverter-comentario-diff-dica' : 'patrulha-reverter-comentario-dica' ), function () {
 			quick( $box, title, user, 'comment', revid, baseId );
 		}, 'ronda-quick-comment' ), ' | ',
-		link( ronda.msg( 'patrulha-reverter-vandalismo' ), ronda.msg( 'patrulha-reverter-como-vandalismo-e-abrir-o' ), function () {
+		link( ronda.msg( 'patrulha-reverter-vandalismo' ), ronda.msg( 'patrulha-reverter-como-vandalismo-e-abrir-o', user ), function () {
 			quick( $box, title, user, 'vandal', revid );
 		}, 'ronda-quick-vandal' ), ']' );
 	return $box;

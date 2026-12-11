@@ -4,10 +4,9 @@ O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `pack
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
 ## 0.17.24 — 10/12/2026
-- **Links rápidos com o escopo do que está na tela.** Antes, "desfazer", "+comentário" e "reverter" desfaziam todas as edições seguidas do autor até a última versão de outra pessoa, mesmo que fossem de dias ou meses antes. Agora só **vandalismo** faz isso sempre; **reverter** faz isso só nas listas.
-  - **Num diff:** desfaz o que o diff mostra, voltando à versão da esquerda. Num diff de uma edição só, desfaz só ela.
-  - **No histórico, nas contribuições e nas mudanças recentes:** desfaz só a edição da linha.
-  - Vale para o "desfazer" e o "+comentário" das suas edições, para o "+comentário" das edições de outras pessoas e, só no diff, para o "reverter".
+- **Links rápidos consistentes.** Antes, "reverter", "+comentário" e "desfazer" desfaziam todas as edições seguidas do autor até a última versão de outra pessoa, mesmo que fossem de dias ou meses antes. Agora cada link faz uma coisa só, em qualquer lugar:
+  - **reverter**, **+comentário** e, numa edição sua, **desfazer**: desfazem o que está na tela. Num diff, voltam à versão da esquerda (num diff de uma edição só, só ela); no histórico, nas contribuições e nas mudanças recentes, só a edição da linha.
+  - **reverter todas** (o antigo "vandalismo", ainda em vermelho): desfaz todas as edições seguidas do autor, com o resumo de vandalismo e o Avisar em seguida, como antes.
   - Se o intervalo do diff tiver edições de outras pessoas, o Ronda lista os nomes e pergunta antes ("Desfazer mesmo assim").
   - Na primeira edição da página, explica que não há o que desfazer.
 

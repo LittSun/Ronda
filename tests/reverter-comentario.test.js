@@ -1,4 +1,4 @@
-/** Links de reversão rápida: [reverter | +comentário | vandalismo] */
+/** Links de reversão rápida: [reverter | +comentário | reverter todas] */
 'use strict';
 
 const test = require( 'node:test' );
@@ -36,7 +36,7 @@ function comentar( a, texto, bf ) {
 test( 'Reversão rápida: três links, sem o antigo "reverter (BF)"', () => {
 	const a = montar();
 
-	assert.strictEqual( a.$( '#mw-diff-ntitle2 .ronda-quick' ).text(), '[reverter | +comentário | vandalismo]' );
+	assert.strictEqual( a.$( '#mw-diff-ntitle2 .ronda-quick' ).text(), '[reverter | +comentário | reverter todas]' );
 } );
 
 test( '+comentário: o comentário vai no resumo; "boa-fé" (padrão) usa o resumo de boa-fé', async () => {
@@ -214,19 +214,19 @@ test( '"reverter" num diff: só o que o diff mostra (diff=prev: só aquela ediç
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 7 );
 } );
 
-test( '"reverter" nas listas: todas as edições seguidas do autor', async () => {
+test( '"reverter" nas listas: só a edição da linha', async () => {
 	const a = montarSeguidas( null );
 
 	clicar( a, 'reverter' );
 	await a.ate( () => a.escritas( 'edit' ).length );
-	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 5 );
+	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 7 );
 } );
 
-test( '"vandalismo" num diff=prev: todas as edições seguidas do autor', async () => {
+test( '"reverter todas" num diff=prev: todas as edições seguidas do autor', async () => {
 	const a = montarSeguidas( 7 );
 
 	a.ronda.config.revert.vandalWarn = false;
-	clicar( a, 'vandalismo' );
+	clicar( a, 'reverter todas' );
 	await a.ate( () => a.escritas( 'edit' ).length );
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].undoafter, 5 );
 } );

@@ -4078,7 +4078,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
-		[ '0.17.24', 'No diff, "reverter", "+comentário" e "desfazer" desfazem só o que o diff mostra; só "vandalismo" pega todas as edições seguidas' ],
+		[ '0.17.24', 'Links rápidos consistentes: "reverter", "+comentário" e "desfazer" desfazem o que o diff mostra, ou só a edição da linha; o vermelho "reverter todas" (antes "vandalismo") pega todas as edições seguidas' ],
 		[ '0.17.23', 'Um {{ER}} em comentário, <nowiki> ou <pre> não conta mais como marcação de eliminação' ],
 		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],
 		[ '0.17.21', 'Desligar e Religar: páginas que só recebem a ligação por predefinição vêm bloqueadas, com a predefinição a corrigir' ],
@@ -5341,7 +5341,7 @@ ronda.palette = ( function () {
 
 /* ------------------------------------------------------------------ *
  * Atalhos de teclado no diff (config.shortcuts): Alt+Shift+tecla abre o módulo,
- * como os atalhos do MediaWiki. "vandalismo" usa o link rápido da versão nova.
+ * como os atalhos do MediaWiki. "vandalismo" usa o link rápido "reverter todas" da versão nova.
  * Comparação pela tecla física (e.code): no Mac, Alt muda o caractere digitado.
  * ------------------------------------------------------------------ */
 

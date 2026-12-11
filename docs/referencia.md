@@ -38,7 +38,7 @@ A regra geral segue o FastButtons: o que marca o texto da página aparece na lei
 | Eliminação | Eliminar | Páginas existentes em qualquer ação; discussões de usuário só se forem subpáginas ou o usuário não existir (`ronda.keptUserTalk`; o mesmo vale para propor eliminação e para o Lote) | `delete` |
 | Restaurar | Restaurar | Páginas eliminadas (inexistentes com edições eliminadas) | `undelete` |
 | Lote | Lote | Páginas (leitura e histórico), categorias, contribuições, página/discussão de usuário | `delete`, `undelete` ou `protect` (as ações aparecem conforme o direito) |
-| Reversão rápida | links `[reverter \| +comentário \| vandalismo]` e `[restaurar]` | Diff, versão antiga, histórico, contribuições, mudanças recentes, páginas vigiadas | `edit` (`rollback` para a reversão rápida da API, só no modo vandalismo) |
+| Reversão rápida | links `[reverter \| +comentário \| reverter todas]` e `[restaurar]` | Diff, versão antiga, histórico, contribuições, mudanças recentes, páginas vigiadas | `edit` (`rollback` para a reversão rápida da API, só no modo vandalismo) |
 | Desligar | Desligar | Páginas, exceto categorias, em qualquer ação | `delete` (configurável) |
 | Bloqueio | Bloquear | Diff, reversão, página/discussão de usuário, contribuições | `block` (reversores com limites: só não confirmados, até 24 h, por vandalismo) |
 | Proteção | Proteger | Páginas (inclusive inexistentes, para proteção contra criação), em qualquer ação | `protect` |
@@ -195,11 +195,11 @@ As faixas (Usuário, Busca, PetScan, Informações, Listar) ficam dentro da barr
 Ao lado da edição atual, em diffs, no histórico, nas contribuições, nas mudanças recentes e nas páginas vigiadas:
 - **reverter**: reverte direto (`revert.summary`);
 - **+comentário**: pede um comentário (obrigatório) e desfaz o que está na tela: num diff, volta à versão da esquerda; nas listas, só a edição da linha (`ronda.quick.scopedPlan`; com edições de outras pessoas no intervalo do diff, pergunta antes). Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
-- **vandalismo**: reverte (`revert.vandalSummary`) e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido.
+- **reverter todas** (em vermelho; antes "vandalismo"): reverte todas as edições seguidas do autor (`revert.vandalSummary`) e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido.
 
 Numa edição sua, os links são `[desfazer | +comentário]`: desfazem na hora, num diff, o que o diff mostra (`undo` = versão nova, `undoafter` = a da esquerda) e, nas listas, só a edição da linha (`ronda.quick.scopedPlan`); com edições de outras pessoas no intervalo do diff, pergunta antes (`revert.selfSummary`; o comentário, obrigatório no **+comentário**, vai entre parênteses ou no `$4`), sem a confirmação de conta experiente, sem `revert.confirm` e sem abrir o Avisar.
 
-Só o link **vandalismo** usa a reversão rápida da API, e só para quem tem o direito `rollback`; **reverter**, num diff, desfaz o que o diff mostra (`ronda.quick.scopedPlan`); nas listas, e o **vandalismo** sem o direito, desfaz pelo desfazimento comum todas as edições seguidas do autor, até a última versão de outra pessoa. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
+Só **reverter todas** pega todas as edições seguidas do autor, até a última versão de outra pessoa: pela reversão rápida da API para quem tem o direito `rollback`, pelo desfazimento comum para os demais. **reverter**, **+comentário** e **desfazer** desfazem o que está na tela (`ronda.quick.scopedPlan`): num diff, voltam à versão da esquerda; nas listas, só a edição da linha. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
 
 **Restaurar esta versão**: `[restaurar]` na versão da esquerda do diff, na página de uma versão antiga e em cada linha do histórico. Pede um motivo opcional e grava o texto daquela versão (`revert.restoreSummary`), com detecção de conflito.
 

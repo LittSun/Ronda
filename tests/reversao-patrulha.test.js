@@ -16,7 +16,7 @@ function montar( rights ) {
 		responder: ( p ) => p.prop === 'revisions' && p.rvlimit ? revisoes : undefined } );
 
 	a.$( '#mw-content-text' ).append( '<div id="mw-diff-ntitle2"></div>' );
-	a.$( '#mw-diff-ntitle2' ).append( a.ronda.quick.links( 'Artigo', 'Fulano' ) );
+	a.$( '#mw-diff-ntitle2' ).append( a.ronda.quick.links( 'Artigo', 'Fulano', null, 5 ) );
 	return a;
 }
 
