@@ -13,6 +13,7 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
 - **Alcance antes do clique.** Com as revisões pré-carregadas, o link mostra a contagem, **reverter todas (3)**, e a dica mostra o efeito em bytes. Em tela de toque, isso aparece numa confirmação curta antes de gravar.
 - **"Refazer" depois de desfazer uma edição sua.** A notificação traz **Refazer** por 10 segundos, para o clique por engano.
 - **Lote acima de 50: parcial só com consentimento.** No Lote, no Desligar e no Religar, acima do limite o Ronda pergunta: **Processar as 50 primeiras** (na ordem da lista) ou **Voltar e ajustar a seleção** (a seleção fica como estava). Com a parcial, a confirmação já vem com o número final, e as restantes aparecem no fim numa lista para copiar. Antes, a operação era recusada inteira.
+  - **Administradores podem passar do limite:** para eles, a pergunta tem também **Processar todas as N**; em seguida vem a confirmação com o número final. O foco fica em "Voltar", para um Enter por hábito não passar do limite.
 
 ## 0.17.23 — 10/12/2026
 - **"{{ER" que não é marcação:** um `{{ER|…}}` (ou ESR, Apagar, ER-múltipla) dentro de comentário `<!-- -->`, `<nowiki>`, `<pre>`, `<syntaxhighlight>`/`<source>`, `<math>`, `<chem>`, `<score>` ou `<includeonly>` deixa de contar como marcação de eliminação: nem "já marcada" nas propostas, nem regra lida no Eliminar, no Impugnar ou no Recusar ER (`ronda.liveWikitext`). Antes, uma página que só citava a predefinição era tratada como marcada.

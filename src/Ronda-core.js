@@ -960,6 +960,39 @@ ronda.fail = function ( code, data ) {
  * @param {Object} [o] { always: confirmar com qualquer número }
  * @return {jQuery.Promise} resolvida para seguir; rejeitada se passou do limite ou foi cancelada
  */
+/** Administrador (grupo sysop): pode passar do limite das ações em lote */
+ronda.isAdmin = function () {
+	return ( mw.config.get( 'wgUserGroups' ) || [] ).indexOf( 'sysop' ) !== -1;
+};
+
+/** Acima do limite, para administradores: todas, as primeiras ou voltar. Resolve 'all' ou 'first' */
+function overLimitAdmin( count, max ) {
+	var d = $.Deferred(),
+		$dlg = ronda.ui.dialog( {
+			title: ronda.msg( 'patrulha-confirmar' ),
+			width: 480,
+			content: $( '<p></p>' ).text( ronda.msg( 'core-lote-limite-admin', count, max ) ),
+			buttons: [ { text: ronda.msg( 'core-lote-processar-todas', count ), 'class': 'ui-priority-primary ui-button-red', click: function () {
+				d.resolve( 'all' );
+				ronda.ui.close( $dlg );
+			} }, { text: ronda.msg( 'core-lote-processar-primeiras', max ), click: function () {
+				d.resolve( 'first' );
+				ronda.ui.close( $dlg );
+			} }, { text: ronda.msg( 'core-lote-voltar' ), click: function () {
+				ronda.ui.close( $dlg );
+			} } ]
+		} );
+
+	$dlg.on( 'dialogclose', function () {
+		if ( d.state() === 'pending' ) {
+			d.reject( 'ronda-batch-limit' );
+		}
+	} );
+	// O foco fica em "Voltar": um Enter por hábito não passa do limite
+	$dlg.closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button' ).eq( 2 ).trigger( 'focus' );
+	return d.promise();
+}
+
 ronda.batchGuard = function ( items, question, okLabel, o ) {
 	var cfg = ronda.config.batch || {},
 		max = Number( cfg.max ) || 50,
@@ -972,8 +1005,16 @@ ronda.batchGuard = function ( items, question, okLabel, o ) {
 		step = $.Deferred().resolve().promise();
 
 	// Acima do limite: nada parcial sem consentimento. A pessoa escolhe processar as
-	// primeiras (na ordem da lista) ou voltar e ajustar a seleção (que fica como estava)
-	if ( items.length > max ) {
+	// primeiras (na ordem da lista) ou voltar e ajustar a seleção (que fica como estava).
+	// Administradores também podem passar do limite (depois vem a confirmação com o número)
+	if ( items.length > max && ronda.isAdmin() ) {
+		step = overLimitAdmin( items.length, max ).then( function ( choice ) {
+			if ( choice === 'first' ) {
+				take = items.slice( 0, max );
+				rest = items.slice( max );
+			}
+		} );
+	} else if ( items.length > max ) {
 		step = ronda.ui.confirm( ronda.msg( 'core-lote-limite', items.length, max ),
 			ronda.msg( 'core-lote-processar-primeiras', max ),
 			{ cancelLabel: ronda.msg( 'core-lote-voltar' ), danger: false } ).then( function () {
@@ -4140,7 +4181,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
 		[ '0.17.24', '"reverter todas" com resumo neutro e a contagem no link (ex.: reverter todas (3)); "Refazer" depois de desfazer uma edição sua' ],
-		[ '0.17.24', 'Lote acima de 50: escolha entre processar as 50 primeiras ou voltar e ajustar a seleção' ],
+		[ '0.17.24', 'Lote acima de 50: escolha entre processar as 50 primeiras ou voltar e ajustar a seleção; administradores podem processar todas, com confirmação' ],
 		[ '0.17.24', 'Links rápidos consistentes: "reverter", "+comentário" e "desfazer" desfazem o que o diff mostra, ou só a edição da linha; o vermelho "reverter todas" (antes "vandalismo") pega todas as edições seguidas' ],
 		[ '0.17.23', 'Um {{ER}} em comentário, <nowiki> ou <pre> não conta mais como marcação de eliminação' ],
 		[ '0.17.22', 'Fechar um diálogo pelo × ou Esc só pergunta se é para descartar o texto quando você realmente digitou algo' ],

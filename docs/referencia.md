@@ -523,7 +523,7 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.userInfo` | Funções puras do painel do usuário (grupos, atividade, bloqueios anteriores, datas dos grupos, faixa de IP) |
 | `ronda.withCatalogRules( domínios, grupos )` | Aplica `ronda.catalog.deletionReasons` a um menu de motivos |
 | `ronda.unlinkNamespaces( ctx )` | Domínios do Desligar para a página |
-| `ronda.batchGuard( itens, pergunta( n ), botão, { always } )` | Limites das ações em lote. Acima de `batch.max`, pergunta: processar as primeiras (na ordem dos itens) ou voltar (rejeita). Confirma a partir de `batch.confirmFrom` (ou sempre), já com o número final. Resolve com `{ items, rest }` |
+| `ronda.batchGuard( itens, pergunta( n ), botão, { always } )` | Limites das ações em lote. Acima de `batch.max`, pergunta: processar as primeiras (na ordem dos itens) ou voltar (rejeita); para administradores (`ronda.isAdmin()`, grupo `sysop`), também processar todas. Confirma a partir de `batch.confirmFrom` (ou sempre), já com o número final. Resolve com `{ items, rest }` |
 | `ronda.batchRest( títulos )` | Depois de um lote parcial, mostra as páginas que ficaram de fora num bloco para copiar |
 | `ronda.batch` | Funções puras do Lote (lista de títulos, junção de menus de motivos, filtros) e `ronda.batch.filtersPanel( aoMudar )`, o painel de filtros reaproveitado pelo Religar |
 

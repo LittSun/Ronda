@@ -33,7 +33,7 @@
 | Distribuição | Gadget estável em `MediaWiki:Gadget-Ronda-*` e scripts de usuário como canal de testes; o gadget recebe só versões fechadas (1.1, 1.2…), com correções urgentes (1.0.1) a qualquer momento |
 | Catálogos | Continuam no código |
 | Rastreio | Só a etiqueta `Ronda`, no gadget e no script (sem sufixo no resumo desde a 0.17.3) |
-| Ações em massa | Lista para conferir, confirmação a partir de 15 páginas e limite de 50 por operação. Acima disso, nada parcial sem consentimento: o Ronda pergunta se processa as 50 primeiras (na ordem da lista) ou volta para ajustar a seleção; com a parcial, as restantes aparecem no fim num bloco para copiar |
+| Ações em massa | Lista para conferir, confirmação a partir de 15 páginas e limite de 50 por operação. Acima disso, nada parcial sem consentimento: o Ronda pergunta se processa as 50 primeiras (na ordem da lista) ou volta para ajustar a seleção; com a parcial, as restantes aparecem no fim num bloco para copiar. Administradores podem passar do limite, com a confirmação do número final |
 | Marcas ocultas nos avisos | Deixam de ser gravadas; as já existentes continuam sendo lidas |
 | Celular | O gadget também carrega no site móvel |
 | Documentação | Passa para Wikipédia:Ronda (a página atual vira redirecionamento) |

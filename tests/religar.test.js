@@ -232,3 +232,30 @@ test( 'Desligar: a partir de 15 páginas, pede confirmação antes de editar', a
 	await a.ate( () => a.escritas( 'edit' ).length === 16 );
 	assert.strictEqual( a.escritas( 'edit' )[ 0 ].text, 'Ver Alvo.' );
 } );
+
+test( 'batchGuard: administrador pode passar do limite, com a confirmação do número final', async () => {
+	const a = amb( { rondaConfig: { batch: { max: 50, confirmFrom: 15 } }, config: { wgUserGroups: [ '*', 'user', 'sysop' ] } } );
+	let r = 'pendente';
+	const itens = Array.from( { length: 80 }, ( _, i ) => 'P' + i );
+
+	a.ronda.batchGuard( itens, ( n ) => 'Executar em ' + n + '?', 'Sim' ).then( ( g ) => { r = g; }, () => { r = 'parou'; } );
+	await a.esperar();
+	const $b = a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' );
+	assert.deepStrictEqual( [ ...$b.map( ( i, el ) => a.$( el ).text() ).get() ], [ 'Processar todas as 80', 'Processar as 50 primeiras', 'Voltar e ajustar a seleção' ] );
+	$b.first().trigger( 'click' );
+	await a.esperar();
+	assert.match( a.$( '.ronda-dialog' ).last().text(), /Executar em 80\?/, 'confirmação com o número final' );
+	assert.strictEqual( r, 'pendente' );
+	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
+	await a.esperar();
+	assert.strictEqual( r.items.length, 80 );
+	assert.strictEqual( r.rest.length, 0 );
+} );
+
+test( 'batchGuard: quem não é administrador não vê "Processar todas"', async () => {
+	const a = amb( { rondaConfig: { batch: { max: 50 } } } );
+
+	a.ronda.batchGuard( Array.from( { length: 60 }, ( _, i ) => 'P' + i ), 'x', 'Sim' ).then( () => {}, () => {} );
+	await a.esperar();
+	assert.doesNotMatch( a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane' ).text(), /Processar todas/ );
+} );

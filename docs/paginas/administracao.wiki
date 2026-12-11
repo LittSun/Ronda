@@ -60,7 +60,7 @@ Elimina, restaura ou protege páginas a partir de ligações, categorias, criaç
 * Ao eliminar páginas de usuário, as discussões de usuário só são eliminadas com uma opção própria, desmarcada por padrão.
 * Discussões de usuário principais de contas existentes ou de IPs ficam fora da eliminação em lote; subpáginas e discussões de usuários que não existem entram.
 * Para proteger, o nível precisa ser escolhido; remover a proteção é uma opção à parte.
-* Toda ação pede confirmação, com o número de páginas, e cada operação tem no máximo 50 páginas. Com mais, o Ronda pergunta se processa as 50 primeiras, na ordem da lista, ou volta para você ajustar a seleção; as restantes aparecem no fim, numa lista para copiar.
+* Toda ação pede confirmação, com o número de páginas, e cada operação tem no máximo 50 páginas. Com mais, o Ronda pergunta se processa as 50 primeiras, na ordem da lista, ou volta para você ajustar a seleção; as restantes aparecem no fim, numa lista para copiar. Administradores podem passar do limite, com a confirmação do número final.
 
 == Páginas blindadas ==
 Na página principal da Wikipédia, e em outras páginas definidas pela própria ferramenta, não aparecem {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} (nem as propostas rápida, semirrápida e por consenso), {{Usuário:Little Sunshine/Ronda/Botão|Mover}}, {{Usuário:Little Sunshine/Ronda/Botão|Redirecionar}} e {{Usuário:Little Sunshine/Ronda/Botão|Desligar|tipo=admin}}. Mesmo por outro caminho, como o Lote, o Ronda não elimina nem move essas páginas. A lista não é alterável nas preferências nem pelo common.js; para incluir uma página, peça na [[Usuário Discussão:Little Sunshine/Ronda|discussão do Ronda]].

@@ -202,6 +202,8 @@ window.rondaMessages = {
 	'core-lote-confirmar-a-partir': 'Ações em lote: pedir confirmação a partir de quantas páginas',
 	'core-lote-limite': 'Você selecionou $1 páginas. O limite por operação é $2. Processe as $2 primeiras (na ordem da lista) ou volte e ajuste a seleção. Para muitas páginas, peça a um robô.',
 	'core-lote-processar-primeiras': 'Processar as $1 primeiras',
+	'core-lote-limite-admin': 'Você selecionou $1 páginas. O limite por operação é $2. Como administrador, você pode passar do limite; operações grandes são mais difíceis de conferir e de desfazer.',
+	'core-lote-processar-todas': 'Processar todas as $1',
 	'core-lote-voltar': 'Voltar e ajustar a seleção',
 	'core-lote-resto-titulo': '{{PLURAL:$1|1 página ficou|$1 páginas ficaram}} de fora',
 	'core-lote-resto-texto': 'Estas páginas não foram processadas, por causa do limite por operação. Copie a lista para rodar um segundo lote.',
