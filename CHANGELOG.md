@@ -4,11 +4,11 @@ O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `pack
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
 ## 0.18.0 — 11/12/2026
-- **Fila "ER removidas"**, ao lado da de eliminação rápida: páginas que saíram da categoria de ER nos últimos 30 dias sem ser eliminadas (as marcadas de novo ficam de fora), as mais recentes primeiro.
-  - Para cada uma: quem tirou a marca, há quanto tempo, o diff e o resumo da edição.
-  - Destaque quando quem tirou é o **autor da página**, uma **conta nova** (pelos limites da fila de contas novas), um **IP** ou uma **conta temporária**.
-  - Quando a marca saiu por uma edição em outra página (por exemplo, uma predefinição que a trazia), a nota diz qual.
-  - Liga e desliga junto com a fila de ER (Preferências › Filas).
+- **Marcações removidas**, numa coluna ao lado da fila de eliminação rápida: páginas que saíram da categoria de ER nos últimos 30 dias sem ser eliminadas (as marcadas de novo ficam de fora), as mais recentes primeiro.
+  - Em cada uma: a página e o resumo da edição; embaixo, quem tirou a marca, há quanto tempo e o diff.
+  - Sinais entre parênteses, depois do nome: **autor** da página, **conta nova** (pelos limites da fila de contas novas), **IP** ou **conta temporária**. A borda fica laranja com um sinal e vermelha com dois ou mais.
+  - Quando a marca saiu por uma edição em outra página (por exemplo, uma predefinição que a trazia), a coluna diz qual.
+  - Em telas estreitas, as duas colunas ficam uma embaixo da outra.
 
 ## 0.17.24 — 10/12/2026
 - **Links rápidos consistentes.** Antes, "reverter", "+comentário" e "desfazer" desfaziam todas as edições seguidas do autor até a última versão de outra pessoa, mesmo que fossem de dias ou meses antes. Agora cada link faz uma coisa só, em qualquer lugar:

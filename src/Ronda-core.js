@@ -4180,7 +4180,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
-		[ '0.18.0', 'Fila nova "ER removidas": páginas que saíram da eliminação rápida sem ser eliminadas, com quem tirou a marca, quando e com que resumo' ],
+		[ '0.18.0', 'Fila de ER com a coluna "Marcações removidas": páginas que saíram da eliminação rápida sem ser eliminadas, com quem tirou a marca, quando e com que resumo' ],
 		[ '0.17.24', '"reverter todas" com resumo neutro e a contagem no link (ex.: reverter todas (3)); "Refazer" depois de desfazer uma edição sua' ],
 		[ '0.17.24', 'Lote acima de 50: escolha entre processar as 50 primeiras ou voltar e ajustar a seleção; administradores podem processar todas, com confirmação' ],
 		[ '0.17.24', 'Links rápidos consistentes: "reverter", "+comentário" e "desfazer" desfazem o que o diff mostra, ou só a edição da linha; o vermelho "reverter todas" (antes "vandalismo") pega todas as edições seguidas' ],

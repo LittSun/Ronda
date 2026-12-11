@@ -2902,20 +2902,15 @@ var MAX = 10,
 						.addClass( 'ronda-er-sinal' + ( sg.hot ? ' ronda-up-hot' : '' ) ).text( sg.text ) );
 				} );
 				return $note;
-			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ) },
-		// ER removidas: páginas que saíram da categoria de ER sem ser eliminadas (últimos 30 dias,
-		// limite das mudanças recentes), com quem tirou a marca, quando e com que resumo
-		{ id: 'ERR', label: ronda.msg( 'patrulha-fila-er-removidas' ), title: ronda.msg( 'patrulha-fila-er-removidas-dica' ),
-			show: function () {
-				return ( ronda.config.adminQueues || {} ).er !== false;
-			}, params: function () {
-				return { list: 'recentchanges', rctype: 'categorize', rctitle: ronda.catalog.speedyCategory,
-					rcprop: 'ids|timestamp|comment|user|flags', rclimit: 100 };
-			}, pick: function ( list ) {
-				return removedSpeedy( list );
-			}, note: function ( item ) {
-				return removedNote( item );
-			}, key: 'recentchanges', link: 'page', empty: ronda.msg( 'patrulha-fila-er-removidas-vazia' ) },
+			}, key: 'categorymembers', link: 'page', empty: ronda.msg( 'patrulha-nenhuma-pagina-marcada-para-eliminacao-rapida' ),
+			// Ao lado: marcações removidas sem eliminação (últimos 30 dias, limite das mudanças recentes)
+			side: { title: ronda.msg( 'patrulha-fila-er-removidas' ), hint: ronda.msg( 'patrulha-fila-er-removidas-dica' ),
+				load: function () {
+					return ronda.api.get( { action: 'query', list: 'recentchanges', rctype: 'categorize', rctitle: ronda.catalog.speedyCategory,
+						rcprop: 'ids|timestamp|comment|user|flags', rclimit: 100 } ).then( function ( d ) {
+						return removedSpeedy( ( d.query || {} ).recentchanges || [] );
+					} );
+				}, render: renderRemoved, empty: ronda.msg( 'patrulha-fila-er-removidas-vazia' ) } },
 		// ESR vencidas (quem pode eliminar): subcategorias diárias com o prazo esgotado, as mais antigas primeiro.
 		// As diárias ficam dentro das mensais, não na raiz: consulta direta pelos títulos dos últimos ESR_BACK dias.
 		{ id: 'ESRV', label: ronda.msg( 'patrulha-fila-esr' ), title: ronda.msg( 'patrulha-fila-esr-dica' ), right: 'delete',
@@ -3302,7 +3297,7 @@ function removerFlags( item, creator, account, limits, now ) {
 		flags.push( { id: 'criador', text: ronda.msg( 'patrulha-er-removida-criador' ), hot: true } );
 	}
 	if ( item.anon || item.temp || ( item.user && mw.util.isIPAddress( item.user ) ) ) {
-		flags.push( { id: 'ip', text: ronda.msg( item.temp ? 'patrulha-er-removida-temporaria' : 'patrulha-fila-contas-ip' ), hot: true } );
+		flags.push( { id: 'ip', text: ronda.msg( item.temp ? 'patrulha-er-removida-temporaria' : 'patrulha-er-removida-ip' ), hot: true } );
 	} else if ( account ) {
 		days = account.registration ? Math.floor( ( now - Date.parse( account.registration ) ) / 864e5 ) : null;
 		if ( ( days !== null && days < limits.days ) || ( Number( account.editcount ) || 0 ) < limits.edits ) {
@@ -3403,26 +3398,36 @@ function removedDetails( removed ) {
 	} );
 }
 
-/** "removida por Fulano (autor da página · conta nova) há 3 h · diff · «resumo»" */
-function removedNote( item ) {
-	var $note = $( '<span class="ronda-feed-muted"></span>' ),
-		$who = $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contributions/' + item.user ) ).text( item.user || '?' );
+/**
+ * Coluna "Marcações removidas": uma entrada por página, com a borda pela gravidade
+ * (nenhum sinal; um; dois ou mais). Linha 1: página · resumo. Linha 2: quem (sinais) · quando · diff.
+ */
+function renderRemoved( $out, list ) {
+	$out.empty().append( list.map( function ( item ) {
+		var flags = item.flags || [],
+			level = flags.length >= 2 ? 'perigo' : flags.length ? 'aviso' : 'normal',
+			$who = $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Contributions/' + item.user ) ).text( item.user || '?' ),
+			$l1 = $( '<div></div>' ).append(
+				$( '<a class="ronda-er-removida-titulo"></a>' ).attr( 'href', mw.util.getUrl( item.title ) ).text( item.title ),
+				$( '<span class="ronda-feed-muted"></span>' ).append( ' · ', document.createTextNode( ronda.msg( 'patrulha-er-removida-resumo' ) + ' ' ),
+					item.summary ? document.createTextNode( item.summary ) : $( '<i></i>' ).text( ronda.msg( 'patrulha-er-removida-sem-resumo' ) ) ) ),
+			$l2 = $( '<div></div>' ).append( $who );
 
-	$note.append( document.createTextNode( ronda.msg( 'patrulha-er-removida-por' ) + ' ' ), $who );
-	( item.flags || [] ).forEach( function ( f ) {
-		$note.append( ' · ', $( '<span></span>' ).addClass( 'ronda-er-sinal' + ( f.hot ? ' ronda-up-hot' : '' ) ).text( f.text ) );
-	} );
-	$note.append( ' · ', document.createTextNode( ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ) );
-	if ( item.revid ) {
-		$note.append( ' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + item.revid ) ).text( ronda.msg( 'patrulha-er-removida-diff' ) ) );
-	}
-	if ( item.via ) {
-		$note.append( ' · ', document.createTextNode( ronda.msg( 'patrulha-er-removida-via', item.via ) ) );
-	}
-	$note.append( ' · ', item.summary
-		? $( '<i></i>' ).text( '«' + item.summary + '»' )
-		: $( '<i></i>' ).text( ronda.msg( 'patrulha-er-removida-sem-resumo' ) ) );
-	return $note;
+		if ( flags.length ) {
+			$l2.append( ' ', $( '<span class="ronda-er-removida-sinais"></span>' ).text( '(' + flags.map( function ( f ) {
+				return f.text;
+			} ).join( ', ' ) + ')' ) );
+		}
+		$l2.append( $( '<span class="ronda-feed-muted"></span>' ).append( ' · ', document.createTextNode( ronda.msg( 'patrulha-fila-ha', age( item.timestamp ) ) ) ) );
+		if ( item.revid ) {
+			$l2.append( $( '<span class="ronda-feed-muted"></span>' ).text( ' · ' ),
+				$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + item.revid ) ).text( ronda.msg( 'patrulha-er-removida-diff' ) ) );
+		}
+		if ( item.via ) {
+			$l2.append( $( '<span class="ronda-feed-muted"></span>' ).text( ' · ' + ronda.msg( 'patrulha-er-removida-via', item.via ) ) );
+		}
+		return $( '<div class="ronda-er-removida"></div>' ).addClass( 'ronda-er-removida-' + level ).append( $l1, $l2 );
+	} ) );
 }
 
 /** Regra(s) da marcação {{ER|regra}} ou {{ER-múltipla|regra|…}} de cada página da fila ("G6, A4") */
@@ -3588,7 +3593,7 @@ function sizeDiff( item ) {
 ronda.lists = { pickSuspects: pickSuspects, sizeDiff: sizeDiff, prob: prob, speedyRules: speedyRules, expiredEsr: expiredEsr, age: age,
 	erSignalsFor: erSignalsFor, speedySignals: speedySignals, speedyWarnMode: speedyWarnMode, openRequests: openRequests, isAnswered: isAnswered, requestHeading: requestHeading,
 	firstSignature: firstSignature, proposalStatus: proposalStatus, proposalItems: proposalItems,
-	categorizedPage: categorizedPage, latestByPage: latestByPage, removerFlags: removerFlags, removedSpeedy: removedSpeedy };
+	categorizedPage: categorizedPage, latestByPage: latestByPage, removerFlags: removerFlags, removedSpeedy: removedSpeedy, renderRemoved: renderRemoved };
 
 /** O texto tem alguma tag <ref> (inclusive <ref name="…"/>)? Comentários não contam */
 function hasRefTag( text ) {
@@ -4016,7 +4021,32 @@ var trail = {
 ronda.trail = trail;
 
 function load( def, $out ) {
-	var id = ++runId;
+	var id = ++runId,
+		$side;
+
+	// Fila com coluna ao lado (def.side): duas colunas, cada uma com o seu título
+	if ( def.side ) {
+		$side = $( '<div class="ronda-fila-col-corpo"></div>' ).text( ronda.msg( 'patrulha-carregando' ) );
+		$out.empty().append( $( '<div class="ronda-fila-colunas"></div>' ).append(
+			$( '<div class="ronda-fila-col"></div>' ).append( $( '<div class="ronda-fila-col-titulo"></div>' ).text( def.title ),
+				$out = $( '<div class="ronda-fila-col-corpo"></div>' ) ),
+			$( '<div class="ronda-fila-col"></div>' ).append( $( '<div class="ronda-fila-col-titulo"></div>' ).text( def.side.title ).attr( 'title', def.side.hint ),
+				$side ) ) );
+		def.side.load().then( function ( list ) {
+			if ( id !== runId ) {
+				return;
+			}
+			if ( list.length ) {
+				def.side.render( $side, list );
+			} else {
+				$side.empty().append( $( '<i></i>' ).text( def.side.empty ) );
+			}
+		}, function () {
+			if ( id === runId ) {
+				$side.text( ronda.msg( 'patrulha-nao-foi-possivel-obter-a-lista', def.side.title ) );
+			}
+		} );
+	}
 
 	$out.text( ronda.msg( 'patrulha-carregando' ) );
 

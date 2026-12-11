@@ -24,6 +24,9 @@ function amb() {
 	return criar( {
 		rondaConfig: { newAccounts: { days: 30, edits: 100 } },
 		responder: ( p ) => {
+			if ( p.list === 'categorymembers' ) {
+				return { query: { categorymembers: [] } };
+			}
 			if ( p.rctype === 'categorize' ) {
 				return { query: { recentchanges: RC } };
 			}
@@ -75,18 +78,27 @@ test( 'removedSpeedy: só as que estão fora da categoria e existem; quem tirou,
 	assert.strictEqual( eps.summary, '' );
 } );
 
-test( 'Fila "ER removidas" na lista: nota com quem, sinais, há quanto tempo, diff e resumo', async () => {
+test( 'Fila de ER: duas colunas, marcadas e marcações removidas, com a borda pela gravidade', async () => {
 	const a = amb();
 
 	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
 	a.ronda.getModule( 'listar' ).open( a.ronda.ctx );
-	a.$( '[data-fila="ERR"]' ).trigger( 'click' );
-	await a.ate( () => a.$( '.ronda-feed li' ).length === 3 );
-	const $alfa = a.$( '.ronda-feed li' ).first();
+	assert.strictEqual( a.$( '[data-fila="ERR"]' ).length, 0, 'não é uma fila separada' );
+	a.$( '[data-fila="ER"]' ).trigger( 'click' );
+	await a.ate( () => a.$( '.ronda-er-removida' ).length === 3 );
+	assert.deepStrictEqual( [ ...a.$( '.ronda-fila-col-titulo' ).map( ( i, el ) => a.$( el ).text() ).get() ],
+		[ 'Páginas marcadas para eliminação rápida', 'Marcações removidas' ] );
+	const $alfa = a.$( '.ronda-er-removida' ).first();
 
-	assert.strictEqual( $alfa.find( 'a' ).first().text(), 'Alfa' );
-	assert.match( $alfa.text(), /removida por Novato · autor da página · conta nova \(3 edições\) · há 2 h · diff · «não é promoção»/ );
+	assert.ok( $alfa.hasClass( 'ronda-er-removida-perigo' ), 'autor e conta nova: dois sinais' );
+	assert.strictEqual( $alfa.find( '.ronda-er-removida-titulo' ).text(), 'Alfa' );
+	assert.match( $alfa.children().eq( 0 ).text(), /^Alfa · Resumo: não é promoção$/ );
+	assert.match( $alfa.children().eq( 1 ).text(), /^Novato \(autor, conta nova, 3 edições\) · há 2 h · diff$/ );
 	assert.match( $alfa.find( 'a' ).filter( ( i, el ) => a.$( el ).text() === 'diff' ).attr( 'href' ), /Diff.*101/ );
-	assert.match( a.$( '.ronda-feed li' ).eq( 1 ).text(), /pela edição em Predefinição:Caixa/ );
-	assert.match( a.$( '.ronda-feed li' ).eq( 2 ).text(), /sem conta \(IP\).*sem resumo/ );
+	const $beta = a.$( '.ronda-er-removida' ).eq( 1 );
+	assert.ok( $beta.hasClass( 'ronda-er-removida-normal' ) );
+	assert.match( $beta.text(), /pela edição em Predefinição:Caixa/ );
+	const $eps = a.$( '.ronda-er-removida' ).eq( 2 );
+	assert.ok( $eps.hasClass( 'ronda-er-removida-aviso' ) );
+	assert.match( $eps.text(), /Resumo: sem resumo.*\(IP\)/ );
 } );

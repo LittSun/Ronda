@@ -89,9 +89,8 @@ A janela usada para sugerir os níveis, a marca oculta deixada depois de cada av
 |-
 | Páginas novas sem <nowiki><ref></nowiki> || Páginas novas do domínio principal cujo texto atual não tem nenhuma tag <code><nowiki><ref></nowiki></code>, candidatas a {{tl|Sem-fontes}} ou {{tl|Sem notas}}. Ficam de fora as eliminadas, os redirecionamentos e as já marcadas para eliminação. || Todos
 |-
-| Eliminação rápida || Páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra (ou as regras, na {{tl|ER-múltipla}}), há quanto tempo estão na categoria e sinais: se a página já foi eliminada antes (com o registro), se há aviso numa discussão de usuário (a falta do aviso só é apontada nas regras em que ele é obrigatório), e se a discussão da página fala em impugnação. || Todos
-|-
-| ER removidas || Páginas que saíram da eliminação rápida nos últimos 30 dias sem ser eliminadas (as marcadas de novo ficam de fora), as mais recentes primeiro: quem tirou a marca, há quanto tempo, o diff e o resumo da edição. Destaca quando quem tirou é o autor da página, uma conta nova (pelos mesmos limites da fila de contas novas), IP ou conta temporária; e quando a marca saiu por uma edição em outra página, como uma predefinição. || Todos
+| Eliminação rápida || Páginas marcadas para eliminação rápida, as marcadas há mais tempo primeiro, com a regra (ou as regras, na {{tl|ER-múltipla}}), há quanto tempo estão na categoria e sinais: se a página já foi eliminada antes (com o registro), se há aviso numa discussão de usuário (a falta do aviso só é apontada nas regras em que ele é obrigatório), e se a discussão da página fala em impugnação.. Ao lado, a coluna '''Marcações removidas''': páginas que saíram da eliminação rápida nos últimos 30 dias sem ser eliminadas (as marcadas de novo ficam de fora), com o resumo da edição, quem tirou a marca, há quanto tempo e o diff. A borda fica laranja com um sinal e vermelha com dois ou mais: quem tirou é o autor da página, uma conta nova (pelos limites da fila de contas novas), IP ou conta temporária. Se a marca saiu por uma edição em outra página, como uma predefinição, a coluna diz qual || Todos
+
 |-
 | ESR vencidas || Páginas em eliminação semirrápida com o prazo esgotado, as mais antigas primeiro, com filtro por data. A data da subcategoria é a do fim do prazo, 7 dias depois da marcação; as páginas entram na fila à 00:00 UTC desse dia. || Quem pode eliminar
 |-
@@ -102,7 +101,7 @@ A janela usada para sugerir os níveis, a marca oculta deixada depois de cada av
 | Pedidos de proteção, Pedidos de restauro, Notificações de vandalismo, Notificações de incidentes || Os pedidos ainda sem resposta (seções que não começam por {{tl|Respondido}} ou {{tl|Respondido2}}, como no AssistenteEncerramentos), os mais antigos primeiro, com o link para a seção. || Quem pode proteger, restaurar ou bloquear
 |}
 
-Nas filas de páginas novas, quem pode patrulhar vê só as ainda não patrulhadas, que abrem com o link de patrulha. Os limites de bytes, dias e edições e a escolha das filas administrativas (Eliminação rápida e ER removidas, ESR vencidas, Pedidos de desbloqueio e as de pedidos) ficam em '''Preferências › Filas'''.
+Nas filas de páginas novas, quem pode patrulhar vê só as ainda não patrulhadas, que abrem com o link de patrulha. Os limites de bytes, dias e edições e a escolha das filas administrativas (Eliminação rápida, ESR vencidas, Pedidos de desbloqueio e as de pedidos) ficam em '''Preferências › Filas'''.
 
 '''Novidade nas filas.''' As filas Eliminação rápida, ESR vencidas e Pedidos de desbloqueio ganham um '''!''' quando há página ou pedido novo desde a última vez que foram abertas. O que já foi visto, nessas filas e na fila Alertas, fica guardado na conta: aberto num dispositivo, não volta com '''!''' em outro.
 
