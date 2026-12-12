@@ -3654,11 +3654,11 @@ ronda.lists.newAccountPages = newAccountPages;
 /**
  * Páginas novas pequenas: criações com menos de `bytes` bytes, das mais recentes para as mais antigas.
  * Com `current` (prop=info por título), vale também o estado atual: ficam de fora as que hoje têm
- * `bytes` ou mais (criadas vazias por engano e depois ampliadas), as que viraram redirecionamento
- * e as eliminadas. Cada item que fica ganha `curlen`, o tamanho atual.
+ * `bytes` ou mais (criadas vazias por engano e depois ampliadas), as que são ou viraram
+ * redirecionamento ou desambiguação, e as eliminadas. Cada item que fica ganha `curlen`, o tamanho atual.
  * @param {Object[]} list páginas novas (recentchanges)
  * @param {number} bytes tamanho máximo (exclusivo)
- * @param {Object} [current] { título: { length, redirect, missing } }; título ausente = estado desconhecido
+ * @param {Object} [current] { título: { length, redirect, disambig, missing } }; título ausente = estado desconhecido
  */
 function smallNewPages( list, bytes, current ) {
 	var seen = {};
@@ -3671,7 +3671,7 @@ function smallNewPages( list, bytes, current ) {
 		}
 		seen[ item.title ] = true;
 		if ( now ) {
-			if ( now.missing || now.redirect || ( now.length || 0 ) >= bytes ) {
+			if ( now.missing || now.redirect || now.disambig || ( now.length || 0 ) >= bytes ) {
 				return false;
 			}
 			item.curlen = now.length;
@@ -3711,12 +3711,14 @@ function loadSmallPages( list, bytes ) {
 		if ( !chunk.length || start >= 200 || result.length >= MAX ) {
 			return $.Deferred().resolve( result ).promise();
 		}
-		return ronda.api.get( { action: 'query', titles: chunk.join( '|' ), prop: 'info' } ).then( function ( data ) {
+		// pageprops.disambiguation: desambiguações (__DESAMBIG__ / predefinição de desambiguação)
+		return ronda.api.get( { action: 'query', titles: chunk.join( '|' ), prop: 'info|pageprops', ppprop: 'disambiguation' } ).then( function ( data ) {
 			chunk.forEach( function ( t ) {
 				checked[ t ] = true;
 			} );
 			( ( data && data.query && data.query.pages ) || [] ).forEach( function ( p ) {
-				current[ p.title ] = { length: p.length, redirect: !!p.redirect, missing: !!p.missing };
+				current[ p.title ] = { length: p.length, redirect: !!p.redirect, missing: !!p.missing,
+					disambig: !!( p.pageprops && p.pageprops.disambiguation !== undefined ) };
 			} );
 			return next( start + 50 );
 		} );

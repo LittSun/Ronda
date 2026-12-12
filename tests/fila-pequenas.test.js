@@ -35,7 +35,7 @@ test( 'Fila: páginas novas sem redirecionamentos; com o direito de patrulhar, s
 	const a = criar( {
 		rights: [ 'edit', 'patrol' ],
 		responder: ( p ) => p.list === 'recentchanges' && p.rctype === 'new' ? { query: { recentchanges: [ nova( 1, 300 ), nova( 2, 4000 ) ] } }
-			: p.prop === 'info' ? info( p, {} ) : undefined
+			: p.prop === 'info|pageprops' ? info( p, {} ) : undefined
 	} );
 	const linhas = await abrirFila( a, 'Páginas novas pequenas' );
 	const rc = a.consultas.find( ( p ) => p.rctype === 'new' );
@@ -46,15 +46,16 @@ test( 'Fila: páginas novas sem redirecionamentos; com o direito de patrulhar, s
 	assert.match( decodeURIComponent( a.$( '#ronda-toolbar .ronda-feed a' ).first().attr( 'href' ) ), /rcid=1/ );
 } );
 
-test( 'smallNewPages: com o estado atual, ficam de fora as ampliadas, os redirecionamentos e as eliminadas', () => {
+test( 'smallNewPages: com o estado atual, ficam de fora as ampliadas, os redirecionamentos, as desambiguações e as eliminadas', () => {
 	const { ronda } = criar();
-	const lista = [ nova( 1, 300 ), nova( 2, 10 ), nova( 3, 200 ), nova( 4, 50 ), nova( 5, 400 ), nova( 6, 999 ) ];
+	const lista = [ nova( 1, 300 ), nova( 2, 10 ), nova( 3, 200 ), nova( 4, 50 ), nova( 5, 400 ), nova( 6, 999 ), nova( 7, 47 ) ];
 	const atual = {
 		'Nova 1': { length: 450 },        // cresceu, mas continua pequena
 		'Nova 2': { length: 8000 },       // criada vazia por engano e depois ampliada
 		'Nova 3': { length: 1000 },       // chegou ao limite
 		'Nova 4': { length: 40, redirect: true },
-		'Nova 5': { missing: true }       // eliminada
+		'Nova 5': { missing: true },      // eliminada
+		'Nova 7': { length: 494, disambig: true } // criada como redirecionamento, hoje desambiguação
 		// Nova 6: estado desconhecido, vale o tamanho da criação
 	};
 	const fila = ronda.lists.smallNewPages( lista, 1000, atual );
@@ -68,10 +69,10 @@ test( 'Fila: consulta o tamanho atual só das criadas pequenas e mostra o tamanh
 	const a = criar( {
 		rights: [ 'edit', 'patrol' ],
 		responder: ( p ) => p.rctype === 'new' ? { query: { recentchanges: [ nova( 1, 300 ), nova( 2, 4000 ), nova( 3, 5 ), nova( 4, 120 ) ] } }
-			: p.prop === 'info' ? info( p, { 'Nova 1': { length: 700 }, 'Nova 3': { length: 6000 }, 'Nova 4': { length: 120 } } ) : undefined
+			: p.prop === 'info|pageprops' ? info( p, { 'Nova 1': { length: 700 }, 'Nova 3': { length: 6000 }, 'Nova 4': { length: 120 } } ) : undefined
 	} );
 	const linhas = await abrirFila( a, 'Páginas novas pequenas' );
-	const consulta = a.consultas.find( ( p ) => p.prop === 'info' );
+	const consulta = a.consultas.find( ( p ) => p.prop === 'info|pageprops' );
 
 	assert.strictEqual( consulta.titles, 'Nova 1|Nova 3|Nova 4', 'a criada com 4000 bytes nem é consultada' );
 	assert.deepStrictEqual( linhas, [ 'Nova 1 (+300) · Autor · agora com 700 bytes', 'Nova 4 (+120) · Autor' ] );
@@ -83,14 +84,14 @@ test( 'Fila: com muitas candidatas, consulta de 50 em 50 até juntar 10 que cont
 		rights: [ 'edit', 'patrol' ],
 		// Das 50 primeiras, só 4 continuam pequenas; das 50 seguintes, todas
 		responder: ( p ) => p.rctype === 'new' ? { query: { recentchanges: lista } }
-			: p.prop === 'info' ? { query: { pages: p.titles.split( '|' ).map( ( title ) => {
+			: p.prop === 'info|pageprops' ? { query: { pages: p.titles.split( '|' ).map( ( title ) => {
 				const n = Number( title.split( ' ' )[ 1 ] );
 
 				return { title: title, length: n <= 50 && n % 10 !== 0 ? 5000 : 100 };
 			} ) } } : undefined
 	} );
 	const linhas = await abrirFila( a, 'Páginas novas pequenas' );
-	const consultas = a.consultas.filter( ( p ) => p.prop === 'info' );
+	const consultas = a.consultas.filter( ( p ) => p.prop === 'info|pageprops' );
 
 	assert.strictEqual( consultas.length, 2 );
 	assert.strictEqual( consultas[ 0 ].titles.split( '|' ).length, 50 );
@@ -123,4 +124,19 @@ test( 'Preferências: o tamanho das Páginas novas pequenas é salvo', async () 
 	a.$( '.ronda-dialog .ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.ate( () => a.escritas( 'options' ).length > 0 );
 	assert.strictEqual( JSON.parse( a.escritas( 'options' )[ 0 ].optionvalue ).smallPages.bytes, 1500 );
+} );
+
+test( 'Fila: desambiguações (pageprops.disambiguation) ficam de fora', async () => {
+	const a = criar( {
+		rights: [ 'edit', 'patrol' ],
+		responder: ( p ) => p.rctype === 'new' ? { query: { recentchanges: [ nova( 1, 47 ), nova( 2, 300 ) ] } }
+			: p.prop === 'info|pageprops' ? { query: { pages: [
+				{ title: 'Nova 1', length: 494, pageprops: { disambiguation: '' } },
+				{ title: 'Nova 2', length: 300 } ] } } : undefined
+	} );
+	const linhas = await abrirFila( a, 'Páginas novas pequenas' );
+	const consulta = a.consultas.find( ( p ) => p.prop === 'info|pageprops' );
+
+	assert.strictEqual( consulta.ppprop, 'disambiguation' );
+	assert.deepStrictEqual( linhas, [ 'Nova 2 (+300) · Autor' ] );
 } );

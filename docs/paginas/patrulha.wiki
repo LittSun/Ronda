@@ -83,7 +83,7 @@ A janela usada para sugerir os níveis, a marca oculta deixada depois de cada av
 |-
 | Alertas || As ocorrências dos filtros com alerta, inclusive as impedidas; veja [[#Alertas do filtro de abusos|abaixo]]. || Quem vê o registro, com filtros com alerta
 |-
-| Páginas novas pequenas || Páginas novas do domínio principal que continuam com menos de 1000 bytes. Vale o tamanho atual: as ampliadas, as que viraram redirecionamento e as eliminadas saem da fila. || Todos
+| Páginas novas pequenas || Páginas novas do domínio principal que continuam com menos de 1000 bytes. Vale o tamanho atual: as ampliadas, as que são ou viraram redirecionamento ou desambiguação e as eliminadas saem da fila. || Todos
 |-
 | Páginas novas de contas novas || Páginas novas do domínio principal criadas por contas registradas há até 30 dias e com até 100 edições, com a idade da conta e o número de edições. || Todos
 |-
