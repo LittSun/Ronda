@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.18.1 — 11/12/2026
+- **Páginas novas pequenas sem desambiguações.** A fila já tirava os redirecionamentos; agora tira também as desambiguações (pela propriedade de página `disambiguation`), como uma página criada como redirecionamento que depois virou desambiguação.
+
 ## 0.18.0 — 11/12/2026
 - **Marcações removidas**, numa coluna ao lado da fila de eliminação rápida: páginas que saíram da categoria de ER nos últimos 30 dias sem ser eliminadas (as marcadas de novo ficam de fora), as mais recentes primeiro.
   - Em cada uma: a página e o resumo da edição; embaixo, quem tirou a marca, há quanto tempo e o diff.

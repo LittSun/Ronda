@@ -587,7 +587,7 @@ window.rondaMessages = {
 	'patrulha-af-alerta-fila': 'ver na fila',
 	'patrulha-af-alerta-selo': '$1 ocorrência(s) nova(s) nos filtros com alerta',
 	'patrulha-fila-pequenas': 'Páginas novas pequenas',
-	'patrulha-fila-pequenas-dica': 'Páginas novas no domínio principal que continuam com menos de $1 bytes, sem as que viraram redirecionamento ou foram eliminadas (para quem patrulha, só as ainda não patrulhadas)',
+	'patrulha-fila-pequenas-dica': 'Páginas novas no domínio principal que continuam com menos de $1 bytes, sem redirecionamentos, desambiguações e eliminadas (para quem patrulha, só as ainda não patrulhadas)',
 	'patrulha-fila-pequenas-nota': 'agora com $1 bytes',
 	'patrulha-fila-pequenas-vazia': 'Nenhuma página nova recente com menos de $1 bytes.',
 	'patrulha-fila-contas': 'Páginas novas de contas novas',
