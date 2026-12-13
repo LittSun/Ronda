@@ -4149,6 +4149,24 @@ ronda.infoTools = { titleSimilarity: titleSimilarity, similarTitles: similarTitl
  * Dados do painel Informações, buscados uma vez por página (também em segundo plano).
  * @return {jQuery.Promise} { main, first, revisions, deleted, patrol, views, autoQuality }
  */
+/**
+ * Páginas de uma consulta por título, incluindo o título como foi pedido quando a API o
+ * normalizou (primeira letra, sublinhados, nome do domínio): { título: página }
+ */
+function pagesByTitle( query ) {
+	var by = {};
+
+	( ( query && query.pages ) || [] ).forEach( function ( p ) {
+		by[ p.title ] = p;
+	} );
+	( ( query && query.normalized ) || [] ).forEach( function ( n ) {
+		if ( by[ n.to ] && !by[ n.from ] ) {
+			by[ n.from ] = by[ n.to ];
+		}
+	} );
+	return by;
+}
+
 function loadInfo( ctx ) {
 	return ronda.memo( 'info:' + ctx.page, function () {
 		var names = mw.config.get( 'wgFormattedNamespaces' ),
@@ -4194,9 +4212,7 @@ function loadInfo( ctx ) {
 				rcshow: '!patrolled', rcprop: 'ids|timestamp|user', rctype: 'new|edit', rclimit: 50 } ) ) : null,
 			ctx.exists ? pageviews( ctx.page ) : null,
 			main.then( function ( d ) {
-				var p = ( d.query.pages || [] ).filter( function ( x ) {
-					return x.title === ctx.page;
-				} )[ 0 ];
+				var p = pagesByTitle( d.query )[ ctx.page ];
 
 				return ctx.ns === 0 && p && p.lastrevid && !ctx.isMainPage ? autoQuality( ctx, p.lastrevid ) : null;
 			} ),
@@ -4256,9 +4272,8 @@ function renderInfo( $panel, ctx, data ) {
 		return $( ext ? '<a target="_blank" rel="noopener"></a>' : '<a></a>' ).attr( 'href', href ).text( text );
 	}
 
-	( q.pages || [] ).forEach( function ( p ) {
-		byTitle[ p.title ] = p;
-	} );
+	// Pelo título como foi pedido também (a API devolve o normalizado: "fulano" → "Fulano")
+	byTitle = pagesByTitle( q );
 
 	/** Página inexistente: quem eliminou, por quê, quantas vezes, o que havia nela e o que ainda aponta para cá */
 	function renderMissing() {
@@ -4333,7 +4348,7 @@ function renderInfo( $panel, ctx, data ) {
 			} ) );
 		}
 	}
-	page = byTitle[ ctx.page ] || ( q.pages || [] )[ 0 ] || {};
+	page = byTitle[ ctx.page ] || {};
 	peExists = byTitle[ data.pe ] && !byTitle[ data.pe ].missing;
 	talkPage = data.talk && byTitle[ data.talk ];
 

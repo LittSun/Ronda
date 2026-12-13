@@ -34,7 +34,7 @@ function ambienteInfo( o ) {
 				return { query: { pages: [ { title: 'Teste', deletedrevisions: [ {} ] } ] } };
 			}
 			if ( /info\|revisions\|categories/.test( p.prop || '' ) ) {
-				return { query: {
+				return normalizar( o, { query: {
 					pages: [ { title: 'Teste', ns: 0, pageid: 1, lastrevid: 10, length: 1234, watchers: 5,
 						protection: [ { type: 'edit', level: 'autoconfirmed', expiry: 'infinity' } ],
 						revisions: [ { timestamp: '2026-11-20T10:00:00Z', user: 'Ultimo' } ],
@@ -43,11 +43,34 @@ function ambienteInfo( o ) {
 					{ title: 'Wikipédia:Páginas para eliminar/Teste', missing: true } ],
 					logevents: o.del ? [ { action: 'delete', type: 'delete', timestamp: '2022-08-16T03:01:00Z', user: 'Admin',
 						comment: 'ESR - [[WP:ESR|Eliminação semirrápida]]', parsedcomment: 'ESR - <a href="/wiki/WP:ESR" title="WP:ESR">Eliminação semirrápida</a>' } ] : [],
-					backlinks: [] } };
+					backlinks: [] } } );
 			}
 		}
 	} );
 }
+
+/** Como a API responde a um título pedido sem a maiúscula: com "normalized", e a PE primeiro */
+function normalizar( o, r ) {
+	if ( o.norm ) {
+		r.query.pages.reverse();
+		r.query.normalized = [ { from: 'teste', to: 'Teste' },
+			{ from: 'Wikipédia:Páginas para eliminar/teste', to: 'Wikipédia:Páginas para eliminar/Teste' } ];
+	}
+	return r;
+}
+
+test( 'Informações: título digitado sem a maiúscula (paleta) acha a página pelo título normalizado', async () => {
+	const a = ambienteInfo( { norm: true } );
+
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'info' ).open( { type: 'view', ns: 0, page: 'teste', title: 'teste', exists: true } );
+	await a.ate( () => /\S/.test( a.$( '#ronda-toolbar' ).text() ) && !/Carregando…/.test( a.$( '#ronda-toolbar' ).text() ) );
+	await a.esperar();
+	const t = a.$( '#ronda-toolbar' ).text();
+
+	assert.doesNotMatch( t, /A página não existe/ );
+	assert.match( t, /edição: autoconfirmados/ );
+} );
 
 test( 'Informações: proteção, criação, editores, manutenção, ligações, patrulha e público', async () => {
 	const a = ambienteInfo();
