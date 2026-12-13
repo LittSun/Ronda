@@ -84,6 +84,8 @@ test( 'Paleta com páginas: Usuário:Nome, IP e número viram ações; títulos 
 	assert.strictEqual( rotulos( p.targetCommands( 'Usuário:Fulano' ) ),
 		'Ir para Usuário(a):Fulano | Contribuições de Fulano | Informações de Fulano | Avisar Fulano | Bloquear Fulano' );
 	assert.match( rotulos( p.targetCommands( '10.0.0.1' ) ), /Contribuições de 10\.0\.0\.1/ );
+	assert.match( rotulos( p.targetCommands( 'usuário:little_Sunshine' ) ), /^Ir para Usuário\(a\):Little Sunshine \| Contribuições de Little Sunshine/,
+		'nome como o MediaWiki grava: primeira maiúscula, espaços' );
 	assert.strictEqual( rotulos( p.targetCommands( '12345' ) ), 'Ir para a revisão 12345 | Ir para o filtro de abusos 12345' );
 	assert.strictEqual( p.targetCommands( 'Bra' ).length, 0, 'sem a busca, nada ainda' );
 
