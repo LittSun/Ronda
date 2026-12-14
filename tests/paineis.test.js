@@ -174,7 +174,7 @@ test( 'Informações numa página de usuário: página e usuário juntos, usuár
 	assert.match( t, /Edições: 5/ );
 	assert.match( t, /Página: Usuário\(a\):Fulano/ );
 	assert.match( t, /321 bytes/ );
-	assert.ok( t.indexOf( 'Página:' ) < t.indexOf( 'Usuário: Fulano' ), 'página antes do usuário' );
+	assert.ok( t.indexOf( 'Usuário: Fulano' ) < t.indexOf( 'Página:' ), 'usuário antes da página' );
 } );
 
 test( 'Informações num artigo: só a página', async () => {
