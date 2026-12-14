@@ -16,7 +16,10 @@ async function abrirFila( a, rotulo ) {
 	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
 	a.ronda.getModule( 'listar' ).open( a.ronda.ctx );
 	a.$( '#ronda-toolbar a[role=button]' ).filter( ( i, el ) => a.$( el ).text() === rotulo ).trigger( 'click' );
-	await a.esperar( 60 );
+	// Espera a fila sair do "Carregando…": ela faz consultas encadeadas (recentchanges, depois
+	// info|pageprops em lotes), e um tempo fixo às vezes não bastava (resultado vazio no CI)
+	await a.ate( () => !/Carregando…/.test( a.$( '#ronda-toolbar' ).text() ) );
+	await a.esperar();
 	return Array.from( a.$( '#ronda-toolbar .ronda-feed li' ).map( ( i, el ) => a.$( el ).text() ).get() );
 }
 
