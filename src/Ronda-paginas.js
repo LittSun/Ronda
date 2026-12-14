@@ -4627,17 +4627,17 @@ function openInfo( ctx ) {
 		both = parts.page && parts.user;
 
 	ronda.ui.togglePanel( 'info', function ( $panel ) {
-		if ( parts.page ) {
-			if ( both ) {
-				$( '<div class="ronda-info-heading"></div>' ).text( ronda.msg( 'paginas-info-pagina', ctx.page ) ).appendTo( $panel );
-			}
-			fillPageInfo( $( '<div class="ronda-info-part"></div>' ).appendTo( $panel ), ctx );
-		}
 		if ( parts.user ) {
 			if ( both ) {
 				$( '<div class="ronda-info-heading"></div>' ).text( ronda.msg( 'paginas-info-usuario', ctx.targetUser ) ).appendTo( $panel );
 			}
 			ronda.userPanel.fill( $( '<div class="ronda-info-part"></div>' ).appendTo( $panel ), ctx );
+		}
+		if ( parts.page ) {
+			if ( both ) {
+				$( '<div class="ronda-info-heading"></div>' ).text( ronda.msg( 'paginas-info-pagina', ctx.page ) ).appendTo( $panel );
+			}
+			fillPageInfo( $( '<div class="ronda-info-part"></div>' ).appendTo( $panel ), ctx );
 		}
 	}, ( parts.page ? ctx.page : '' ) + '|' + ( parts.user ? ctx.targetUser : '' ) );
 }

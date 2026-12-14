@@ -5016,6 +5016,19 @@ function prefetchMode() {
 ronda.prefetchMode = prefetchMode;
 
 function schedulePrefetch( ctx ) {
+	if ( prefetchMode() === 'off' ) {
+		return;
+	}
+	// O básico do usuário (edições, grupos, bloqueio): uma consulta leve, já ao abrir, para
+	// as Informações mostrarem esses dados de imediato também no modo padrão ("ao passar o mouse")
+	if ( ronda.userPanel && ronda.userPanel.preload && ronda.userPanel.isAvailable( ctx ) ) {
+		try {
+			ronda.userPanel.preload( ctx );
+		} catch ( e ) {
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] pré-carregamento do usuário', e );
+		}
+	}
 	if ( prefetchMode() !== 'always' ) {
 		return;
 	}
