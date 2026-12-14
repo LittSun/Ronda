@@ -147,16 +147,16 @@ test( 'Informações nas contribuições: só o usuário, com pré-carregamento'
 	assert.match( a.$( '#ronda-toolbar' ).text(), /Edições: 5/ );
 } );
 
-test( 'Informações numa página de usuário: página e usuário juntos, a página primeiro', async () => {
+test( 'Informações numa página de usuário: página e usuário juntos, usuário primeiro', async () => {
 	const a = criar( {
 		rights: [ 'edit' ],
 		ctx: { type: 'view', ns: 2, page: 'Usuário(a):Fulano', title: 'Fulano', exists: true, targetUser: 'Fulano' },
 		responder: ( p ) => {
-			if ( p.list === 'users|usercontribs' ) {
-				return { query: { users: [ { name: 'Fulano', editcount: 5, groups: [ 'user' ] } ], usercontribs: [] } };
-			}
 			if ( /info\|revisions\|categories/.test( p.prop || '' ) ) {
 				return { query: { pages: [ { title: 'Usuário(a):Fulano', ns: 2, pageid: 7, length: 321, revisions: [ { timestamp: '2026-11-20T10:00:00Z', user: 'Fulano' } ] } ] } };
+			}
+			if ( p.list === 'users|usercontribs' ) {
+				return { query: { users: [ { name: 'Fulano', editcount: 5, groups: [ 'user' ] } ], usercontribs: [] } };
 			}
 		}
 	} );
