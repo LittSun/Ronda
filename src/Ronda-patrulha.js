@@ -2221,9 +2221,14 @@ function ipInfo( revid, $out ) {
 var panelLayout = ronda.ui.panelLayout,
 	addTo = ronda.ui.addTo;
 
-function render( $panel, ctx, user, isIP, info, talk, extra ) {
+/**
+ * Desenha o painel. info, talk e extra podem ainda não ter chegado (null): sem info, a
+ * conta mostra só o nome; sem talk, os avisos ficam de fora; com pending, uma linha
+ * avisa que o resto está carregando. As ações e o Ver não dependem de dados.
+ */
+function render( $panel, ctx, user, isIP, info, talk, extra, pending ) {
 	var days = ( ronda.config.warnings && ronda.config.warnings.window ) || 30,
-		warns = recentWarnings( talk, Date.now(), days ),
+		warns = talk ? recentWarnings( talk, Date.now(), days ) : [],
 		avisar = ronda.getModule( 'avisar' ),
 		bloquear = ronda.getModule( 'bloqueio' ),
 		L = panelLayout(),
@@ -2231,7 +2236,7 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 
 	$panel.empty();
 
-	if ( info.missing ) {
+	if ( info && info.missing ) {
 		$panel.append( ronda.ui.message( 'error', $( '<span></span>' ).append(
 			document.createTextNode( ronda.msg( 'patrulha-o-usuario' ) ), $( '<b></b>' ).text( user ), document.createTextNode( ronda.msg( 'patrulha-nao-existe' ) )
 		) ) );
@@ -2255,51 +2260,55 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	L.$ip = L.group( ronda.msg( 'patrulha-up-ip' ) );
 
 	// Situação
-	if ( info.block ) {
+	if ( info && info.block ) {
 		$status.append( $( '<span class="ui-state-error ui-corner-all ronda-badge"></span>' ).append(
 			$( '<b></b>' ).text( ( info.block.partial ? ronda.msg( 'patrulha-bloqueio-parcial' ) : ronda.msg( 'patrulha-bloqueado' ) )
 				+ ( info.block.range && info.block.range !== user ? ' (intervalo ' + info.block.range + ')' : '' ) ),
 			document.createTextNode( ronda.msg( 'patrulha-por', expiryText( info.block.expiry ), info.block.by, info.block.reason ? ' — ' + plain( info.block.reason ) : '' ) )
 		) );
 	}
-	if ( info.locked ) {
+	if ( info && info.locked ) {
 		$status.append( $status.children().length ? ' ' : '', $( '<span class="ui-state-error ui-corner-all ronda-badge"></span>' ).append(
 			$( '<b></b>' ).text( ronda.msg( 'patrulha-travado-globalmente' ) )
 		) );
 	}
 
-	// Registro, edições e grupos
-	when = info.registration || info.firstEdit;
-	editcount = info.editcount === undefined ? '?' : ( info.more ? ronda.msg( 'patrulha-mais-de' ) : '' ) + info.editcount.toLocaleString( 'pt-BR' );
 	// O nome (ou IP), com o botão de copiar, para pedidos, verificações e discussões
-	$facts.append( $( '<b class="ronda-up-nome"></b>' ).text( user ), ' ', ronda.ui.copyButton( user, ronda.msg( 'patrulha-copiar-o-nome' ) ), sep() );
-	$facts.append(
-		document.createTextNode( ( info.registration ? ronda.msg( 'patrulha-registro' ) : ronda.msg( 'patrulha-primeira-edicao' ) ) ),
-		$( '<b></b>' ).text( when ? formatDate( when ) : 'desconhecida' ),
-		sep(),
-		document.createTextNode( ronda.msg( 'patrulha-edicoes' ) ),
-		$( '<b></b>' ).text( editcount )
-	);
-	if ( !isIP ) {
-		$facts.append( sep(), document.createTextNode( ronda.msg( 'patrulha-grupos' ) ) );
-		if ( info.groups.length ) {
-			dates = extra && extra.rights ? groupDates( extra.rights, info.groups.map( function ( g ) {
-				return g.name;
-			} ) ) : {};
-			info.groups.forEach( function ( g, i ) {
-				$facts.append( i ? sep() : '', g.page ? link( g.page + '/' + user, g.label ) : document.createTextNode( g.label ) );
-				if ( g.local && dates[ g.name ] ) {
-					$facts.append( ' (', link( 'Special:Log/rights', 'desde ' + formatDate( dates[ g.name ] ), {
-						page: mw.config.get( 'wgFormattedNamespaces' )[ 2 ] + ':' + user
-					} ), ')' );
-				}
-			} );
-		} else {
-			$facts.append( $( '<i></i>' ).text( 'nenhum' ) );
+	$facts.append( $( '<b class="ronda-up-nome"></b>' ).text( user ), ' ', ronda.ui.copyButton( user, ronda.msg( 'patrulha-copiar-o-nome' ) ) );
+
+	// Registro, edições e grupos (com o básico)
+	when = info && ( info.registration || info.firstEdit );
+	editcount = !info || info.editcount === undefined ? '?' : ( info.more ? ronda.msg( 'patrulha-mais-de' ) : '' ) + info.editcount.toLocaleString( 'pt-BR' );
+	if ( info ) {
+		$facts.append( sep() );
+		$facts.append(
+			document.createTextNode( ( info.registration ? ronda.msg( 'patrulha-registro' ) : ronda.msg( 'patrulha-primeira-edicao' ) ) ),
+			$( '<b></b>' ).text( when ? formatDate( when ) : 'desconhecida' ),
+			sep(),
+			document.createTextNode( ronda.msg( 'patrulha-edicoes' ) ),
+			$( '<b></b>' ).text( editcount )
+		);
+		if ( !isIP ) {
+			$facts.append( sep(), document.createTextNode( ronda.msg( 'patrulha-grupos' ) ) );
+			if ( info.groups.length ) {
+				dates = extra && extra.rights ? groupDates( extra.rights, info.groups.map( function ( g ) {
+					return g.name;
+				} ) ) : {};
+				info.groups.forEach( function ( g, i ) {
+					$facts.append( i ? sep() : '', g.page ? link( g.page + '/' + user, g.label ) : document.createTextNode( g.label ) );
+					if ( g.local && dates[ g.name ] ) {
+						$facts.append( ' (', link( 'Special:Log/rights', 'desde ' + formatDate( dates[ g.name ] ), {
+							page: mw.config.get( 'wgFormattedNamespaces' )[ 2 ] + ':' + user
+						} ), ')' );
+					}
+				} );
+			} else {
+				$facts.append( $( '<i></i>' ).text( 'nenhum' ) );
+			}
 		}
 	}
 
-	// Avisos recentes
+	// Avisos recentes (com a discussão)
 	if ( warns.length ) {
 		warns.forEach( function ( w, i ) {
 			$warn.append( i ? sep() : '', $( '<span></span>' )
@@ -2307,7 +2316,7 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 				.attr( 'title', formatDate( w.time ) )
 				.text( w.item.label + ' (' + w.level + ')' ) );
 		} );
-	} else {
+	} else if ( talk ) {
 		$warn.append( $( '<i></i>' ).text( talk.exists ? ronda.msg( 'patrulha-nenhum-aviso-em-serie' ) : ronda.msg( 'patrulha-a-discussao-nao-existe' ) ) );
 	}
 
@@ -2316,7 +2325,7 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 		$actions.append( $( '<div></div>' ).append( action( avisar, ctx, ronda.msg( 'patrulha-enviar-aviso-acao' ) ).addClass( 'ronda-up-main' ) ) );
 	}
 	if ( bloquear && bloquear.isAvailable( ctx ) ) {
-		$actions.append( $( '<div></div>' ).append( action( bloquear, ctx, info.block ? ronda.msg( 'patrulha-alterar-bloqueio' ) : 'bloquear' ).addClass( 'ronda-up-main' ) ) );
+		$actions.append( $( '<div></div>' ).append( action( bloquear, ctx, info && info.block ? ronda.msg( 'patrulha-alterar-bloqueio' ) : 'bloquear' ).addClass( 'ronda-up-main' ) ) );
 	}
 	// Estatutos: só para quem pode atribuir ou remover algum grupo
 	if ( !isIP && ronda.rights && user !== mw.config.get( 'wgUserName' ) ) {
@@ -2343,6 +2352,9 @@ function render( $panel, ctx, user, isIP, info, talk, extra ) {
 	renderExtra( ctx, user, isIP, extra || {}, L );
 
 	$panel.append( L.build() );
+	if ( pending ) {
+		$panel.append( $( '<div class="ronda-up-pendente"></div>' ).append( $( '<i></i>' ).text( ronda.msg( 'patrulha-carregando' ) ) ) );
+	}
 }
 
 function nsName( ns ) {
@@ -2678,30 +2690,68 @@ function isAvailable( ctx ) {
 	return ronda.isUserContext( ctx );
 }
 
-/** Mostra ou esconde a faixa; os dados são buscados só na primeira vez */
+/**
+ * O básico do painel (edições, registro, grupos, bloqueio local e trava global): uma
+ * consulta leve, buscada uma vez por usuário e pré-carregada ao abrir uma página de usuário.
+ */
+function loadBasic( user ) {
+	return ronda.memo( 'usuario-basico:' + user, function () {
+		return loadUser( user, mw.util.isIPAddress( user, true ) );
+	} );
+}
+
 /** Todos os dados do painel, buscados uma vez por usuário (também em segundo plano, por prefetch) */
 function loadAll( user ) {
 	var isIP = mw.util.isIPAddress( user, true );
 
 	return ronda.memo( 'usuario:' + user, function () {
-		return $.when( loadUser( user, isIP ), loadTalk( user ), loadExtra( user, isIP ) ).then( function ( info, talk, extra ) {
+		return $.when( loadBasic( user ), loadTalk( user ), loadExtra( user, isIP ) ).then( function ( info, talk, extra ) {
 			return { info: info, talk: talk, extra: extra };
 		} );
 	} );
 }
 
-function toggle( ctx ) {
+/**
+ * Preenche $el em etapas: na hora, o nome, as ações e o Ver; com o básico, a situação
+ * e a conta; com o resto (discussão e extras), o painel completo. Cada etapa redesenha
+ * o painel, então as linhas aparecem sem esperar as consultas mais lentas.
+ */
+function fillProgressive( $el, ctx ) {
 	var user = ctx.targetUser,
-		isIP = mw.util.isIPAddress( user, true );
+		isIP = mw.util.isIPAddress( user, true ),
+		d = { info: null, talk: null, extra: null },
+		done = false;
 
+	function draw() {
+		render( $el, ctx, user, isIP, d.info, d.talk, d.extra, !done );
+	}
+
+	draw();
+	loadBasic( user ).then( function ( info ) {
+		if ( !done ) {
+			d.info = info;
+			draw();
+		}
+	} );
+	return loadAll( user ).then( function ( all ) {
+		d = all;
+		done = true;
+		draw();
+	}, function () {
+		done = true;
+		if ( d.info ) {
+			// O básico chegou; só os extras falharam: fica o que há, sem "carregando"
+			draw();
+		} else {
+			$el.text( ronda.msg( 'patrulha-nao-foi-possivel-obter-as-informacoes', user ) );
+		}
+	} );
+}
+
+function toggle( ctx ) {
 	ronda.ui.togglePanel( 'usuario', function ( $panel ) {
-		$panel.text( ronda.msg( 'patrulha-carregando-informacoes-de', user ) );
-		loadAll( user ).then( function ( d ) {
-			render( $panel, ctx, user, isIP, d.info, d.talk, d.extra );
-		}, function () {
-			$panel.text( ronda.msg( 'patrulha-nao-foi-possivel-obter-as-informacoes', user ) );
-		} );
-	}, user );
+		fillProgressive( $panel, ctx );
+	}, ctx.targetUser );
 }
 
 /*
@@ -2714,18 +2764,12 @@ ronda.userPanel = {
 	load: function ( ctx ) {
 		return loadAll( ctx.targetUser );
 	},
-	/** Preenche $el com o painel do usuário de ctx.targetUser */
-	fill: function ( $el, ctx ) {
-		var user = ctx.targetUser,
-			isIP = mw.util.isIPAddress( user, true );
-
-		$el.text( ronda.msg( 'patrulha-carregando-informacoes-de', user ) );
-		return loadAll( user ).then( function ( d ) {
-			render( $el, ctx, user, isIP, d.info, d.talk, d.extra );
-		}, function () {
-			$el.text( ronda.msg( 'patrulha-nao-foi-possivel-obter-as-informacoes', user ) );
-		} );
+	/** Só o básico (uma consulta leve): pré-carregado ao abrir a página, em qualquer modo menos "desligado" */
+	preload: function ( ctx ) {
+		return loadBasic( ctx.targetUser );
 	},
+	/** Preenche $el com o painel do usuário de ctx.targetUser (em etapas: ações na hora, dados ao chegar) */
+	fill: fillProgressive,
 	toggle: toggle
 };
 
