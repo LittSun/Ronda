@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.18.2',
+		version: '0.18.3',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -4180,6 +4180,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
+		[ '0.18.3', 'Botão "Abrir" das investigações de conta limpa automaticamente a lista de contas ao iniciar a investigação do CheckUser.' ],
 		[ '0.18.2', 'Informações pela paleta (Ctrl+K): a página não aparece mais como inexistente quando o nome é digitado sem a maiúscula' ],
 		[ '0.18.1', 'Páginas novas pequenas sem desambiguações (nem as criadas como redirecionamento que viraram desambiguação)' ],
 		[ '0.18.0', 'Fila de ER com a coluna "Marcações removidas": páginas que saíram da eliminação rápida sem ser eliminadas, com quem tirou a marca, quando e com que resumo' ],
