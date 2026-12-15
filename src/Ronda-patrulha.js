@@ -2618,7 +2618,9 @@ function renderBasket( $row, user ) {
 		}
 		$box.append( sep(), $( '<span class="ronda-feed-muted"></span>' ).text( ronda.msg( 'patrulha-cu-contas', list.length ) ).attr( 'title', list.join( ', ' ) ) );
 		if ( ronda.can( 'checkuser' ) ) {
-			$box.append( ' ', $( '<a></a>' ).attr( 'href', investigateUrl( list ) ).text( ronda.msg( 'patrulha-cu-abrir' ) ) );
+			$box.append( ' ', $( '<a></a>' ).attr( 'href', investigateUrl( list ) ).text( ronda.msg( 'patrulha-cu-abrir' ) ).on( 'click', function () {
+				mw.storage.remove( BASKET_KEY );
+			} ) );
 		}
 		$box.append( ' · ', $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'patrulha-cu-limpar' ) ).on( 'click', function ( e ) {
 			e.preventDefault();
