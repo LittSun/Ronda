@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.18.3 — 15/12/2026
+- **Investigações de conta (CheckUser):** o botão "Abrir" limpa automaticamente a lista de contas ao iniciar a investigação.
+
 ## 0.18.2 — 12/12/2026
 - **Informações pela paleta (Ctrl+K): página existente dada como inexistente.** A paleta monta o título como "Usuário(a):Fulano", mas a API devolve o título normalizado: "Usuário:Fulano" (o domínio pelo gênero definido nas preferências) ou com a primeira letra maiúscula, se o nome foi digitado em minúscula. O painel não achava a página pelo título pedido: usava a primeira da resposta, que podia ser a da PE, inexistente. Agora o painel acha a página também pelo título como foi pedido (`normalized` da API), e a paleta já monta o nome como o MediaWiki grava (primeira letra maiúscula, espaços no lugar de sublinhados).
 
