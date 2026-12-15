@@ -1,0 +1,482 @@
+/* @target Usuário:Little Sunshine/Scripts/Ronda-loader.js */
+/* Ronda — tema "Codex (wiki moderna)" */
+/* Documentação: [[User:Little Sunshine/Ronda]] */
+/* <nowiki> */
+html.ronda-tema-codex #ronda-toolbar {
+	color: var( --color-base, #202122 );
+	background: var( --background-color-base, #fff );
+	border: 1px solid var( --border-color-subtle, #c8ccd1 );
+	border-radius: 2px;
+	box-shadow: none;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-brand {
+	padding: 0 0.75em;
+	font-weight: bold;
+	letter-spacing: 0;
+	color: var( --color-emphasized, #101418 );
+	background: transparent;
+	border-right: 1px solid var( --border-color-subtle, #c8ccd1 );
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-toolbar-group {
+	gap: 2px;
+	padding: 4px;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-toolbar-admin {
+	border-left: 1px solid var( --border-color-subtle, #c8ccd1 );
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn.ui-button {
+	min-height: 32px;
+	font-weight: bold;
+	color: var( --color-base, #202122 ) !important;
+	background: transparent !important;
+	border: 1px solid transparent !important;
+	border-radius: 2px !important;
+	box-shadow: none !important;
+	transition: background-color 100ms, color 100ms, border-color 100ms, box-shadow 100ms;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn .ui-button-text {
+	padding: 4px 10px;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn.ui-button.ui-state-hover {
+	background: var( --background-color-interactive-subtle--hover, #eaecf0 ) !important;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn.ui-button.ui-state-active {
+	color: var( --color-emphasized, #101418 ) !important;
+	background: var( --background-color-interactive-subtle--active, #dadde3 ) !important;
+	border-color: var( --border-color-interactive--active, #202122 ) !important;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn.ui-button.ui-state-focus:focus-visible {
+	border-color: var( --border-color-progressive--focus, #36c ) !important;
+	box-shadow: inset 0 0 0 1px var( --box-shadow-color-progressive--focus, #36c ) !important;
+	outline: 0;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn.ronda-btn-on.ui-button {
+	color: var( --color-progressive, #36c ) !important;
+	background: var( --background-color-progressive-subtle, #f1f4fd ) !important;
+	border-color: var( --border-color-progressive, #6485d1 ) !important;
+	box-shadow: none !important;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn-admin.ui-button {
+	color: var( --color-destructive, #d73333 ) !important;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-btn-admin.ui-button.ui-state-hover {
+	color: var( --color-destructive--hover, #9f3526 ) !important;
+	background: var( --background-color-destructive-subtle--hover, #ffdad3 ) !important;
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-userpanel {
+	color: var( --color-base, #202122 );
+	background: var( --background-color-base, #fff );
+	border-top: 1px solid var( --border-color-subtle, #c8ccd1 );
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-up-table th {
+	color: var( --color-subtle, #54595d );
+}
+
+html.ronda-tema-codex #ronda-toolbar .ronda-up-table th,
+html.ronda-tema-codex #ronda-toolbar .ronda-up-table td {
+	border-bottom-color: var( --border-color-muted, #dadde3 );
+}
+
+html.ronda-tema-codex #ronda-toolbar a {
+	color: var( --color-progressive, #36c );
+}
+
+html.ronda-tema-codex .ronda-dialog.ui-dialog {
+	color: var( --color-base, #202122 ) !important;
+	background: var( --background-color-base, #fff ) !important;
+	border: 1px solid var( --border-color-muted, #dadde3 ) !important;
+	border-radius: 2px !important;
+	box-shadow: 0 20px 48px 0 rgba( 0, 0, 0, 0.2 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-titlebar {
+	align-items: center;
+	color: var( --color-emphasized, #101418 ) !important;
+	background: var( --background-color-base, #fff ) !important;
+	border-bottom: 1px solid var( --border-color-muted, #dadde3 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-titlebar::before {
+	content: none;
+	display: none;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-title {
+	padding: 12px 8px 12px 16px;
+	font-size: 1.2em;
+	font-weight: bold;
+	line-height: 1.25;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-titlebar-close {
+	flex: 0 0 32px;
+	height: 32px !important;
+	margin: 0 8px 0 0 !important;
+	color: var( --color-base, #202122 ) !important;
+	border: 1px solid transparent !important;
+	border-radius: 2px !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-titlebar-close::after {
+	font-size: 16px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-titlebar-close:hover {
+	background: var( --background-color-interactive-subtle--hover, #eaecf0 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-titlebar-close:focus-visible {
+	border-color: var( --border-color-progressive--focus, #36c ) !important;
+	box-shadow: inset 0 0 0 1px var( --box-shadow-color-progressive--focus, #36c );
+	outline: 0;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-content {
+	padding: 12px 16px !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form fieldset {
+	margin: 12px 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form legend {
+	margin-bottom: 4px;
+	padding: 0 !important;
+	font-size: 1em !important;
+	font-weight: bold !important;
+	color: var( --color-emphasized, #101418 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form fieldset.ronda-warn-fav,
+html.ronda-tema-codex .ronda-dialog .ronda-form fieldset.ronda-tag-sug {
+	padding: 8px 12px !important;
+	background: var( --background-color-progressive-subtle, #f1f4fd ) !important;
+	border: 1px solid var( --border-color-progressive, #6485d1 ) !important;
+	border-radius: 2px !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form fieldset.ronda-warn-fav > legend,
+html.ronda-tema-codex .ronda-dialog .ronda-form fieldset.ronda-tag-sug > legend {
+	padding: 0 4px !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ronda-sug-reason {
+	color: var( --color-subtle, #54595d );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="text" ],
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="number" ],
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="search" ],
+html.ronda-tema-codex .ronda-dialog .ronda-form textarea,
+html.ronda-tema-codex .ronda-dialog .ronda-form select {
+	box-sizing: border-box;
+	min-height: 32px;
+	padding: 4px 8px;
+	font: inherit;
+	color: var( --color-base, #202122 );
+	background: var( --background-color-base, #fff );
+	border: 1px solid var( --border-color-interactive, #72777d );
+	border-radius: 2px;
+	box-shadow: inset 0 0 0 1px transparent;
+	transition: border-color 250ms, box-shadow 250ms;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="text" ]:hover,
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="number" ]:hover,
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="search" ]:hover,
+html.ronda-tema-codex .ronda-dialog .ronda-form textarea:hover,
+html.ronda-tema-codex .ronda-dialog .ronda-form select:hover {
+	border-color: var( --border-color-interactive--hover, #27292d );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="text" ]:focus,
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="number" ]:focus,
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="search" ]:focus,
+html.ronda-tema-codex .ronda-dialog .ronda-form textarea:focus,
+html.ronda-tema-codex .ronda-dialog .ronda-form select:focus {
+	border-color: var( --border-color-progressive--focus, #36c );
+	box-shadow: inset 0 0 0 1px var( --box-shadow-color-progressive--focus, #36c );
+	outline: 0;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form input:disabled,
+html.ronda-tema-codex .ronda-dialog .ronda-form textarea:disabled,
+html.ronda-tema-codex .ronda-dialog .ronda-form select:disabled {
+	color: var( --color-disabled, #a2a9b1 );
+	background: var( --background-color-disabled-subtle, #eaecf0 );
+	border-color: var( --border-color-disabled, #c8ccd1 );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form input.ui-state-error,
+html.ronda-tema-codex .ronda-dialog .ronda-form textarea.ui-state-error,
+html.ronda-tema-codex .ronda-dialog .ronda-form select.ui-state-error {
+	color: var( --color-base, #202122 );
+	background: var( --background-color-error-subtle, #ffe9e5 );
+	border-color: var( --border-color-error, #f54739 );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="checkbox" ],
+html.ronda-tema-codex .ronda-dialog .ronda-form input[ type="radio" ] {
+	accent-color: var( --background-color-progressive, #36c );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ronda-msg.ui-state-highlight {
+	color: var( --color-base, #202122 );
+	background: var( --background-color-warning-subtle, #fdf2d5 );
+	border: 1px solid var( --border-color-warning, #ab7f2a );
+	border-radius: 2px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ronda-msg.ui-state-error {
+	color: var( --color-base, #202122 );
+	background: var( --background-color-error-subtle, #ffe9e5 );
+	border: 1px solid var( --border-color-error, #f54739 );
+	border-radius: 2px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ronda-elim-type {
+	border-color: var( --border-color-subtle, #c8ccd1 );
+	border-radius: 2px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ronda-elim-type:hover {
+	border-color: var( --border-color-interactive--hover, #27292d );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ronda-elim-type:has( input:checked ) {
+	background: var( --background-color-progressive-subtle, #f1f4fd );
+	border-color: var( --border-color-progressive--focus, #36c );
+	box-shadow: inset 0 0 0 1px var( --box-shadow-color-progressive--focus, #36c );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ronda-elim-desc {
+	color: var( --color-subtle, #54595d );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ui-progressbar {
+	height: 0.75em;
+	overflow: hidden;
+	background: var( --background-color-base, #fff );
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 9999px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ui-progressbar-value {
+	margin: 0;
+	background: var( --background-color-progressive, #36c );
+	border: 0;
+	border-radius: 9999px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-af-table th {
+	color: var( --color-emphasized, #101418 );
+	background: var( --background-color-interactive-subtle, #f8f9fa );
+	border-bottom: 1px solid var( --border-color-base, #a2a9b1 );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-af-table td {
+	border-bottom-color: var( --border-color-muted, #dadde3 );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ui-button,
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button {
+	min-height: 32px;
+	font-weight: bold;
+	color: var( --color-base, #202122 ) !important;
+	background: var( --background-color-interactive-subtle, #f8f9fa ) !important;
+	border: 1px solid var( --border-color-base, #a2a9b1 ) !important;
+	border-radius: 2px !important;
+	box-shadow: none !important;
+	filter: none !important;
+	transition: background-color 100ms, color 100ms, border-color 100ms, box-shadow 100ms;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button .ui-button-text {
+	padding: 4px 12px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ui-button.ui-state-hover,
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-state-hover {
+	color: var( --color-emphasized, #101418 ) !important;
+	background: var( --background-color-interactive-subtle--hover, #eaecf0 ) !important;
+	border-color: var( --border-color-interactive--hover, #27292d ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ui-button.ui-state-active,
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-state-active {
+	background: var( --background-color-interactive-subtle--active, #dadde3 ) !important;
+	border-color: var( --border-color-interactive--active, #202122 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-form .ui-button:focus-visible,
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button:focus-visible {
+	border-color: var( --border-color-progressive--focus, #36c ) !important;
+	box-shadow: inset 0 0 0 1px var( --box-shadow-color-progressive--focus, #36c ) !important;
+	outline: 0;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-blue,
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-priority-primary {
+	color: var( --color-inverted-primary, #fff ) !important;
+	background: var( --background-color-progressive, #36c ) !important;
+	border-color: var( --background-color-progressive, #36c ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-blue.ui-state-hover,
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-priority-primary.ui-state-hover {
+	color: var( --color-inverted-primary, #fff ) !important;
+	background: var( --background-color-progressive--hover, #3056a9 ) !important;
+	border-color: var( --background-color-progressive--hover, #3056a9 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-blue.ui-state-active,
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-priority-primary.ui-state-active {
+	background: var( --background-color-progressive--active, #233566 ) !important;
+	border-color: var( --background-color-progressive--active, #233566 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-red {
+	color: var( --color-inverted-primary, #fff ) !important;
+	background: var( --background-color-destructive, #bf3c2c ) !important;
+	border-color: var( --background-color-destructive, #bf3c2c ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-red.ui-state-hover {
+	color: var( --color-inverted-primary, #fff ) !important;
+	background: var( --background-color-destructive--hover, #9f3526 ) !important;
+	border-color: var( --background-color-destructive--hover, #9f3526 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-red.ui-state-active {
+	background: var( --background-color-destructive--active, #612419 ) !important;
+	border-color: var( --background-color-destructive--active, #612419 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-state-disabled {
+	opacity: 1;
+	color: var( --color-disabled-emphasized, #fff ) !important;
+	background: var( --background-color-disabled, #c8ccd1 ) !important;
+	border-color: var( --background-color-disabled, #c8ccd1 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ui-dialog-buttonpane {
+	padding: 12px 16px !important;
+	background: var( --background-color-base, #fff ) !important;
+	border-top: 1px solid var( --border-color-muted, #dadde3 ) !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-prefs-abas .ui-tabs-nav {
+	padding: 0 !important;
+	background: none !important;
+	border: 0 !important;
+	border-bottom: 1px solid var( --border-color-subtle, #c8ccd1 ) !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li {
+	margin: 0 !important;
+	padding: 0 !important;
+	background: none !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+	padding: 6px 12px !important;
+	font-weight: bold;
+	color: var( --color-base, #202122 ) !important;
+	transition: color 100ms, box-shadow 100ms;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a:hover {
+	color: var( --color-progressive--hover, #3056a9 ) !important;
+	box-shadow: inset 0 -2px 0 0 var( --border-color-progressive--hover, #3056a9 );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a,
+html.ronda-tema-codex .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-state-active a {
+	color: var( --color-progressive, #36c ) !important;
+	box-shadow: inset 0 -2px 0 0 var( --color-progressive, #36c );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-prefs-abas .ui-tabs-panel {
+	color: inherit;
+	background: transparent !important;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-paleta-busca {
+	min-height: 36px;
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-paleta-lista li:hover {
+	background: var( --background-color-interactive-subtle--hover, #eaecf0 );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel {
+	color: var( --color-progressive, #36c );
+	background: var( --background-color-progressive-subtle, #f1f4fd );
+}
+
+html.ronda-tema-codex .ronda-dialog .ronda-paleta-grupo,
+html.ronda-tema-codex .ronda-dialog .ronda-paleta-lista li.ronda-paleta-sel .ronda-paleta-grupo {
+	color: var( --color-subtle, #54595d );
+	opacity: 1;
+}
+
+html.ronda-tema-codex .ronda-menu.ui-menu {
+	padding: 0;
+	color: var( --color-base, #202122 );
+	background: var( --background-color-base, #fff );
+	border: 1px solid var( --border-color-base, #a2a9b1 );
+	border-radius: 2px;
+	box-shadow: 0 2px 2px 0 rgba( 0, 0, 0, 0.2 );
+}
+
+html.ronda-tema-codex .ronda-menu.ui-menu .ui-menu-item a {
+	margin: 0;
+	padding: 6px 12px;
+	color: var( --color-base, #202122 );
+	border: 0;
+	border-radius: 0;
+}
+
+html.ronda-tema-codex .ronda-menu.ui-menu .ui-menu-item a.ui-state-focus,
+html.ronda-tema-codex .ronda-menu.ui-menu .ui-menu-item a.ui-state-hover {
+	margin: 0;
+	color: var( --color-base, #202122 );
+	background: var( --background-color-interactive-subtle--hover, #eaecf0 );
+	border: 0;
+}
+
+html.ronda-tema-codex .ronda-tooltip.ui-tooltip {
+	padding: 4px 8px;
+	font-size: 0.875em;
+	color: var( --color-inverted, #fff );
+	background: var( --background-color-inverted, #101418 );
+	border: 0;
+	border-radius: 2px;
+	box-shadow: none;
+}
+
+html.ronda-tema-codex .ronda-hover-preview {
+	border-color: var( --border-color-subtle, #c8ccd1 );
+	box-shadow: 0 4px 8px 0 rgba( 0, 0, 0, 0.2 );
+}
+/* </nowiki> */

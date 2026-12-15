@@ -1,0 +1,228 @@
+{{Usuário:Little Sunshine/Ronda/Navegação}}
+Esta página descreve a interface do Ronda, os recursos que valem em todas as páginas e como personalizá-lo: barra, meta-painel, paleta de comandos, Desfazer, preferências, vigilância, simulação, temas e configuração pelo common.js.
+
+== A barra e os botões ==
+A barra fica acima do título da página. Os botões mudam conforme a página e as permissões:
+* os que alteram o texto aparecem nas páginas compatíveis, inclusive durante a edição e nas diferenças entre versões; os que agem sobre a página também podem aparecer no histórico;
+* {{Usuário:Little Sunshine/Ronda/Botão|Pedido}} e {{Usuário:Little Sunshine/Ronda/Botão|Filas}} estão em todas as páginas;
+* {{Usuário:Little Sunshine/Ronda/Botão|Informações}}, {{Usuário:Little Sunshine/Ronda/Botão|Busca}}, {{Usuário:Little Sunshine/Ronda/Botão|PetScan}} e {{Usuário:Little Sunshine/Ronda/Botão|Filas}} abrem uma faixa na própria barra, em vez de uma janela;
+* as ações administrativas ficam agrupadas à direita, em vermelho.
+
+{| class="wikitable"
+! Botão !! Função !! Documentação
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Informações}} || Dados e registros da página e, em páginas de usuário e contribuições, do usuário || [[Usuário:Little Sunshine/Ronda/Páginas#Informações da página|Páginas]], [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|Patrulha]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} || Desfaz edições e permite avisar o autor || [[Usuário:Little Sunshine/Ronda/Patrulha#Reverter|Patrulha]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Avisar}} || Envia avisos à discussão de um usuário || [[Usuário:Little Sunshine/Ronda/Patrulha#Avisos|Patrulha]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Reverter várias}} || Nas contribuições, reverte de uma vez as edições atuais do usuário || [[Usuário:Little Sunshine/Ronda/Patrulha#Reverter várias|Patrulha]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Filas}} || Filas de páginas e edições para patrulhar || [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Patrulha]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Próxima ›}} || Leva ao item seguinte da fila aberta || [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Patrulha]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Monitorar este filtro}} || Na página de um filtro de abusos, liga ou desliga o alerta dele || [[Usuário:Little Sunshine/Ronda/Patrulha#Alertas do filtro de abusos|Patrulha]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Manutenção}} || Adiciona ou remove predefinições de manutenção || [[Usuário:Little Sunshine/Ronda/Páginas#Manutenção e edição|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Esboço}} || Marca um artigo como esboço || [[Usuário:Little Sunshine/Ronda/Páginas#Manutenção e edição|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Redirecionar}} || Cria um redirecionamento || [[Usuário:Little Sunshine/Ronda/Páginas#Manutenção e edição|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Fusão}} || Propõe a fusão de páginas || [[Usuário:Little Sunshine/Ronda/Páginas#Manutenção e edição|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Mover}} || Altera o título de uma página || [[Usuário:Little Sunshine/Ronda/Páginas#Mover|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} || Proposta de eliminação rápida, semirrápida ou por consenso || [[Usuário:Little Sunshine/Ronda/Páginas#Propor eliminação|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Impugnar ER}} || Impugna uma proposta de eliminação rápida ou semirrápida || [[Usuário:Little Sunshine/Ronda/Páginas#Impugnar ER/ESR|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Busca}} || Procura fontes sobre o assunto da página || [[Usuário:Little Sunshine/Ronda/Páginas#Buscas e pedidos|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|PetScan}} || Páginas de uma categoria que precisam de melhorias || [[Usuário:Little Sunshine/Ronda/Páginas#Buscas e pedidos|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Pedido}} || Prepara pedidos aos administradores || [[Usuário:Little Sunshine/Ronda/Páginas#Buscas e pedidos|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Não assinou}} || Insere a predefinição de comentário sem assinatura || [[Usuário:Little Sunshine/Ronda/Páginas#Manutenção e edição|Páginas]]
+|-
+| {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Restaurar|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Desligar|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Bloquear|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Proteger|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Lote|tipo=admin}} || Ferramentas administrativas || [[Usuário:Little Sunshine/Ronda/Administração|Administração]]
+|}
+
+'''Ordem e lugar dos botões.''' Em '''Preferências › Barra''', escolha a ordem dos botões (setas ▲ ▼) e onde cada um fica: '''na barra''', no menu '''Mais''' ou '''escondido'''. O menu '''Mais''' aparece no fim da barra quando há botões guardados nele. As ações administrativas têm a sua própria lista, porque ficam sempre à direita. Cada botão continua aparecendo só nas páginas em que pode ser usado. '''Voltar à barra padrão''' desfaz as escolhas.
+
+'''Complementos.''' Outras ferramentas instaladas, como o [https://github.com/eduardogott/Atalaia Atalaia], podem acrescentar botões à barra. Eles ficam no menu '''Complementos''', que só aparece quando há algum para a página. Em '''Preferências › Barra''', cada complemento pode ser escondido; o '''Diagnóstico''' lista os complementos carregados e de onde vêm.
+
+'''Recolher a barra.''' A barra pode ser recolhida e reaberta pelo link '''Ronda''' no menu de ações ou pelo meta-painel; um clique no nome reabre a barra recolhida. A escolha fica salva no navegador. Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações.
+
+'''No celular.''' No tema Minerva, a barra fica no início do conteúdo, com botões maiores e diálogos adaptados à largura da tela. {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}} também funcionam nas diferenças do modo móvel.
+
+== Meta-painel ==
+Clicar no nome '''Ronda''', no início da barra, abre o meta-painel, com:
+* a versão instalada e as novidades da série atual (por exemplo, 0.15.x), agrupadas por versão, com as não lidas destacadas e um link para as versões anteriores no [[Usuário:Little Sunshine/Ronda/Changelog|histórico de versões]];
+* opções rápidas, que valem na hora, sem recarregar a página: modo de simulação, carregamento do painel Informações em segundo plano, links rápidos de reversão, tema e novidades;
+* '''Preferências…''', com todas as opções;
+* '''Comandos…''' (a paleta de comandos), '''Histórico de ações''' e '''Recolher a barra''';
+* a documentação, o histórico de versões e o código no GitHub;
+* '''Informar erro''': publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]], com informações técnicas opcionais (versão, página, tema, navegador, erros recentes e o estado do carregamento);
+* '''Diagnóstico''' e '''Forçar atualização do Ronda''': veja [[Usuário:Little Sunshine/Ronda/Problemas|Problemas]].
+
+'''Novidades e boas-vindas.''' Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções. Depois de cada atualização, uma faixa com as novidades se abre sozinha uma vez, só com as versões que você ainda não viu, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências › Geral'''.
+
+== Paleta de comandos ==
+Pressione '''Ctrl+K''' (no Mac, '''Cmd+K''') em qualquer página para abrir a paleta: digite o que quer fazer ("rev", "avisar", "alertas", "tema"…) e pressione Enter. A lista traz só o que vale na página atual: os botões do Ronda (inclusive os guardados no menu '''Mais''' ou escondidos), cada fila, '''Desfazer''' (quando houver), as preferências, o meta-painel, ligar ou desligar a simulação, a documentação, '''Informar erro''', '''Diagnóstico''', '''Forçar atualização do Ronda''' e a troca de tema. Os comandos mais usados sobem na lista. ↑ e ↓ escolhem, Esc fecha.
+
+A paleta também entende o que você digita como alvo:
+* '''Usuário:Nome''' (ou um IP): ir para a página do usuário ou as contribuições, abrir '''Informações''' do usuário (sem sair da página atual), '''Avisar''' e, para quem pode, '''Bloquear''';
+* '''o começo de um título''': depois de uma pausa na digitação, as páginas sugeridas pela busca da wiki, com '''Ir para''' e '''Informações''' e, para administradores, '''Eliminar''' e '''Proteger''' na primeira sugestão;
+* '''um número''': ir para a revisão ou para o filtro de abusos com esse número.
+
+Dentro de campos de texto e editores, o atalho não abre a paleta, porque lá o Ctrl+K insere uma ligação. O atalho pode ser trocado (por exemplo, Ctrl+/ ou Alt+K) ou desligado em '''Preferências › Barra'''. Sem teclado, como no celular, a paleta fica no meta-painel, em '''Comandos…'''.
+
+Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) ficam na mesma aba; veja [[Usuário:Little Sunshine/Ronda/Patrulha#Atalhos de teclado|Atalhos de teclado]].
+
+== Desfazer, histórico e rascunhos ==
+'''Ao concluir.''' Quando todas as etapas dão certo, a janela fecha sozinha. Com uma [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|fila]] em curso, a notificação oferece a '''Próxima da fila''' e a página não recarrega; fora de uma fila, a página recarrega para mostrar o resultado. Se alguma etapa falhar, a janela fica aberta com o registro e '''Tentar de novo''', que repete só o que falhou.
+
+'''Nas janelas.''' '''Ctrl+Enter''' (no Mac, Cmd+Enter) aciona o botão principal de qualquer janela do Ronda. As janelas abrem com o foco no primeiro campo de texto (em telas de toque, não, para o teclado não abrir sozinho). Com texto digitado, Esc e o × perguntam antes de descartar; num campo de filtro, Esc só limpa o filtro. Nas confirmações de ações de risco, o foco começa em Cancelar, para que um Enter por hábito não confirme. Se a sessão expirar, o aviso traz um link para entrar numa aba nova, sem fechar o que está aberto.
+
+'''Desfazer.''' Depois de cada ação que edita páginas (marcar, avisar, propor eliminação, fazer um pedido…), uma notificação mostra o que o Ronda gravou e oferece '''Desfazer'''. Edições com menos de 30 segundos de intervalo contam como uma ação só. Se a página recarregar, a notificação volta uma vez; o Desfazer fica disponível por 10 minutos. Cada edição é desfeita como no histórico, da última para a primeira. Se alguém editou a página depois, aquela edição não é desfeita e o Ronda avisa. Páginas criadas pela ação (como uma discussão de eliminação) são eliminadas por quem tem esse direito; para os demais, ficam listadas para pedir a eliminação. Ações administrativas (eliminar, bloquear, proteger, mover) não entram no Desfazer.
+
+'''Histórico de ações.''' No meta-painel e na paleta, '''Histórico de ações''' lista as últimas 50 ações gravadas pelo Ronda neste navegador (edições, reversões, eliminações, restauros, proteções, bloqueios, moções e patrulhas), da mais recente para a mais antiga, com a página ou o usuário, o diff e o resumo. Não expira; '''Limpar o histórico''' apaga a lista. Nada é registrado no modo de simulação.
+
+'''Rascunhos.''' Em Consenso, ESR, Pedido, Impugnar e Informar erro, o texto digitado fica guardado no navegador por 7 dias e volta se a janela fechar ou a página recarregar; ao concluir, o rascunho é apagado. A notificação de rascunho recuperado tem '''Descartar'''.
+
+== Preferências ==
+'''Preferências…''', no meta-painel, abre as opções em abas, cada uma com uma frase sobre o que ajusta. O campo de busca no topo procura em todas as abas de uma vez e mostra só as opções com o texto digitado (por exemplo, "vigiar", "filtro" ou "atalho"). As preferências ficam salvas na conta e valem em qualquer navegador.
+{| class="wikitable"
+! Aba !! O que ajusta
+|-
+| '''Geral''' || Tema, ícone, modo de simulação, quando carregar o painel Informações (ao passar o mouse, sempre ou só ao abrir) e as novidades e boas-vindas.
+|-
+| '''Patrulha''' || Reversão: confirmação antes dos links rápidos, limite da conta experiente, abrir o Avisar depois de "reverter todas" e onde os links rápidos aparecem. Avisos: dias considerados para sugerir o nível, marca oculta depois de cada aviso, confirmações e limite da conta experiente.
+|-
+| '''Vigilância''' || Se as páginas editadas pelo Ronda são vigiadas e por quanto tempo, por tipo de ação.
+|-
+| '''Filas''' || Limites das Grandes remoções, das Páginas novas pequenas e das Páginas novas de contas novas; as filas Eliminação rápida, ESR vencidas e Pedidos de desbloqueio; os filtros de abusos da fila e dos alertas.
+|-
+| '''Eliminação e outros''' || Limites do alerta de artigo antigo ou com interwikis ao propor ER; domínios do Desligar e do botão Manutenção.
+|-
+| '''Barra''' || Atalho da paleta de comandos; ordem e lugar dos botões.
+|}
+
+'''Vigilância.''' Por padrão, a vigilância segue as preferências do MediaWiki. Páginas criadas pelo Ronda, como discussões de eliminação, redirecionamentos de propostas conjuntas e novos redirecionamentos, são vigiadas, salvo quando a opção escolhida é '''Deixar de vigiar'''. Em '''Preferências › Vigilância''', cada tipo de ação pode ter um prazo próprio (sem prazo, 1 semana, 2 semanas, 1 mês, 3 meses ou 6 meses): reversões; avisos e notificações; marcações; propostas de eliminação; pedidos; e Mover, Restaurar e Desligar. Depois do prazo, a página sai sozinha da lista de páginas vigiadas. O prazo só vale quando a página passa a ser vigiada; uma página que você já vigia sem prazo, ou por mais tempo, continua como está.
+
+'''Modo de simulação.''' Com o modo ativo, o Ronda continua consultando páginas, mas não publica edições nem executa eliminações, bloqueios ou proteções. Em vez disso, registra os detalhes no console e mostra uma notificação. As preferências e os avisos favoritos continuam sendo salvos.
+
+== Temas ==
+Em '''Preferências › Geral''', ou direto no meta-painel, é possível mudar a aparência da barra, dos painéis e das janelas. A troca vale na hora, sem recarregar a página; nas preferências, a escolha aparece como prévia e só fica salva ao clicar em '''Salvar'''. O funcionamento é o mesmo em todos os temas.
+* '''Padrão (cartão com título)''': o nome Ronda numa aba escura, botões planos; segue o modo claro ou escuro da wiki.
+* '''Ronda original (jQuery UI)''': a aparência das primeiras versões, com a barra clara e os botões e janelas no tema nativo da wiki; também segue o modo escuro.
+* '''Codex (wiki moderna)''': os botões, campos, abas e menus da interface atual da Wikipédia; segue o modo claro ou escuro da wiki.
+* Temas de época e de objetos do dia a dia, cada um com paleta própria e fixa, que não muda com o modo claro ou escuro: '''Previsão do tempo''', '''Prova (preto e branco)''', '''Passaporte''', '''Volante de aposta''', '''Bula''', '''Bauhaus''', '''Planta baixa''', '''s y n t h w a v e''', '''Brutalismo''', '''Clássico em relevo''', '''Retrô listrado''', '''Terminal''', '''Metrô''', '''Boletim de ocorrência''', '''Ônibus''', '''Web 1.0''', '''Azulejo português''', '''Newton''' e '''Pregão'''.
+
+Os temas usam só CSS e as fontes instaladas no computador; não usam imagens, logotipos nem marcas de terceiros. O arquivo de um tema só é carregado por quem o escolhe.
+
+<gallery mode="packed-hover" heights="160">
+File:Userscript Ronda Theme Default screenshot.png|'''Padrão''': barra em cartão com o nome numa aba escura e botões planos.
+File:Userscript Ronda Theme Original screenshot.png|'''Ronda original''': a aparência das primeiras versões, com barra clara e botões e janelas do jQuery UI.
+File:Userscript Ronda Theme Previsao do tempo screenshot.png|'''Previsão do tempo''': barra azul de céu em degradê, selo amarelo de sol e alertas em laranja.
+File:Userscript Ronda Theme Prova screenshot.png|'''Prova (preto e branco)''': caderno de prova com caixas grossas e grupos numerados como questões.
+File:Userscript Ronda Theme Passaporte screenshot.png|'''Passaporte''': capa verde-escura com dourado, trama de segurança e linha legível por máquina no rodapé.
+File:Userscript Ronda Theme Volante de aposta screenshot.png|'''Volante de aposta''': volante verde com as opções em quadradinhos e o botão principal em laranja.
+File:Userscript Ronda Theme Bula screenshot.png|'''Bula''': tarja vermelha, nome em vermelho, posologia e aviso de venda sob prescrição.
+File:Userscript Ronda Theme Bauhaus screenshot.png|'''Bauhaus''': blocos em vermelho, azul, amarelo e preto, com tipografia geométrica.
+File:Userscript Ronda Theme Planta baixa screenshot.png|'''Planta baixa''': papel azul quadriculado de projeto, com traços brancos e cotas tracejadas.
+File:Userscript Ronda Theme Synthwave screenshot.png|'''s y n t h w a v e''': noite roxa com neon rosa e ciano e chão quadriculado.
+File:Userscript Ronda Theme Brutalismo screenshot.png|'''Brutalismo''': bordas grossas, sombras duras, amarelo de alerta e fonte de máquina.
+File:Userscript Ronda Theme Classico em relevo screenshot.png|'''Clássico em relevo''': cinza com botões biselados e barra de título azul, à moda dos anos 90.
+File:Userscript Ronda Theme Retro listrado screenshot.png|'''Retrô listrado''': cinza-claro com barra de título listrada e sombra dura.
+File:Userscript Ronda Theme Terminal screenshot.png|'''Terminal''': fundo preto, letras verdes monoespaçadas e botões entre colchetes.
+File:Userscript Ronda Theme Metro screenshot.png|'''Metrô''': sinalização de transporte, com faixas coloridas de linhas e bolinhas de estação.
+File:Userscript Ronda Theme Boletim de ocorrencia screenshot.png|'''Boletim de ocorrência''': formulário oficial com rótulos pequenos, texto datilografado e carimbo.
+File:Userscript Ronda Theme Onibus screenshot.png|'''Ônibus''': letreiro de destino com letras âmbar de LED sobre painel preto.
+File:Userscript Ronda Theme Web 1.0 screenshot.png|'''Web 1.0''': página pessoal dos anos 90, com links azuis sublinhados e bordas em relevo.
+File:Userscript Ronda Theme Azulejo portugues screenshot.png|'''Azulejo português''': branco e azul-cobalto, com molduras duplas, bolinhas e listras diagonais.
+File:Userscript Ronda Theme Newton screenshot.png|'''Newton''': janelas arredondadas, botões em controle segmentado e chaves verdes no lugar das caixas.
+File:Userscript Ronda Theme Pregao screenshot.png|'''Pregão''': mesa de operações com fita de cotações, setas de alta e baixa nos botões e gráfico no título das janelas.
+</gallery>
+
+== Configuração pelo common.js ==
+''Opcional, para usuários familiarizados com JavaScript.''
+
+Defina <code>window.rondaConfig</code> '''antes''' de importar o script. Esses valores têm prioridade sobre as preferências salvas, e as preferências avisam quando há configuração no common.js:
+
+<syntaxhighlight lang="javascript" copy>
+window.rondaConfig = {
+	watchlist: 'nochange',
+	unlink: { namespaces: '0|14' },
+	warnings: { window: 30 },
+	revert: { confirm: true }
+};
+importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
+</syntaxhighlight>
+
+{| class="wikitable"
+! Opção !! Padrão !! Efeito
+|-
+| <code>watchlist</code> || <code>'preferences'</code> || Vigilância das páginas editadas: <code>'preferences'</code>, <code>'watch'</code>, <code>'nochange'</code> ou <code>'unwatch'</code>.
+|-
+| <code>watchExpiry.revert</code>, <code>.warn</code>, <code>.tag</code>, <code>.deletion</code>, <code>.request</code>, <code>.move</code> || <code><nowiki>''</nowiki></code> (sem prazo) || Prazo da vigilância por tipo de ação, como <code>'1 week'</code> ou <code>'1 month'</code>.
+|-
+| <code>theme</code> || <code><nowiki>''</nowiki></code> (Padrão) || Tema: <code>'original'</code>, <code>'codex'</code>, <code>'terminal'</code>… (os nomes dos arquivos <code>Ronda-tema-*.css</code>).
+|-
+| <code>icon</code> || <code>'UserScript Ronda Icon.svg'</code> || Ícone da barra; <code>null</code> oculta.
+|-
+| <code>dryRun</code> || <code>false</code> || Modo de simulação.
+|-
+| <code>prefetch</code> || <code>'hover'</code> || Quando carregar antes o painel Informações: <code>'hover'</code> (ao passar o mouse no botão), <code>'always'</code> (também logo depois que a página abre) ou <code>'off'</code>.
+|-
+| <code>paletteKey</code> || <code>'Ctrl+K'</code> || Atalho da paleta de comandos; <code><nowiki>''</nowiki></code> desliga.
+|-
+| <code>revert.confirm</code> || <code>false</code> || Confirmação antes de cada reversão pelos links rápidos.
+|-
+| <code>revert.experienced</code> || <code>1000</code> || Confirmação antes de reverter pelos links rápidos uma conta com pelo menos este número de edições ou com o direito de reverter; <code>0</code> desliga.
+|-
+| <code>revert.vandalWarn</code> || <code>true</code> || Abre o Avisar depois de reverter vandalismo.
+|-
+| <code>revert.links</code> || Todos <code>true</code> || Onde aparecem os links rápidos: <code>diff</code>, <code>history</code>, <code>contribs</code>, <code>recentchanges</code> e <code>watchlist</code>.
+|-
+| <code>revert.summary</code>, <code>.rollbackSummary</code>, <code>.agfSummary</code>, <code>.vandalSummary</code>, <code>.selfSummary</code>, <code>.restoreSummary</code> || Os resumos padrão || Resumos das reversões (<code>selfSummary</code>: desfazer uma edição sua pelos links rápidos): <code>$1</code> = autor da versão restaurada, <code>$2</code> = usuário revertido, <code>$3</code> = número da versão, <code>$4</code> = comentário.
+|-
+| <code>warnings.window</code> || <code>30</code> || Dias usados para sugerir o nível dos avisos.
+|-
+| <code>warnings.confirm</code> || <code>true</code> || Confirma aviso repetido em 24 horas ou discussão editada há menos de um minuto.
+|-
+| <code>warnings.experienced</code> || <code>5000</code> || Nota de conta experiente no Avisar a partir de mais deste número de edições; <code>0</code> desliga.
+|-
+| <code>removals.bytes</code> || <code>2000</code> || Grandes remoções: bytes tirados, no mínimo.
+|-
+| <code>smallPages.bytes</code> || <code>1000</code> || Páginas novas pequenas: tamanho máximo, em bytes.
+|-
+| <code>newAccounts.days</code>, <code>newAccounts.edits</code> || <code>30</code>, <code>100</code> || Páginas novas de contas novas: idade máxima da conta e número máximo de edições.
+|-
+| <code>adminQueues.er</code>, <code>.esr</code>, <code>.unblock</code> || <code>true</code> || Mostra as filas Eliminação rápida, ESR vencidas e Pedidos de desbloqueio.
+|-
+| <code>abuseLog.filters</code>, <code>abuseLog.alert</code> || <code>[]</code> || Números dos filtros da fila Filtro de abusos (vazio = todos) e dos filtros com alerta (vazio = nenhum).
+|-
+| <code>speedy.oldDays</code>, <code>speedy.oldInterwikis</code> || <code>365</code>, <code>3</code> || Alerta ao propor ER para artigo criado há pelo menos estes dias, ou com pelo menos estes interwikis; <code>0</code> desliga cada critério.
+|-
+| <code>move.relink</code> || <code>true</code> || Mostra '''Ajustar ligações…''' depois de mover.
+|-
+| <code>batch.max</code> || <code>50</code> || Máximo de páginas por operação no Lote, no Desligar e no Religar. Acima disso, o Ronda pergunta se processa as primeiras ou volta para ajustar a seleção; administradores também podem processar todas, com confirmação.
+|-
+| <code>batch.confirmFrom</code> || <code>15</code> || Desligar e Religar pedem confirmação a partir deste número de páginas. O Lote confirma sempre.
+|-
+| <code>unlink.namespaces</code> || <code>'0'</code> || Domínios do Desligar, separados por <code>&#124;</code> ou em lista, como <code>[ 0, 14 ]</code>.
+|-
+| <code>unlink.currentNamespace</code> || <code>true</code> || Desligar também no domínio da própria página.
+|-
+| <code>unlink.right</code> || <code>'delete'</code> || Direito exigido para mostrar o Desligar.
+|-
+| <code>maintenance.namespaces</code> || <code>[ 0 ]</code> || Domínios em que o botão Manutenção aparece.
+|-
+| <code>messages</code> || — || Substitui textos da interface pelas chaves de [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js|Ronda-mensagens.js]], por exemplo <code><nowiki>{ 'core-fechar': 'Fechar janela' }</nowiki></code>.
+|}
+
+As demais opções internas estão na [https://github.com/LittSun/Ronda/blob/main/docs/referencia.md referência técnica], no GitHub.
