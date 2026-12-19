@@ -28,6 +28,11 @@ test( 'Próxima: a página aberta depois do clique é o item atual; o botão mos
 	a = criar( { config: { wgPageName: 'C' } } );
 	a.ronda.trail.start( 'Fila', itens, 2 );
 	assert.ok( !a.ronda.getModule( 'proxima' ).isAvailable( a.ronda.ctx ) );
+	// A dica é lida também sem o botão na barra (Preferências › Barra lista todos): sem próxima, vazia
+	assert.strictEqual( a.ronda.getModule( 'proxima' ).title, '' );
+	// As Preferências abrem no último item da fila (antes: TypeError ao ler a dica da Próxima)
+	a.ronda.openPreferences();
+	assert.ok( a.$( '.ronda-dialog [data-key="proxima"]' ).length, 'Próxima listada no editor da barra' );
 } );
 
 test( 'Filas: clicar num item guarda a fila na ordem mostrada', async () => {

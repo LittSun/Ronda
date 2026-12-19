@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.18.3',
+		version: '0.18.4',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -3230,8 +3230,20 @@ function toolbarEditor( cur, intro ) {
 			} );
 	}
 
+	/** Rótulo ou dica de um botão: um getter com erro não derruba a lista toda */
+	function prop( m, name ) {
+		try {
+			return m[ name ] || '';
+		} catch ( e ) {
+			// eslint-disable-next-line no-console
+			console.error( '[Ronda] módulo "' + m.id + '": ' + name, e );
+			return name === 'label' ? m.id : '';
+		}
+	}
+
 	function row( m, conf ) {
 		var key = ronda.moduleKey( m ),
+			label = prop( m, 'label' ),
 			$li = $( '<li></li>' ).attr( 'data-key', key ),
 			// Complementos ficam sempre no menu "Complementos": só se mostram ou se escondem
 			$sel = $( '<select></select>' ).append( m.addon ? [
@@ -3241,7 +3253,7 @@ function toolbarEditor( cur, intro ) {
 				$( '<option value="bar"></option>' ).text( ronda.msg( 'core-barra-na-barra' ) ),
 				$( '<option value="more"></option>' ).text( ronda.msg( 'core-barra-no-mais' ) ),
 				$( '<option value="hidden"></option>' ).text( ronda.msg( 'core-barra-escondido' ) )
-			] ).attr( 'aria-label', m.label );
+			] ).attr( 'aria-label', label );
 
 		$sel.val( ( conf.hidden || [] ).indexOf( key ) !== -1 ? 'hidden'
 			: ( conf.more || [] ).indexOf( key ) !== -1 ? 'more' : 'bar' );
@@ -3252,7 +3264,7 @@ function toolbarEditor( cur, intro ) {
 		return $li.append(
 			arrow( '▲', 'core-barra-subir', -1, $li ),
 			arrow( '▼', 'core-barra-descer', 1, $li ),
-			$( '<span class="ronda-pref-barra-nome"></span>' ).text( m.label ).attr( 'title', m.title || '' ),
+			$( '<span class="ronda-pref-barra-nome"></span>' ).text( label ).attr( 'title', prop( m, 'title' ) ),
 			$sel
 		);
 	}

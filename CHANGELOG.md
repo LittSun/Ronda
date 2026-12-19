@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.18.4 — 19/12/2026
+- **Preferências não abriam** no último item de uma fila aberta pelas Filas. O editor da barra lê a dica de todos os botões, e a dica do **Próxima** pedia o título do item seguinte, que no último item não existe (`TypeError`). Agora a dica fica vazia quando não há próxima. Além disso, um botão com erro no rótulo ou na dica não derruba mais a lista inteira do editor: o erro vai para o console e o botão aparece com o nome interno.
+
 ## 0.18.3 — 15/12/2026
 - **Investigações de conta (CheckUser):** o botão "Abrir" limpa automaticamente a lista de contas ao iniciar a investigação.
 
