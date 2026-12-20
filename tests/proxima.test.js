@@ -30,6 +30,7 @@ test( 'Próxima: a página aberta depois do clique é o item atual; o botão mos
 	assert.ok( !a.ronda.getModule( 'proxima' ).isAvailable( a.ronda.ctx ) );
 	// A dica é lida também sem o botão na barra (Preferências › Barra lista todos): sem próxima, vazia
 	assert.strictEqual( a.ronda.getModule( 'proxima' ).title, '' );
+	assert.doesNotMatch( a.ronda.getModule( 'proxima' ).label, /\(/, 'sem posição além do fim (antes, "Próxima (4/3)")' );
 	// As Preferências abrem no último item da fila (antes: TypeError ao ler a dica da Próxima)
 	a.ronda.openPreferences();
 	assert.ok( a.$( '.ronda-dialog [data-key="proxima"]' ).length, 'Próxima listada no editor da barra' );
