@@ -5245,7 +5245,8 @@ ronda.registerModule( {
 	get label() {
 		var s = ronda.trail && ronda.trail.current();
 
-		return s ? ronda.msg( 'patrulha-proxima', s.index + 2, s.items.length ) : ronda.msg( 'patrulha-proxima-sem' );
+		// No último item não há próxima: sem posição (antes, "Próxima (2/1)" nas Preferências)
+		return s && s.index < s.items.length - 1 ? ronda.msg( 'patrulha-proxima', s.index + 2, s.items.length ) : ronda.msg( 'patrulha-proxima-sem' );
 	},
 	// Lido também fora da barra (ex.: Preferências › Barra lista todos os botões), inclusive
 	// no último item da fila, quando não há próxima: sem ela, dica vazia
