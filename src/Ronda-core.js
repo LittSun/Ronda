@@ -4228,7 +4228,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * O meta-painel as mostra por versão; a faixa que se abre sozinha mostra só as das
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
-	ronda.news =
+	ronda.news = [
  		[ '0.18.6', 'Mudanças recentes e páginas vigiadas: os links rápidos voltam a ficar no fim da linha da edição, e não embaixo dela' ],
 		[ '0.18.5', 'Celular com sessão iniciada: Recusar ER, Impugnar e o prazo da ESR voltam a aparecer (as categorias da página vêm da API)' ],
 		[ '0.18.4', 'Preferências abrem também no último item de uma fila aberta pelas Filas (antes davam erro); o botão Próxima não mostra mais posição além do fim' ],
