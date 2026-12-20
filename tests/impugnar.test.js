@@ -214,3 +214,29 @@ test( 'Impugnar ESR: a data do prazo (1=3 de dezembro) não aparece como justifi
 	await b.ate( () => dialogo( b ).length );
 	assert.strictEqual( dialogo( b ).find( '.ronda-imp-marcacao strong' ).parent().contents().first().text(), 'ESR' );
 } );
+
+test( 'Site móvel com sessão iniciada: sem wgCategories, as categorias vêm da API e o Recusar ER aparece', async () => {
+	const a = criar( {
+		rights: [ 'edit', 'delete' ],
+		ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
+		// Minerva logado: wgCategories chega null
+		config: { wgCategories: null, wgPageName: 'Teste' },
+		responder: ( p ) => p.prop === 'categories'
+			? { query: { pages: [ { title: 'Teste', categories: [ { ns: 14, title: 'Categoria:!Páginas para eliminação rápida' } ] } ] } } : undefined
+	} );
+	const recusar = a.ronda.getModule( 'recusar-er' );
+
+	assert.deepStrictEqual( Array.from( a.ronda.pageCategories() ), [] );
+	assert.ok( !recusar.isAvailable( a.ronda.ctx ), 'antes das categorias chegarem' );
+
+	const achou = await new Promise( ( ok ) => a.ronda.loadPageCategories().then( ok ) );
+	assert.strictEqual( achou, true );
+	assert.deepStrictEqual( Array.from( a.ronda.pageCategories() ), [ '!Páginas para eliminação rápida' ] );
+	assert.ok( recusar.isAvailable( a.ronda.ctx ), 'Recusar ER disponível' );
+	assert.strictEqual( a.consultas.filter( ( p ) => p.prop === 'categories' ).length, 1 );
+
+	// Com wgCategories (computador, ou móvel sem sessão), não consulta a API
+	const b = criar( { config: { wgCategories: [ 'X' ] } } );
+	assert.strictEqual( await new Promise( ( ok ) => b.ronda.loadPageCategories().then( ok ) ), false );
+	assert.strictEqual( b.consultas.filter( ( p ) => p.prop === 'categories' ).length, 0 );
+} );

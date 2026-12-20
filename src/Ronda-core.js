@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.18.4',
+		version: '0.18.5',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -388,6 +388,46 @@ ronda.registerModule = function ( mod ) {
 	}
 };
 
+/* ---------------- Categorias da página atual ---------------- */
+
+/*
+ * Categorias da página atual (sem o prefixo "Categoria:"). Vêm de wgCategories, mas no
+ * site móvel com sessão iniciada (Minerva) ele chega null: aí valem as lidas pela API
+ * (loadPageCategories, ao montar a barra). Até chegarem, a lista fica vazia.
+ */
+var apiCategories = null;
+
+ronda.pageCategories = function () {
+	var cats = mw.config.get( 'wgCategories' );
+
+	return Array.isArray( cats ) ? cats : ( apiCategories || [] );
+};
+
+/**
+ * Sem wgCategories, busca as categorias da página atual pela API (uma vez) e resolve com
+ * true se chegaram e há alguma; com wgCategories, ou numa página inexistente ou especial,
+ * resolve com false sem consultar.
+ */
+ronda.loadPageCategories = function () {
+	var title = mw.config.get( 'wgPageName' );
+
+	if ( Array.isArray( mw.config.get( 'wgCategories' ) ) || apiCategories || !( mw.config.get( 'wgArticleId' ) > 0 ) ) {
+		return $.Deferred().resolve( false ).promise();
+	}
+	return ronda.memo( 'categorias-da-pagina', function () {
+		return api.get( { action: 'query', prop: 'categories', titles: title, cllimit: 'max' } ).then( function ( d ) {
+			var p = ( ( d.query || {} ).pages || [] )[ 0 ] || {};
+
+			apiCategories = ( p.categories || [] ).map( function ( c ) {
+				return c.title.replace( /^[^:]+:/, '' );
+			} );
+			return apiCategories.length > 0;
+		}, function () {
+			return false;
+		} );
+	} );
+};
+
 /* ---------------- Prazo da eliminação semirrápida ---------------- */
 
 /*
@@ -453,7 +493,7 @@ ronda.esr = {
 
 	/** Situação da ESR da página atual, pelas categorias dela; null se não houver */
 	current: function ( now ) {
-		var cat = ( mw.config.get( 'wgCategories' ) || [] ).filter( function ( c ) {
+		var cat = ronda.pageCategories().filter( function ( c ) {
 			return /^!Páginas para eliminação semirrápida\//.test( c );
 		} )[ 0 ];
 
@@ -4189,6 +4229,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.18.5', 'Celular com sessão iniciada: Recusar ER, Impugnar e o prazo da ESR voltam a aparecer (as categorias da página vêm da API)' ],
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
@@ -5101,6 +5142,13 @@ ronda.start = function () {
 		if ( $bar ) {
 			schedulePrefetch( ctx );
 		}
+		// Sem wgCategories (site móvel com sessão iniciada), os botões que dependem das
+		// categorias (Recusar ER, Impugnar, prazo da ESR) aparecem quando a API as traz
+		ronda.loadPageCategories().then( function ( found ) {
+			if ( found ) {
+				ronda.refreshToolbar();
+			}
+		} );
 
 		ronda.barReady = true;
 		mw.hook( 'ronda.ready' ).fire( ronda );
