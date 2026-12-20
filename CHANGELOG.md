@@ -7,7 +7,7 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
 - **Celular com sessão iniciada**: **Recusar ER** e **Impugnar ER/ESR** não apareciam, e o prazo da ESR sumia do Informações e do Impugnar. Nessa versão do site (Minerva, com sessão iniciada), o MediaWiki não entrega as categorias da página (`wgCategories` chega `null`), e o Ronda achava que a página não tinha marcação. Agora, sem elas, o Ronda busca as categorias pela API ao montar a barra e acrescenta esses botões quando chegam (`ronda.pageCategories`, `ronda.loadPageCategories`).
 
 ## 0.18.4 — 19/12/2026
-- **Preferências não abriam** no último item de uma fila aberta pelas Filas. O editor da barra lê a dica de todos os botões, e a dica do **Próxima** pedia o título do item seguinte, que no último item não existe (`TypeError`). Agora a dica fica vazia quando não há próxima. Além disso, um botão com erro no rótulo ou na dica não derruba mais a lista inteira do editor: o erro vai para o console e o botão aparece com o nome interno.
+- **Preferências não abriam** no último item de uma fila aberta pelas Filas. O editor da barra lê a dica de todos os botões, e a dica do **Próxima** pedia o título do item seguinte, que no último item não existe (`TypeError`). Agora a dica fica vazia quando não há próxima, e o rótulo nas Preferências não mostra mais uma posição além do fim ("Próxima (2/1)"). Além disso, um botão com erro no rótulo ou na dica não derruba mais a lista inteira do editor: o erro vai para o console e o botão aparece com o nome interno.
 
 ## 0.18.3 — 15/12/2026
 - **Investigações de conta (CheckUser):** o botão "Abrir" limpa automaticamente a lista de contas ao iniciar a investigação.

@@ -4230,6 +4230,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  */
 	ronda.news = [
 		[ '0.18.5', 'Celular com sessão iniciada: Recusar ER, Impugnar e o prazo da ESR voltam a aparecer (as categorias da página vêm da API)' ],
+		[ '0.18.4', 'Preferências abrem também no último item de uma fila aberta pelas Filas (antes davam erro); o botão Próxima não mostra mais posição além do fim' ],
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
 		[ '0.17.22', 'Janelas abrem com o foco no primeiro campo; no Avisar, digite no filtro e Enter marca o aviso' ],
 		[ '0.17.22', '"avisar" ao lado de "revertido" depois de reverter pelos links rápidos' ],
