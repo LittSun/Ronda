@@ -4645,9 +4645,9 @@ function openInfo( ctx ) {
 /** Selo de alerta no botão Informações quando a página é uma recriação */
 function markRecreation( ctx ) {
 	if ( !ronda.isPageContext( ctx ) || !ctx.exists ) {
-		return;
+		return null;
 	}
-	loadInfo( ctx ).then( function ( data ) {
+	return loadInfo( ctx ).then( function ( data ) {
 		var rec = recreationAlert( data, ctx.page ),
 			$btn = $( '#ronda-toolbar .ronda-btn-info' ),
 			mod = ronda.getModule( 'info' );
@@ -4659,15 +4659,26 @@ function markRecreation( ctx ) {
 	} );
 }
 
+/**
+ * Pré-carrega os dados do painel. Devolve uma promessa que se resolve quando as cargas
+ * terminam, com ou sem falha (o núcleo não espera por ela; serve a quem precisa saber
+ * que o pré-carregamento acabou, como os testes).
+ */
 function prefetchInfo( ctx ) {
-	var parts = infoParts( ctx );
+	var parts = infoParts( ctx ),
+		loads = [];
 
 	if ( parts.page ) {
-		markRecreation( ctx );
+		loads.push( markRecreation( ctx ) );
 	}
 	if ( parts.user ) {
-		ronda.userPanel.load( ctx );
+		loads.push( ronda.userPanel.load( ctx ) );
 	}
+	return $.when.apply( $, loads.filter( Boolean ).map( function ( p ) {
+		return p.then( null, function () {
+			return $.Deferred().resolve().promise();
+		} );
+	} ) ).then( function () {} );
 }
 
 /* ---------------- Pedido ---------------- */

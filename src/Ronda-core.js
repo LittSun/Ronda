@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.18.6',
+		version: '0.18.7',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -347,7 +347,44 @@ ronda.can = function ( right ) {
  *  botão não aparece nas preferências da barra
  * @param {Function} mod.isAvailable function ( ctx ) → boolean
  * @param {Function} mod.open function ( ctx, [options] )
+ * @param {Function} [mod.prefetch] function ( ctx ) → promessa opcional; o núcleo não espera por ela
+ *
+ * label e title podem ser getters (ex.: Próxima, Impugnar). Quem os lê fora do próprio
+ * módulo usa ronda.moduleProp e ronda.moduleAvailable: um módulo com erro não derruba a
+ * barra, a paleta, o diagnóstico nem as Preferências, e o console diz qual módulo falhou.
  */
+/**
+ * Rótulo ou dica de um módulo, lidos com segurança: um getter com erro devolve o id
+ * (rótulo) ou '' (dica) e registra no console qual módulo e qual campo falharam.
+ * @param {Object} m módulo
+ * @param {string} name 'label' ou 'title'
+ * @return {string}
+ */
+ronda.moduleProp = function ( m, name ) {
+	try {
+		return m[ name ] || '';
+	} catch ( e ) {
+		// eslint-disable-next-line no-console
+		console.error( '[Ronda] módulo "' + m.id + '": ' + name, e );
+		return name === 'label' ? String( m.id ) : '';
+	}
+};
+
+/**
+ * isAvailable( ctx ) de um módulo, com o erro isolado: um módulo que lança conta como
+ * indisponível e o console diz qual foi.
+ * @return {boolean}
+ */
+ronda.moduleAvailable = function ( m, ctx ) {
+	try {
+		return !!m.isAvailable( ctx );
+	} catch ( e ) {
+		// eslint-disable-next-line no-console
+		console.error( '[Ronda] módulo "' + m.id + '": isAvailable', e );
+		return false;
+	}
+};
+
 ronda.registerModule = function ( mod ) {
 	// Um id por módulo: getModule devolveria só o primeiro
 	if ( ronda.getModule( mod.id ) ) {
@@ -422,7 +459,11 @@ ronda.loadPageCategories = function () {
 				return c.title.replace( /^[^:]+:/, '' );
 			} );
 			return apiCategories.length > 0;
-		}, function () {
+		}, function ( code ) {
+			// Sem as categorias, os botões que dependem delas (Recusar ER, Impugnar, prazo da
+			// ESR) não aparecem nesta página: o console diz por quê, em vez de parecer "sem marcação"
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] categorias da página: a consulta falhou (wgCategories ausente)', code );
 			return false;
 		} );
 	} );
@@ -2669,13 +2710,7 @@ ronda.renderToolbar = function ( place ) {
 				return false;
 			}
 			// Um módulo com erro fica fora da barra, sem derrubar os demais
-			try {
-				return m.isAvailable( ctx );
-			} catch ( e ) {
-				// eslint-disable-next-line no-console
-				console.error( '[Ronda] módulo "' + m.id + '" ignorado:', e );
-				return false;
-			}
+			return ronda.moduleAvailable( m, ctx );
 		} ), tb.order );
 
 	if ( !available.length ) {
@@ -2715,8 +2750,8 @@ ronda.renderToolbar = function ( place ) {
 		$( '<button type="button"></button>' )
 			.addClass( 'ronda-btn ronda-btn-' + mod.id + ( mod.admin ? ' ronda-btn-admin' : '' ) + ( inMore( mod ) ? ' ronda-btn-mais-item' : '' ) )
 			.toggle( !inMore( mod ) )
-			.text( mod.label )
-			.attr( 'title', ( mod.title || '' ) + ( ctx && ctx.type === 'diff' && ronda.shortcuts && ronda.shortcuts.labelFor( mod.id )
+			.text( ronda.moduleProp( mod, 'label' ) )
+			.attr( 'title', ronda.moduleProp( mod, 'title' ) + ( ctx && ctx.type === 'diff' && ronda.shortcuts && ronda.shortcuts.labelFor( mod.id )
 				? ' [' + ronda.shortcuts.labelFor( mod.id ) + ']' : '' ) )
 			.on( 'click', function () {
 				mod.open( ctx );
@@ -2771,8 +2806,8 @@ ronda.renderToolbar = function ( place ) {
 			$( '<button type="button"></button>' )
 				.addClass( 'ronda-btn ronda-btn-' + mod.id + ' ronda-btn-addon-item' )
 				.hide()
-				.text( mod.label )
-				.attr( 'title', mod.title || '' )
+				.text( ronda.moduleProp( mod, 'label' ) )
+				.attr( 'title', ronda.moduleProp( mod, 'title' ) )
 				.on( 'click', function () {
 					mod.open( ctx );
 				} )
@@ -3272,13 +3307,7 @@ function toolbarEditor( cur, intro ) {
 
 	/** Rótulo ou dica de um botão: um getter com erro não derruba a lista toda */
 	function prop( m, name ) {
-		try {
-			return m[ name ] || '';
-		} catch ( e ) {
-			// eslint-disable-next-line no-console
-			console.error( '[Ronda] módulo "' + m.id + '": ' + name, e );
-			return name === 'label' ? m.id : '';
-		}
+		return ronda.moduleProp( m, name );
 	}
 
 	function row( m, conf ) {
@@ -4229,6 +4258,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.18.7', 'Fila ESR vencidas: quando a consulta falha, a fila avisa a falha em vez de dizer que não há nenhuma vencida' ],
  		[ '0.18.6', 'Mudanças recentes e páginas vigiadas: os links rápidos voltam a ficar no fim da linha da edição, e não embaixo dela' ],
 		[ '0.18.5', 'Celular com sessão iniciada: Recusar ER, Impugnar e o prazo da ESR voltam a aparecer (as categorias da página vêm da API)' ],
 		[ '0.18.4', 'Preferências abrem também no último item de uma fila aberta pelas Filas (antes davam erro); o botão Próxima não mostra mais posição além do fim' ],
@@ -4555,11 +4585,7 @@ function loadState() {
 		} ).join( ' / ' ), false ] );
 	}
 	rows.push( [ ronda.msg( 'core-diag-modulos' ), ronda.msg( 'core-diag-modulos-valor', ronda.modules.length, ronda.modules.filter( function ( m ) {
-		try {
-			return !!ronda.ctx && m.isAvailable( ronda.ctx );
-		} catch ( e ) {
-			return false;
-		}
+		return !!ronda.ctx && ronda.moduleAvailable( m, ronda.ctx );
 	} ).length ), ronda.modules.length > 0 ] );
 	if ( ronda.addons && ronda.addons.list().length ) {
 		rows.push( [ ronda.msg( 'core-diag-complementos' ), ronda.addons.list().map( function ( m ) {
@@ -5049,7 +5075,7 @@ ronda.forget = function ( key ) {
  */
 function prefetchModule( mod, ctx ) {
 	try {
-		if ( mod.prefetch && mod.isAvailable( ctx ) ) {
+		if ( mod.prefetch && ronda.moduleAvailable( mod, ctx ) ) {
 			mod.prefetch( ctx );
 		}
 	} catch ( e ) {
@@ -5077,9 +5103,11 @@ function schedulePrefetch( ctx ) {
 	}
 	// O básico do usuário (edições, grupos, bloqueio): uma consulta leve, já ao abrir, para
 	// as Informações mostrarem esses dados de imediato também no modo padrão ("ao passar o mouse")
-	if ( ronda.userPanel && ronda.userPanel.preload && ronda.userPanel.isAvailable( ctx ) ) {
+	if ( ronda.userPanel && ronda.userPanel.preload ) {
 		try {
-			ronda.userPanel.preload( ctx );
+			if ( ronda.userPanel.isAvailable( ctx ) ) {
+				ronda.userPanel.preload( ctx );
+			}
 		} catch ( e ) {
 			// eslint-disable-next-line no-console
 			console.warn( '[Ronda] pré-carregamento do usuário', e );
@@ -5226,17 +5254,10 @@ ronda.palette = ( function () {
 			list = [];
 
 		ronda.modules.forEach( function ( m ) {
-			var ok;
-
-			try {
-				ok = m.isAvailable( ctx );
-			} catch ( e ) {
-				ok = false;
-			}
-			if ( ok ) {
-				list.push( { id: 'mod:' + m.id, label: m.label, group: m.addon ? ronda.msg( 'core-complementos' )
+			if ( ronda.moduleAvailable( m, ctx ) ) {
+				list.push( { id: 'mod:' + m.id, label: ronda.moduleProp( m, 'label' ), group: m.addon ? ronda.msg( 'core-complementos' )
 					: m.admin ? ronda.msg( 'core-paleta-grupo-admin' ) : ronda.msg( 'core-paleta-grupo-acoes' ),
-					hint: m.title || '', run: function () {
+					hint: ronda.moduleProp( m, 'title' ), run: function () {
 						m.open( ctx );
 					} } );
 			}
@@ -5588,11 +5609,7 @@ ronda.shortcuts = ( function () {
 		}
 		mod = ronda.getModule( id );
 		if ( mod && ctx ) {
-			try {
-				if ( !mod.isAvailable( ctx ) ) {
-					return false;
-				}
-			} catch ( err ) {
+			if ( !ronda.moduleAvailable( mod, ctx ) ) {
 				return false;
 			}
 			mod.open( ctx );

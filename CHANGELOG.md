@@ -3,6 +3,15 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.18.7 — 20/12/2026
+Auditoria das camadas de infraestrutura (ambiente do MediaWiki, contrato dos módulos, isolamento de falhas, consultas, filas e testes).
+- **Fila ESR vencidas: falha não vira "nenhuma vencida".** Quando a listagem de todas as subcategorias vencidas falhava, a fila dizia "Nenhuma eliminação semirrápida vencida."; agora mostra "Não foi possível obter a lista". Se só algumas falham, as outras aparecem e o console diz qual subcategoria faltou. Nas filas com subcategorias, a subcategoria que falha também fica registrada no console.
+- **Um módulo com erro não derruba a barra nem a paleta.** A proteção da 0.18.4 valia só no editor da barra; a barra e a paleta (Ctrl+K) ainda liam rótulo e dica dos módulos sem proteção, e um getter com erro desfazia a barra inteira. Agora tudo passa por `ronda.moduleProp` e `ronda.moduleAvailable`, que isolam o erro e dizem no console qual módulo e qual campo falharam.
+- **Próxima com fila guardada inválida** (sessão antiga ou corrompida): ignorada, em vez de erro ao ler o rótulo ou a dica. Um item sem endereço não leva mais a ".../undefined".
+- **Categorias pela API (celular):** a falha da consulta fica registrada no console.
+- O pré-carregamento das Informações devolve uma promessa (o núcleo não espera por ela).
+- **Testes:** os três que falhavam às vezes (pré-carregamento das Informações e dois do limite de lote) e dois da Manutenção esperavam um tempo fixo; agora esperam a condição. `a.ate` falha, com a condição na mensagem, quando o prazo acaba (antes voltava calada).
+
 ## 0.18.6 — 20/12/2026
 - **Links rápidos nas mudanças recentes e nas páginas vigiadas fora do lugar.** Com os filtros ativos, cada linha da lista é uma tabela, com o marcador e o conteúdo como células; o `[reverter | +comentário | reverter todas]` ia direto no `li`, fora das células, e virava uma linha nova, embaixo da edição e à esquerda. Agora vai dentro do conteúdo (`.mw-changeslist-line-inner`), no fim da própria linha.
 ## 0.18.5 — 19/12/2026
