@@ -177,11 +177,19 @@ function criar( opts ) {
 		consultas: consultas,
 		/** Espera as promessas pendentes (jQuery 3 resolve de forma assíncrona) */
 		esperar: ( ms ) => new Promise( ( ok ) => setTimeout( ok, ms || 30 ) ),
-		/** Espera até a condição valer (ou o prazo acabar): para testes que dependem de vários passos assíncronos */
+		/**
+		 * Espera até a condição valer: para testes que dependem de vários passos assíncronos.
+		 * Prefira esta a esperar( ms ): um tempo fixo falha com a máquina ocupada.
+		 * Se o prazo acabar sem a condição valer, falha aqui, com a condição na mensagem
+		 * (antes voltava calada, e o erro aparecia depois, numa asserção sem relação clara).
+		 */
 		ate: async ( cond, prazo ) => {
 			const fim = Date.now() + ( prazo || 3000 );
 			while ( !cond() && Date.now() < fim ) {
 				await new Promise( ( ok ) => setTimeout( ok, 20 ) );
+			}
+			if ( !cond() ) {
+				throw new Error( 'a.ate: a condição não valeu em ' + ( prazo || 3000 ) + ' ms: ' + String( cond ).replace( /\s+/g, ' ' ).slice( 0, 200 ) );
 			}
 		},
 		escritas: ( acao ) => calls.filter( ( c ) => !acao || c.action === acao )

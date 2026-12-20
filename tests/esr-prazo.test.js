@@ -91,3 +91,58 @@ test( 'Impugnar ESR mostra o prazo', async () => {
 	await a.ate( () => a.$( '.ronda-imp-prazo' ).length );
 	assert.match( a.$( '.ronda-imp-prazo' ).text(), /Em eliminação semirrápida: (vence|vencida)/ );
 } );
+
+test( 'Fila ESR vencidas: falha nas consultas não vira "nenhuma vencida"', async () => {
+	const dia = ( n ) => {
+		const d = new Date( Date.now() - n * 864e5 );
+		return d.getUTCDate() + ' de ' + [ 'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro' ][ d.getUTCMonth() ];
+	};
+	const sub = ( n ) => 'Categoria:!Páginas para eliminação semirrápida/' + dia( n );
+	let falhar = () => true;
+	let $;
+	const a = criar( { rights: [ 'edit', 'delete' ], responder: ( p ) => {
+		if ( p.list === 'categorymembers' ) {
+			return falhar( p.cmtitle ) ? $.Deferred().reject( 'http' ).promise()
+				: { query: { categorymembers: [ { title: 'Ok', timestamp: '2026-01-01T00:00:00Z' } ] } };
+		}
+	} } );
+	const avisos = [];
+
+	$ = a.$;
+	a.window.console.warn = ( ...m ) => avisos.push( m.map( String ).join( ' ' ) );
+	const decidir = ( p ) => new Promise( ( res ) => p.then( ( v ) => res( { ok: v } ), ( e ) => res( { erro: e } ) ) );
+
+	// Todas as subcategorias vencidas falharam: a fila não pode dizer que está vazia
+	const todas = await decidir( a.ronda.lists.expiredEsr( [ { title: sub( 2 ), categoryinfo: { pages: 3 } }, { title: sub( 4 ), categoryinfo: { pages: 1 } } ] ) );
+	assert.ok( todas.erro, 'rejeita: a fila mostra "não foi possível obter a lista"' );
+
+	// Só uma falhou: as outras aparecem, e o console diz qual subcategoria faltou
+	falhar = ( t ) => t === sub( 4 );
+	const parte = await decidir( a.ronda.lists.expiredEsr( [ { title: sub( 2 ), categoryinfo: { pages: 3 } }, { title: sub( 4 ), categoryinfo: { pages: 1 } } ] ) );
+	assert.deepStrictEqual( Array.from( parte.ok, ( i ) => i.title ), [ 'Ok' ] );
+	assert.ok( avisos.some( ( w ) => w.includes( dia( 4 ) ) ), 'o aviso nomeia a subcategoria que falhou' );
+
+	// Nada vencido: lista vazia de verdade, sem consulta e sem erro
+	const nada = await decidir( a.ronda.lists.expiredEsr( [] ) );
+	assert.deepStrictEqual( Array.from( nada.ok ), [] );
+} );
+
+test( 'Fila ESR vencidas, de ponta a ponta: com as consultas falhando, a fila mostra a falha, não "nenhuma"', async () => {
+	let $;
+	const a = criar( { rights: [ 'edit', 'delete' ], responder: ( p ) => {
+		if ( p.prop === 'categoryinfo' ) {
+			return { query: { pages: String( p.titles ).split( '|' ).map( ( t ) => ( { title: t, categoryinfo: { pages: 2 } } ) ) } };
+		}
+		if ( p.list === 'categorymembers' ) {
+			return $.Deferred().reject( 'http' ).promise();
+		}
+	} } );
+
+	$ = a.$;
+	a.window.console.warn = () => {};
+	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
+	a.ronda.getModule( 'listar' ).open( a.ronda.ctx, 'ESRV' );
+	await a.ate( () => a.$( '#ronda-toolbar' ).text().length > 0 && !/Carregando…/.test( a.$( '#ronda-toolbar' ).text() ) );
+	assert.match( a.$( '#ronda-toolbar' ).text(), /Não foi possível obter a lista/ );
+	assert.doesNotMatch( a.$( '#ronda-toolbar' ).text(), /Nenhuma eliminação semirrápida vencida/ );
+} );

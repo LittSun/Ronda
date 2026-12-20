@@ -53,3 +53,23 @@ test( 'Filas: clicar num item guarda a fila na ordem mostrada', async () => {
 	assert.deepStrictEqual( s.items.map( ( i ) => i.title ), [ 'X1', 'X2' ] );
 	assert.strictEqual( s.pending, true );
 } );
+
+test( 'Próxima: fila guardada com formato inválido (sessão antiga ou corrompida) é ignorada, sem erro', () => {
+	const ruins = [
+		{ label: 'X', items: 'não é lista', index: 0 },
+		{ label: 'X', items: [ { href: '/wiki/A', title: 'A' } ], index: 5 },
+		{ label: 'X', items: [ { href: '/wiki/A', title: 'A' }, null ], index: 0 },
+		{ label: 'X', items: [ { href: '/wiki/A', title: 'A' } ], index: '0' }
+	];
+
+	ruins.forEach( ( r, i ) => {
+		const a = criar( { config: { wgPageName: 'A' } } );
+
+		a.window.sessionStorage.setItem( 'ronda-fila-atual', JSON.stringify( Object.assign( { t: Date.now(), pending: true }, r ) ) );
+		const m = a.ronda.getModule( 'proxima' );
+		assert.strictEqual( a.ronda.trail.current(), null, 'caso ' + i );
+		assert.strictEqual( m.isAvailable( a.ronda.ctx ), false, 'caso ' + i );
+		assert.strictEqual( m.title, '', 'caso ' + i );
+		assert.doesNotThrow( () => m.label, 'caso ' + i );
+	} );
+} );

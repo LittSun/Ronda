@@ -103,12 +103,13 @@ test( 'Informações: o pré-carregamento faz as consultas uma vez só', async (
 	const mod = a.ronda.getModule( 'info' );
 
 	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
-	mod.prefetch( a.ronda.ctx );
-	await a.esperar( 60 );
+	// Espera o pré-carregamento terminar de fato (antes: 60 ms fixos, que sob carga liam
+	// a contagem antes das consultas encadeadas, como a da qualidade automática)
+	await new Promise( ( ok ) => mod.prefetch( a.ronda.ctx ).then( ok ) );
 	const antes = a.consultas.length;
 
 	mod.open( a.ronda.ctx );
-	await a.esperar( 60 );
+	await a.ate( () => /por Criador/.test( a.$( '#ronda-toolbar' ).text() ) );
 	assert.ok( antes > 0 );
 	assert.strictEqual( a.consultas.length, antes, 'abrir não repete as consultas' );
 	assert.match( a.$( '#ronda-toolbar' ).text(), /por Criador/ );
@@ -136,12 +137,11 @@ test( 'Informações nas contribuições: só o usuário, com pré-carregamento'
 	const mod = a.ronda.getModule( 'info' );
 
 	a.$( 'body' ).append( '<div id="ronda-toolbar"></div>' );
-	mod.prefetch( a.ronda.ctx );
-	await a.esperar( 60 );
+	await new Promise( ( ok ) => mod.prefetch( a.ronda.ctx ).then( ok ) );
 	const antes = a.consultas.length;
 
 	mod.open( a.ronda.ctx );
-	await a.esperar( 60 );
+	await a.ate( () => /Edições: 5/.test( a.$( '#ronda-toolbar' ).text() ) );
 	assert.ok( antes > 0 );
 	assert.strictEqual( a.consultas.length, antes );
 	assert.match( a.$( '#ronda-toolbar' ).text(), /Edições: 5/ );

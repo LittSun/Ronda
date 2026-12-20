@@ -64,7 +64,7 @@ test( 'Manutenção: painéis Sugeridas (com o motivo) e Usadas recentemente no 
 	const a = ambienteManut( { 'userjs-ronda-recentes': JSON.stringify( [ 'parcial', 's-fontes' ] ) } );
 
 	a.ronda.getModule( 'manutencao' ).open( a.ronda.ctx );
-	await a.esperar( 60 );
+	await a.ate( () => a.$( '.ronda-tag-sug' ).length > 0 && a.$( '.ronda-tag-recent' ).length > 0 );
 	const $sug = a.$( '.ronda-tag-sug' );
 	const $rec = a.$( '.ronda-tag-recent' );
 
@@ -80,10 +80,10 @@ test( 'Manutenção: resumo com {{[[Pre:…]]}} e a marcação entra nas recente
 	const a = ambienteManut( {} );
 
 	a.ronda.getModule( 'manutencao' ).open( a.ronda.ctx );
-	await a.esperar( 60 );
+	await a.ate( () => a.$( '.ronda-tag-sug .ronda-tag input' ).length > 0 );
 	a.$( '.ronda-tag-sug .ronda-tag' ).first().find( 'input' ).prop( 'checked', true ).trigger( 'change' );
 	a.$( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.esperar( 60 );
+	await a.ate( () => a.escritas( 'edit' ).length > 0 && a.escritas( 'options' ).some( ( c ) => c.optionname === 'userjs-ronda-recentes' ) );
 
 	const ed = a.escritas( 'edit' )[ 0 ];
 	assert.match( ed.summary, /^Marcação: \{\{\[\[Pre:Sem-fontes\|Sem-fontes\]\]\}\}/ );

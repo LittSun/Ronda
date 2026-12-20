@@ -491,6 +491,8 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 }( window.ronda ) );
 ```
 
+`label` e `title` podem ser getters (como no Próxima). Fora do próprio módulo, leia-os com `ronda.moduleProp( m, 'label' | 'title' )` e chame `isAvailable` por `ronda.moduleAvailable( m, ctx )`: um getter ou um `isAvailable` com erro não derruba a barra, a paleta, o diagnóstico nem as Preferências, e o console diz qual módulo e qual campo falharam. Um getter deve funcionar também quando o módulo está indisponível (as Preferências leem todos). `prefetch( ctx )`, opcional, pode devolver uma promessa; o núcleo não espera por ela.
+
 ### Contexto (`ctx`)
 
 `type` (`view` · `edit` · `diff` · `rollback` · `contribs` · `special` · `other`), `isRevision` (versão antiga, `?oldid=`), `ns`, `page`, `title`, `exists`, `isRedirect`, `oldId`, `newId`, `targetUser`, `rights`.

@@ -3037,17 +3037,29 @@ function expiredEsr( subcats ) {
 		return a.esr.tagged - b.esr.tagged;
 	} ).slice( 0, 10 );
 
+	// Uma subcategoria que falha não derruba as outras, mas fica registrada (null); se todas
+	// falharem, a fila mostra a falha em vez de "nenhuma vencida" (antes, a falha virava lista vazia)
 	return $.when.apply( $, expired.map( function ( c ) {
 		return ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: c.title, cmtype: 'page', cmprop: 'title|timestamp', cmlimit: 50 } )
 			.then( function ( d ) {
 				return ( ( d.query || {} ).categorymembers || [] ).map( function ( x ) {
 					return $.extend( {}, x, { origin: categoryName( c.title ).replace( /^.*\//, '' ), esr: c.esr } );
 				} );
-			}, function () {
-				return $.Deferred().resolve( [] ).promise();
+			}, function ( code ) {
+				// eslint-disable-next-line no-console
+				console.warn( '[Ronda] fila ESR vencidas: não foi possível listar "' + c.title + '"', code );
+				return $.Deferred().resolve( null ).promise();
 			} );
 	} ) ).then( function () {
-		return [].concat.apply( [], [].slice.call( arguments ) );
+		var lists = [].slice.call( arguments ),
+			ok = lists.filter( function ( l ) {
+				return l !== null;
+			} );
+
+		if ( lists.length && !ok.length ) {
+			return $.Deferred().reject( 'ronda-esr-falhou' ).promise();
+		}
+		return [].concat.apply( [], ok );
 	} );
 }
 
@@ -3188,7 +3200,10 @@ function withSubcategories( list, category ) {
 			return ( ( d.query || {} ).categorymembers || [] ).map( function ( x ) {
 				return $.extend( {}, x, { origin: categoryName( c.title ) } );
 			} );
-		}, function () {
+		}, function ( code ) {
+			// A fila segue com a categoria principal e as outras subcategorias; o console diz qual faltou
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] fila "' + categoryName( category ) + '": não foi possível listar "' + c.title + '"', code );
 			return [];
 		} );
 	} ) ).then( function () {
@@ -4023,7 +4038,19 @@ var trail = {
 		try {
 			s = JSON.parse( window.sessionStorage.getItem( trail.KEY ) || 'null' );
 		} catch ( e ) {}
-		return s && Date.now() - s.t < trail.TTL ? s : null;
+		return trail.valid( s ) && Date.now() - s.t < trail.TTL ? s : null;
+	},
+
+	/**
+	 * Formato guardado: { label, items: [ { href, title } ], index, t }. Um valor de versão
+	 * antiga ou corrompido conta como fila nenhuma: os getters do botão (lidos também nas
+	 * Preferências) não podem ler items[ index ] de algo que não é lista.
+	 */
+	valid: function ( s ) {
+		return !!s && typeof s === 'object' && Array.isArray( s.items ) && s.items.every( function ( x ) {
+			return !!x && typeof x === 'object';
+		} ) && typeof s.index === 'number' && s.index >= 0 && s.index < s.items.length && Math.floor( s.index ) === s.index &&
+			typeof s.t === 'number';
 	},
 
 	write: function ( s ) {
@@ -4056,6 +4083,10 @@ var trail = {
 		var s = trail.current();
 
 		if ( !s || s.index >= s.items.length - 1 ) {
+			return;
+		}
+		// Item sem endereço (não deveria acontecer): fica onde está, em vez de abrir ".../undefined"
+		if ( !s.items[ s.index + 1 ].href ) {
 			return;
 		}
 		s.index++;

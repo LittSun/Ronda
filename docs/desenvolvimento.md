@@ -59,6 +59,13 @@ Dicas:
 - Para gravar de verdade, troque `dryRun: true` por `dryRun: false` no início do trecho, em páginas de teste.
 - As funções puras podem ser testadas direto no console, por exemplo `ronda.unlinkText( '[[Brasil|país]] e [[Brasil]]', 0, 'Brasil' )`.
 
+### Testes automáticos (`npm test`)
+
+- Para esperar um passo assíncrono, use `a.ate( () => condição )`, nunca `a.esperar( ms )` seguido de uma asserção sobre o resultado: as respostas passam por várias promessas encadeadas, e com a máquina ocupada (CI) um tempo fixo não basta. `a.ate` falha, com a condição na mensagem, se o prazo (3 s) acabar.
+- `a.esperar` serve só para conferir que algo **não** aconteceu, depois de já ter esperado, com `a.ate`, pelo estado de que se parte.
+- Uma função que dispara cargas em segundo plano (como o `prefetch` de um módulo) devolve a promessa delas, para o teste esperar o fim de fato.
+- Para conferir a estabilidade, rode a suíte várias vezes com a máquina ocupada, por exemplo com processos em laço ao lado (`for i in 1 2 3 4; do (while :; do :; done) & done`).
+
 ## Versões
 
 1. Suba o número em **dois** lugares: `version` em `src/Ronda-core.js` e em `package.json` (o `npm run verificar` acusa se ficarem diferentes).
