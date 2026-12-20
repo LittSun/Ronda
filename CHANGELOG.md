@@ -3,6 +3,8 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.18.6 — 20/12/2026
+- **Links rápidos nas mudanças recentes e nas páginas vigiadas fora do lugar.** Com os filtros ativos, cada linha da lista é uma tabela, com o marcador e o conteúdo como células; o `[reverter | +comentário | reverter todas]` ia direto no `li`, fora das células, e virava uma linha nova, embaixo da edição e à esquerda. Agora vai dentro do conteúdo (`.mw-changeslist-line-inner`), no fim da própria linha.
 ## 0.18.5 — 19/12/2026
 - **Celular com sessão iniciada**: **Recusar ER** e **Impugnar ER/ESR** não apareciam, e o prazo da ESR sumia do Informações e do Impugnar. Nessa versão do site (Minerva, com sessão iniciada), o MediaWiki não entrega as categorias da página (`wgCategories` chega `null`), e o Ronda achava que a página não tinha marcação. Agora, sem elas, o Ronda busca as categorias pela API ao montar a barra e acrescenta esses botões quando chegam (`ronda.pageCategories`, `ronda.loadPageCategories`).
 

@@ -5495,7 +5495,11 @@ function decorate( $root ) {
 				var $row = $( this ),
 					title = $row.find( 'a.mw-changeslist-title' ).first().text(),
 					user = userOf( $row ),
-					$target = $row.is( 'tr' ) ? $row.children( 'td' ).last() : $row;
+					// Com os filtros (RCFilters), a linha é uma tabela (display: table) e
+					// prefixo/conteúdo são células: um irmão solto delas vira outra linha,
+					// embaixo e à esquerda. Os links vão dentro do conteúdo.
+					$inner = $row.children( '.mw-changeslist-line-inner' ).first(),
+					$target = $row.is( 'tr' ) ? $row.children( 'td' ).last() : ( $inner.length ? $inner : $row );
 
 				if ( title && user ) {
 					$target.append( ' ', revertLinks( title, user ) );

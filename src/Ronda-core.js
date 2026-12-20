@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.18.5',
+		version: '0.18.6',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -4229,6 +4229,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+ 		[ '0.18.6', 'Mudanças recentes e páginas vigiadas: os links rápidos voltam a ficar no fim da linha da edição, e não embaixo dela' ],
 		[ '0.18.5', 'Celular com sessão iniciada: Recusar ER, Impugnar e o prazo da ESR voltam a aparecer (as categorias da página vêm da API)' ],
 		[ '0.18.4', 'Preferências abrem também no último item de uma fila aberta pelas Filas (antes davam erro); o botão Próxima não mostra mais posição além do fim' ],
 		[ '0.17.22', 'Reversão rápida mais rápida: no diff, o Ronda já deixa tudo pronto ao abrir; nas listas, ao passar o mouse sobre os links' ],
