@@ -4850,7 +4850,7 @@ var IMP = {
 
 /** 'er', 'esr' ou null, pelas categorias da página atual */
 function deletionKind( ctx ) {
-	var cats = mw.config.get( 'wgCategories' ) || [],
+	var cats = ronda.pageCategories(),
 		cur = String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' );
 
 	if ( !ctx || ctx.page !== cur ) {
