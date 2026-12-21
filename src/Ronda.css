@@ -1016,6 +1016,34 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-dialog-buttonpane .ui-button.
 	opacity: 0.5;
 }
 
+/* Botões dentro do formulário: o mesmo estilo plano do rodapé */
+html:not( .ronda-tema-original ) .ronda-dialog .ronda-form .ui-button {
+	font-weight: normal;
+	color: var( --color-base, #202122 ) !important;
+	background: transparent !important;
+	border: 1px solid var( --border-color-base, #a2a9b1 ) !important;
+	border-radius: 2px !important;
+	box-shadow: none !important;
+}
+
+html:not( .ronda-tema-original ) .ronda-dialog .ronda-form .ui-button.ui-state-hover,
+html:not( .ronda-tema-original ) .ronda-dialog .ronda-form .ui-button.ui-state-focus {
+	background: var( --background-color-interactive-subtle--hover, #eaecf0 ) !important;
+}
+
+html:not( .ronda-tema-original ) .ronda-dialog .ronda-form .ui-button.ui-state-disabled {
+	opacity: 0.5;
+}
+
+/* Espaçamento mais justo que o do rodapé; :where não briga com .ronda-chain e as setas das Preferências */
+:where( html:not( .ronda-tema-original ) .ronda-dialog .ronda-form ) .ui-button-text-only .ui-button-text {
+	padding: 0.3em 0.8em;
+}
+
+:where( html:not( .ronda-tema-original ) .ronda-dialog .ronda-form ) .ui-button-text-icon-primary .ui-button-text {
+	padding: 0.3em 0.8em 0.3em 2em;
+}
+
 /* ------------------------------------------------------------------ *
  * Modo escuro nativo (Vector 2022 / Minerva): skin-theme-clientpref-night,
  * ou "automático" com o sistema em modo escuro. O tema do jQuery UI do
