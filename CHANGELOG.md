@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.19.0 — 21/12/2026
+- **Botão Recarregar** nos avisos de que a página mudou desde que foi aberta: ao propor eliminação (rápida, semirrápida ou por consenso) de uma página que já tem marcação, e ao tentar eliminar uma página que já não existe. Como o Desfazer, o botão fica no próprio aviso, que agora demora mais para sumir. No formulário de edição, o aviso vem sem o botão, porque recarregar perderia o texto da caixa.
+
 ## 0.18.8 — 21/12/2026
 - **Botões dentro dos formulários no estilo do Ronda.** Antes, o estilo plano (borda cinza fina, sem degradê) valia só para os botões do rodapé dos diálogos. Agora vale também para os botões dentro do formulário, como "Outra regra" e o × de tirar regra na Eliminação rápida, os de adicionar do Lote e os das Preferências. No tema original, nada muda.
 - **Eliminação rápida: "Outra regra"** ganhou o estilo dos demais botões, com ícone de "+" (antes aparecia com o visual padrão do navegador).
