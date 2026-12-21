@@ -2352,7 +2352,7 @@ function open( ctx ) {
 			content = p.revisions ? p.revisions[ 0 ].slots.main.content : '';
 
 		if ( hasEliminationTag( content ) ) {
-			mw.notify( ronda.msg( 'paginas-ja-tem-marcacao-aviso' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+			ronda.notifyStale( ronda.msg( 'paginas-ja-tem-marcacao-aviso' ) );
 			return;
 		}
 
