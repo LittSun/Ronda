@@ -27,6 +27,7 @@ window.rondaMessages = {
 	'core-meta-tema': 'Tema:',
 	'core-tema': 'Tema (aparência da barra e das janelas)',
 	'core-desfazer': 'Desfazer',
+	'core-recarregar': 'Recarregar',
 	'core-desfazendo': 'desfazendo…',
 	'core-desfazer-uma': 'O Ronda fez 1 edição: $2.',
 	'core-desfazer-varias': 'O Ronda fez $1 edições: $2.',
