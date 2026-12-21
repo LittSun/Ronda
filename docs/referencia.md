@@ -504,6 +504,7 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.can( direito )` | Verifica um direito do usuário |
 | `ronda.post( params )` | POST com token CSRF e a etiqueta configurada |
 | `ronda.api` | Instância de `mw.Api` (`formatversion=2`) |
+| `ronda.me` | Nome de quem está usando o Ronda (`wgUserName`; `null` deslogado). Use-o em vez de ler `mw.config` |
 | `ronda.reasons( mensagem, ctx, [atualizar] )` | Grupos de motivos expandidos e em cache |
 | `ronda.notifyUser( usuário, título, texto, sumário )` | Nova seção na discussão do usuário |
 | `ronda.sequence( itens, fn, [aoAvançar] )` | Executa operações uma a uma, sem parar nos erros |

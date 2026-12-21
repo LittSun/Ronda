@@ -1734,7 +1734,7 @@ function showForm( ctx, user, isIP, blocks, reasonGroups, blockLog ) {
 		own = blocks.filter( function ( b ) {
 			return sameTarget( b.user, user );
 		} ),
-		me = mw.config.get( 'wgUserName' ),
+		me = ronda.me,
 		// Reversores só alteram os próprios bloqueios: sem um deles, o formulário começa como bloqueio novo
 		current = limited ? own.filter( function ( b ) {
 			return b.by === me;
@@ -2183,7 +2183,7 @@ ronda.registerModule( {
 	isAvailable: function ( ctx ) {
 		return !!ctx.targetUser
 			&& ronda.can( 'block' )
-			&& ctx.targetUser !== mw.config.get( 'wgUserName' );
+			&& ctx.targetUser !== ronda.me;
 	},
 	open: open
 } );
@@ -3140,7 +3140,7 @@ function openRights( ctx ) {
 			} ),
 			boxes = {},
 			$reason = ronda.ui.text( '', ronda.msg( 'admin-estatutos-motivo-dica' ) ),
-			cbWelcome = ronda.ui.checkbox( ronda.msg( 'admin-estatutos-mensagem' ), user !== mw.config.get( 'wgUserName' ) ),
+			cbWelcome = ronda.ui.checkbox( ronda.msg( 'admin-estatutos-mensagem' ), user !== ronda.me ),
 			$list = $( '<fieldset class="ui-widget-content ui-corner-all ronda-estatutos"></fieldset>' )
 				.append( $( '<legend></legend>' ).text( ronda.msg( 'admin-estatutos-grupos' ) ) ),
 			$dlg;

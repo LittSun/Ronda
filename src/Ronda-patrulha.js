@@ -1431,7 +1431,7 @@ function open( ctx, mode ) {
 }
 
 function isOther( ctx ) {
-	return !!ctx.targetUser && ctx.targetUser !== mw.config.get( 'wgUserName' );
+	return !!ctx.targetUser && ctx.targetUser !== ronda.me;
 }
 
 ronda.registerModule( {
@@ -2505,7 +2505,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 
 	// Ações em massa
 	// O mesmo diálogo do "Reverter várias" das contribuições, com as páginas em que o usuário está no topo
-	if ( act && act.top.length && ronda.can( 'edit' ) && user !== mw.config.get( 'wgUserName' ) ) {
+	if ( act && act.top.length && ronda.can( 'edit' ) && user !== ronda.me ) {
 		massAction( ronda.msg( 'patrulha-reverter-todas-no-topo', act.top.length ), '', function () {
 			ronda.quick.revertMany( $.extend( {}, ctx, { targetUser: user } ), act.top.map( function ( t ) {
 				return { title: t, revid: null };
@@ -2799,7 +2799,7 @@ var MAX = 10,
 	LISTS = [
 		{ id: 'PV', label: ronda.msg( 'patrulha-paginas-vigiadas' ), title: ronda.msg( 'patrulha-paginas-vigiadas-alteradas-recentemente' ), params: function () {
 			return { list: 'watchlist', wlprop: 'user|comment|title|sizes|ids', wlshow: '!bot', wltype: 'edit',
-				wlexcludeuser: mw.config.get( 'wgUserName' ), wllimit: MAX };
+				wlexcludeuser: ronda.me, wllimit: MAX };
 		}, key: 'watchlist', link: 'diff', empty: ronda.msg( 'patrulha-nenhuma-alteracao-recente' ) },
 		{ id: 'MR', label: ronda.msg( 'patrulha-mudancas-recentes' ), title: ronda.msg( 'patrulha-mudancas-recentes-nao-autopatrulhadas-no-dominio' ), params: function () {
 			return { list: 'recentchanges', rctype: 'edit', rcnamespace: 0, rcshow: '!autopatrolled',
@@ -5305,7 +5305,7 @@ ronda.registerModule( {
 	title: ronda.msg( 'patrulha-varias-dica' ),
 	order: 12,
 	isAvailable: function ( ctx ) {
-		return ctx.type === 'contribs' && !!ctx.targetUser && ctx.targetUser !== mw.config.get( 'wgUserName' ) &&
+		return ctx.type === 'contribs' && !!ctx.targetUser && ctx.targetUser !== ronda.me &&
 			ronda.can( 'edit' ) && mw.config.get( 'wgCanonicalSpecialPageName' ) === 'Contributions';
 	},
 	open: openRevertMany
@@ -5393,7 +5393,7 @@ function revertLinks( title, user, revid, baseId ) {
 		return $();
 	}
 	// Edição própria: desfazer na hora (sem confirmação de conta experiente nem aviso)
-	if ( user === mw.config.get( 'wgUserName' ) ) {
+	if ( user === ronda.me ) {
 		return $box.append( '[',
 			link( ronda.msg( 'patrulha-desfazer-propria' ), ronda.msg( baseId ? 'patrulha-desfazer-propria-diff-dica' : 'patrulha-desfazer-propria-dica' ), function () {
 				quick( $box, title, user, 'self', revid, baseId );

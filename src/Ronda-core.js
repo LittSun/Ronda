@@ -51,6 +51,9 @@ var uid = 0,
 	ronda = window.ronda = {
 		version: '0.19.1',
 		api: api,
+		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
+		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
+		me: mw.config.get( 'wgUserName' ),
 		modules: [],
 		ctx: null,
 		config: {
@@ -1508,7 +1511,7 @@ ronda.creatorInfo = function ( title ) {
 	} ).then( function ( data ) {
 		var revs = data.query.pages[ 0 ].revisions || [],
 			first = revs[ 0 ],
-			me = mw.config.get( 'wgUserName' ),
+			me = ronda.me,
 			creator = first && first.user;
 
 		if ( !creator || creator === me
@@ -5309,7 +5312,7 @@ ronda.palette = ( function () {
 				info.open( uctx );
 			} } );
 		}
-		if ( warn && ronda.can( 'edit' ) && name !== mw.config.get( 'wgUserName' ) ) {
+		if ( warn && ronda.can( 'edit' ) && name !== ronda.me ) {
 			list.push( { id: 'u-avisar', label: ronda.msg( 'core-paleta-avisar', name ), group: g, run: function () {
 				warn.open( $.extend( {}, uctx, { page: '' } ) );
 			} } );

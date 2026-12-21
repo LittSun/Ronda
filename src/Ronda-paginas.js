@@ -4692,7 +4692,7 @@ function prefetchInfo( ctx ) {
  */
 function openRequest( ctx, options ) {
 	var reqs = ronda.catalog.requests,
-		me = mw.config.get( 'wgUserName' ),
+		me = ronda.me,
 		isUserCtx = ronda.isUserContext( ctx ) && ctx.targetUser !== me,
 		$type = $( '<select></select>' ),
 		$target = ronda.ui.text( '', '' ),
@@ -5013,7 +5013,7 @@ function findProposer( title, kind ) {
 		rvlimit: 50
 	} ).then( function ( data ) {
 		var revs = ( data.query.pages[ 0 ] || {} ).revisions || [],
-			me = mw.config.get( 'wgUserName' ),
+			me = ronda.me,
 			tagged = null,
 			mine = false,
 			i;
@@ -5045,7 +5045,7 @@ function openImpugn( ctx ) {
 	}
 	findProposer( ctx.page, kind ).then( function ( info ) {
 		var k = IMP[ kind ],
-			me = mw.config.get( 'wgUserName' ),
+			me = ronda.me,
 			own = info.user === me,
 			inForm = ronda.inEditForm(),
 			// No formulário, vale o texto da caixa (pode já ter outras mudanças)
@@ -5209,7 +5209,7 @@ ronda.pending.register( 'impugnar', function ( a ) {
 function openDecline( ctx ) {
 	findProposer( ctx.page, 'er' ).then( function ( info ) {
 		// Quem marcou é você: o caminho é retirar a própria proposta (o diálogo do Impugnar)
-		if ( info.user && info.user === mw.config.get( 'wgUserName' ) ) {
+		if ( info.user && info.user === ronda.me ) {
 			openImpugn( ctx );
 			return;
 		}
@@ -5219,7 +5219,7 @@ function openDecline( ctx ) {
 
 function declineDialog( ctx, info ) {
 	( function () {
-		var me = mw.config.get( 'wgUserName' ),
+		var me = ronda.me,
 			inForm = ronda.inEditForm(),
 			content = inForm ? $( '#wpTextbox1' ).val() : info.content,
 			tags = deletionTemplates( content, 'er' ),
