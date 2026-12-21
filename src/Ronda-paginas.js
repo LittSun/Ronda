@@ -1729,7 +1729,7 @@ function opener( show ) {
 	return function ( ctx ) {
 		loadPage( ctx ).then( function ( page ) {
 			if ( hasTag( page.content ) ) {
-				mw.notify( ronda.msg( 'paginas-ja-tem-marcacao-aviso' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				ronda.notifyStale( ronda.msg( 'paginas-ja-tem-marcacao-aviso' ) );
 				return;
 			}
 			show( ctx, page );
