@@ -385,7 +385,7 @@ function open( ctx ) {
 			page = data.query.pages[ 0 ];
 
 		if ( page.missing ) {
-			mw.notify( ronda.msg( 'admin-a-pagina-nao-existe-talvez-ja' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+			ronda.notifyStale( ronda.msg( 'admin-a-pagina-nao-existe-talvez-ja' ) );
 			return;
 		}
 

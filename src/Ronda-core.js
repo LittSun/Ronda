@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.18.8',
+		version: '0.19.0',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -1032,6 +1032,25 @@ ronda.fail = function ( code, data ) {
 	mw.notify( msg, { type: 'error', title: ronda.msg( 'core-nome' ), autoHide: false } );
 };
 
+/**
+ * Aviso de que a página mudou desde que foi aberta (já marcada, já eliminada), com o
+ * botão Recarregar. No formulário de edição, sem o botão: recarregar perderia o texto.
+ * @param {string} text
+ */
+ronda.notifyStale = function ( text ) {
+	var $msg = $( '<div></div>' ).append( $( '<span></span>' ).text( text ) );
+
+	if ( !ronda.inEditForm() ) {
+		$msg.append( ' ', $( '<a href="#" role="button" class="ronda-reload"></a>' )
+			.text( ronda.msg( 'core-recarregar' ) )
+			.on( 'click', function ( ev ) {
+				ev.preventDefault();
+				location.reload();
+			} ) );
+	}
+	mw.notify( $msg, { type: 'warn', title: ronda.msg( 'core-nome' ), tag: 'ronda-stale', autoHideSeconds: 'long' } );
+};
+	
 /**
  * Limites das ações em lote (Lote, Desligar, Religar): acima de batch.max páginas
  * nada é feito; a partir de batch.confirmFrom (ou sempre, com o.always), pede confirmação.
@@ -4258,16 +4277,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
-		[ '0.18.8', 'Botões dentro dos formulários (como "Outra regra" na Eliminação rápida) no mesmo estilo dos botões do rodapé' ],
-		[ '0.18.8', 'Eliminação rápida: artigo criado no mesmo dia aparece como "hoje", e não "há 0 dia"' ],
-		[ '0.18.7', 'Fila ESR vencidas: quando a consulta falha, a fila avisa a falha em vez de dizer que não há nenhuma vencida' ],
- 		[ '0.18.6', 'Mudanças recentes e páginas vigiadas: os links rápidos voltam a ficar no fim da linha da edição, e não embaixo dela' ],
-		[ '0.18.5', 'Celular com sessão iniciada: Recusar ER, Impugnar e o prazo da ESR voltam a aparecer (as categorias da página vêm da API)' ],
-		[ '0.18.4', 'Preferências abrem também no último item de uma fila aberta pelas Filas (antes davam erro); o botão Próxima não mostra mais posição além do fim' ],
-		[ '0.18.3', 'Botão "Abrir" das investigações de conta limpa automaticamente a lista de contas ao iniciar a investigação do CheckUser.' ],
-		[ '0.18.2', 'Informações pela paleta (Ctrl+K): a página não aparece mais como inexistente quando o nome é digitado sem a maiúscula' ],
-		[ '0.18.1', 'Páginas novas pequenas sem desambiguações (nem as criadas como redirecionamento que viraram desambiguação)' ],
-		[ '0.18.0', 'Fila de ER com a coluna "Marcações removidas": páginas que saíram da eliminação rápida sem ser eliminadas, com quem tirou a marca, quando e com que resumo' ],
+		[ '0.19.0', 'Página já marcada para eliminação ou já eliminada: o aviso traz o botão Recarregar' ],
 ];
 
 /** Compara versões "a.b.c": negativo se a < b */
