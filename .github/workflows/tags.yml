@@ -1,0 +1,54 @@
+# Tags de versão: a cada push no main, se ronda.version (src/Ronda-core.js) mudou para
+# uma versão sem tag, cria a tag v<versão> nesse commit (ferramentas/tags-de-versao.sh).
+# Rodado à mão (aba Actions › Tags de versão › Run workflow), cria também as tags que
+# faltam no histórico inteiro, com a opção "todas".
+# As tags são criadas com o token do próprio workflow, que não dispara outros workflows:
+# o "Construir" não roda para elas (não cria versões no painel Releases). Uma versão no
+# painel continua saindo de uma tag enviada por uma pessoa (ver construir.yml).
+name: Tags de versão
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/Ronda-core.js'
+  workflow_dispatch:
+    inputs:
+      todas:
+        description: 'Criar as tags que faltam em todo o histórico'
+        type: boolean
+        default: true
+      simular:
+        description: 'Só listar o que seria criado'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tags-de-versao
+  cancel-in-progress: false
+
+jobs:
+  tags:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Criar as tags que faltam
+        env:
+          SIMULAR: ${{ github.event_name == 'workflow_dispatch' && inputs.simular && '1' || '' }}
+          TODAS: ${{ github.event_name == 'workflow_dispatch' && inputs.todas && '--todas' || '' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ferramentas/tags-de-versao.sh $TODAS | tee /tmp/criadas.txt
+          if [ -z "$SIMULAR" ] && [ -s /tmp/criadas.txt ]; then
+            git push origin --tags
+          fi
+          echo "Tags novas: $(grep -c . /tmp/criadas.txt || true)" >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/criadas.txt >> "$GITHUB_STEP_SUMMARY"

@@ -13,7 +13,8 @@
 # no ambiente "wiki" (que pode exigir aprovação), publica na wiki as páginas que
 # mudaram, com a senha de robô dos segredos WIKI_BOT_USER e WIKI_BOT_PASSWORD
 # (sem eles, a publicação é pulada).
-# Em tags v* (ex.: v1.0.0), anexa os arquivos à versão no GitHub.
+# Em tags v* (ex.: v1.0.0) enviadas por uma pessoa, ou rodado à mão numa tag, anexa os
+# arquivos à versão no GitHub (as tags do workflow "Tags de versão" não o disparam).
 name: Construir
 
 on:
