@@ -1421,7 +1421,8 @@ function showSpeedy( ctx, page ) {
 		$rules = $( '<div class="ronda-er-regras"></div>' ).append( $rule ),
 		// Mais regras: {{ER-múltipla}} (até ronda.speedy.MAX)
 		$more = $( '<button type="button" class="ronda-er-mais"></button>' ).text( ronda.msg( 'paginas-er-mais-uma-regra' ) )
-			.attr( 'title', ronda.msg( 'paginas-er-mais-uma-regra-dica' ) ),
+			.attr( 'title', ronda.msg( 'paginas-er-mais-uma-regra-dica' ) )
+			.button( { icons: { primary: 'ui-icon-plus' } } ),
 		$obs = ronda.ui.text( '', ronda.msg( 'paginas-observacao-para-quem-for-eliminar-opcional' ) ),
 		$warn = $( '<select></select>' ).append(
 			$( '<option value="er"></option>' ).text( ronda.msg( 'paginas-aviso-de-eliminacao-rapida-aviso-er' ) ),
