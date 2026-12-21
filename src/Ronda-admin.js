@@ -3140,7 +3140,7 @@ function openRights( ctx ) {
 			} ),
 			boxes = {},
 			$reason = ronda.ui.text( '', ronda.msg( 'admin-estatutos-motivo-dica' ) ),
-			cbWelcome = ronda.ui.checkbox( ronda.msg( 'admin-estatutos-mensagem' ), true ),
+			cbWelcome = ronda.ui.checkbox( ronda.msg( 'admin-estatutos-mensagem' ), user !== mw.config.get( 'wgUserName' ) ),
 			$list = $( '<fieldset class="ui-widget-content ui-corner-all ronda-estatutos"></fieldset>' )
 				.append( $( '<legend></legend>' ).text( ronda.msg( 'admin-estatutos-grupos' ) ) ),
 			$dlg;
