@@ -1033,6 +1033,25 @@ ronda.fail = function ( code, data ) {
 };
 
 /**
+ * Aviso de que a página mudou desde que foi aberta (já marcada, já eliminada), com o
+ * botão Recarregar. No formulário de edição, sem o botão: recarregar perderia o texto.
+ * @param {string} text
+ */
+ronda.notifyStale = function ( text ) {
+	var $msg = $( '<div></div>' ).append( $( '<span></span>' ).text( text ) );
+
+	if ( !ronda.inEditForm() ) {
+		$msg.append( ' ', $( '<a href="#" role="button" class="ronda-reload"></a>' )
+			.text( ronda.msg( 'core-recarregar' ) )
+			.on( 'click', function ( ev ) {
+				ev.preventDefault();
+				location.reload();
+			} ) );
+	}
+	mw.notify( $msg, { type: 'warn', title: ronda.msg( 'core-nome' ), tag: 'ronda-stale', autoHideSeconds: 'long' } );
+};
+	
+/**
  * Limites das ações em lote (Lote, Desligar, Religar): acima de batch.max páginas
  * nada é feito; a partir de batch.confirmFrom (ou sempre, com o.always), pede confirmação.
  * @param {number} count Páginas escolhidas
