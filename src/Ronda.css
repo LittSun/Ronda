@@ -571,6 +571,15 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-welcome {
 	margin: 0.1em 0.4em 0 0;
 }
 
+/* Links nas caixas de aviso e de erro: o tema do jQuery UI os pinta da cor do texto */
+html:not( .ronda-tema-original ) .ronda-msg a:not( .ui-button ) {
+	color: var( --color-progressive, #36c );
+}
+
+html:not( .ronda-tema-original ) .ronda-msg a:not( .ui-button ):visited {
+	color: var( --color-visited, #6a60b0 );
+}
+
 /* Opções de Manutenção e Avisar: caixas de seleção lado a lado */
 .ronda-form .ronda-tag {
 	display: inline-block;
