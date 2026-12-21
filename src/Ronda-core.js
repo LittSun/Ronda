@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.19.0',
+		version: '0.19.1',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -4277,6 +4277,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.19.1', 'Painel de informações: usuários com permissões avançadas agora poderão alterar os próprios estatutos' ],
 		[ '0.19.0', 'Página já marcada para eliminação ou já eliminada: o aviso traz o botão Recarregar' ],
 ];
 
