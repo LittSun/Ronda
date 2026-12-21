@@ -105,3 +105,16 @@ test( 'Ambiente de teste: a.ate falha com a condição na mensagem quando o praz
 	await assert.rejects( a.ate( () => false, 60 ), /a\.ate: a condição não valeu em 60 ms/ );
 	await a.ate( () => true, 60 );
 } );
+
+test( 'ronda.me: o nome de quem usa vem de wgUserName, e o código não lê mais wgUserName direto', () => {
+	const fs = require( 'node:fs' );
+	const path = require( 'node:path' );
+	const a = criar( { user: 'Alguém' } );
+
+	assert.strictEqual( a.ronda.me, 'Alguém' );
+	for ( const f of fs.readdirSync( path.join( __dirname, '../src' ) ).filter( ( n ) => n.endsWith( '.js' ) ) ) {
+		const leituras = fs.readFileSync( path.join( __dirname, '../src', f ), 'utf8' ).split( '\n' )
+			.filter( ( l ) => /mw\.config\.get\(\s*'wgUserName'\s*\)/.test( l ) && !/^\s*(\/\/|\*)/.test( l ) && !/^\s*me:/.test( l ) );
+		assert.deepStrictEqual( leituras, [], f + ': use ronda.me' );
+	}
+} );
