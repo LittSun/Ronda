@@ -1,7 +1,8 @@
 # Tags de versão: a cada push no main, se ronda.version (src/Ronda-core.js) mudou para
 # uma versão sem tag, cria a tag v<versão> nesse commit (ferramentas/tags-de-versao.sh).
 # Rodado à mão (aba Actions › Tags de versão › Run workflow), cria também as tags que
-# faltam no histórico inteiro, com a opção "todas".
+# faltam no histórico inteiro, com a opção "todas". Tags em commits antigos pedem o segredo
+# TAGS_TOKEN (token pessoal com Contents e Workflows de escrita); ver docs/desenvolvimento.md.
 # As tags são criadas com o token do próprio workflow, que não dispara outros workflows:
 # o "Construir" não roda para elas (não cria versões no painel Releases). Uma versão no
 # painel continua saindo de uma tag enviada por uma pessoa (ver construir.yml).
@@ -34,10 +35,14 @@ jobs:
   tags:
     runs-on: ubuntu-latest
     steps:
+      # Rodado à mão, usa o segredo TAGS_TOKEN, se existir: o token do workflow não pode criar
+      # tags em commits antigos com outra versão de um workflow (falta a permissão "workflows").
+      # Nos pushes do main fica o token do workflow, que não dispara o Construir na tag nova.
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           fetch-tags: true
+          token: ${{ github.event_name == 'workflow_dispatch' && secrets.TAGS_TOKEN || github.token }}
 
       - name: Criar as tags que faltam
         env:
