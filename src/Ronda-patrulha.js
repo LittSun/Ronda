@@ -2328,7 +2328,7 @@ function render( $panel, ctx, user, isIP, info, talk, extra, pending ) {
 		$actions.append( $( '<div></div>' ).append( action( bloquear, ctx, info && info.block ? ronda.msg( 'patrulha-alterar-bloqueio' ) : 'bloquear' ).addClass( 'ronda-up-main' ) ) );
 	}
 	// Estatutos: só para quem pode atribuir ou remover algum grupo
-	if ( !isIP && ronda.rights && user !== mw.config.get( 'wgUserName' ) ) {
+	if ( !isIP && ronda.rights ) {
 		ronda.rights.changeable().then( function ( cg ) {
 			if ( cg.all.length ) {
 				$actions.append( $( '<div></div>' ).append( $( '<a href="#" role="button" class="ronda-up-action ronda-up-admin"></a>' )
