@@ -1371,6 +1371,9 @@ function ageText( days ) {
 	if ( days >= 60 ) {
 		return ronda.msg( 'paginas-ha-meses', Math.floor( days / 30 ) );
 	}
+	if ( days < 1 ) {
+		return ronda.msg( 'paginas-hoje' );
+	}
 	return ronda.msg( 'paginas-ha-dias', days );
 }
 

@@ -829,6 +829,7 @@ window.rondaMessages = {
 	'paginas-ha-anos': 'há $1 {{PLURAL:$1|ano|anos}}',
 	'paginas-ha-meses': 'há $1 {{PLURAL:$1|mês|meses}}',
 	'paginas-ha-dias': 'há $1 {{PLURAL:$1|dia|dias}}',
+	'paginas-hoje': 'hoje',
 	'paginas-propor-a-eliminacao-rapida-desta-pagina': 'Propor a eliminação rápida desta página',
 	'paginas-esr': 'ESR',
 	'paginas-propor-a-eliminacao-semirrapida-desta-pagina': 'Propor a eliminação semirrápida desta página',

@@ -3,6 +3,11 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.18.8 — 21/12/2026
+- **Botões dentro dos formulários no estilo do Ronda.** Antes, o estilo plano (borda cinza fina, sem degradê) valia só para os botões do rodapé dos diálogos. Agora vale também para os botões dentro do formulário, como "Outra regra" e o × de tirar regra na Eliminação rápida, os de adicionar do Lote e os das Preferências. No tema original, nada muda.
+- **Eliminação rápida: "Outra regra"** ganhou o estilo dos demais botões, com ícone de "+" (antes aparecia com o visual padrão do navegador).
+- **Alerta de artigo antigo na Eliminação rápida:** um artigo criado no mesmo dia aparecia como "há 0 dia"; agora aparece "hoje" (por exemplo, uma página recém-criada).
+
 ## 0.18.7 — 20/12/2026
 Auditoria das camadas de infraestrutura (ambiente do MediaWiki, contrato dos módulos, isolamento de falhas, consultas, filas e testes).
 - **Fila ESR vencidas: falha não vira "nenhuma vencida".** Quando a listagem de todas as subcategorias vencidas falhava, a fila dizia "Nenhuma eliminação semirrápida vencida."; agora mostra "Não foi possível obter a lista". Se só algumas falham, as outras aparecem e o console diz qual subcategoria faltou. Nas filas com subcategorias, a subcategoria que falha também fica registrada no console.
