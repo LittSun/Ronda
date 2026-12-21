@@ -762,7 +762,7 @@ window.rondaMessages = {
 	'paginas-marca-inserida-no-texto-publique-a': 'Marca inserida no texto. Publique a edição para salvar.',
 	'paginas-a-marcacao-nao-foi-feita-veja': 'A marcação não foi feita; veja o registro.',
 	'paginas-escolha-a-regra': 'Escolha a regra…',
-	'paginas-er-mais-uma-regra': '+ Outra regra',
+	'paginas-er-mais-uma-regra': 'Outra regra',
 	'paginas-er-mais-uma-regra-dica': 'A página se enquadra em mais de uma regra: marca com {{ER-múltipla}} (basta uma regra valer)',
 	'paginas-er-tirar-regra': 'Tirar esta regra',
 	'paginas-observacao-para-quem-for-eliminar-opcional': 'Observação para quem for eliminar (opcional)',
