@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.18.8',
+		version: '0.18.9',
 		api: api,
 		modules: [],
 		ctx: null,
@@ -4277,6 +4277,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.18.9', 'Notificações de página marcada para eliminação ou já eliminada agora oferece botão "Recarregar"' ],
 		[ '0.18.8', 'Botões dentro dos formulários (como "Outra regra" na Eliminação rápida) no mesmo estilo dos botões do rodapé' ],
 		[ '0.18.8', 'Eliminação rápida: artigo criado no mesmo dia aparece como "hoje", e não "há 0 dia"' ],
 		[ '0.18.7', 'Fila ESR vencidas: quando a consulta falha, a fila avisa a falha em vez de dizer que não há nenhuma vencida' ],
