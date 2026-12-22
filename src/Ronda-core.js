@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.19.3',
+		version: '0.19.4',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -266,6 +266,44 @@ function getTargetUser( type ) {
 	// Páginas de usuário, discussão de usuário e Especial:Contribuições
 	return mw.config.get( 'wgRelevantUserName' ) || null;
 }
+
+/**
+ * Diff trocado sem recarregar a página (linha do tempo do histórico, navegação entre
+ * edições de outros scripts): o MediaWiki atualiza wgDiffOldId/wgDiffNewId e o cabeçalho,
+ * mas o ronda.ctx continuava com o diff de quando a página carregou, e os links desfaziam
+ * até a versão da esquerda antiga. Atualiza ctx.oldId, ctx.newId e o autor.
+ * @return {boolean} true se o diff mudou
+ */
+ronda.syncDiffContext = function () {
+	var ctx = ronda.ctx,
+		oldId = mw.config.get( 'wgDiffOldId' ) || null,
+		newId = mw.config.get( 'wgDiffNewId' ) || null;
+
+	if ( !ctx || ctx.type !== 'diff' || ctx.special === 'MobileDiff' || !newId ) {
+		return false;
+	}
+	if ( Number( oldId ) === Number( ctx.oldId ) && Number( newId ) === Number( ctx.newId ) ) {
+		return false;
+	}
+	ctx.oldId = oldId;
+	ctx.newId = newId;
+	ctx.targetUser = getTargetUser( 'diff' ) || ctx.targetUser;
+	return true;
+};
+
+/** Depois de o diff mudar: avisa os assistentes (links rápidos) e refaz a barra */
+ronda.onDiffChanged = function () {
+	if ( !ronda.started || !ronda.syncDiffContext() ) {
+		return false;
+	}
+	mw.hook( 'ronda.diffChanged' ).fire( ronda.ctx );
+	ronda.refreshToolbar();
+	return true;
+};
+
+mw.hook( 'wikipage.diff' ).add( function () {
+	ronda.onDiffChanged();
+} );
 
 ronda.buildContext = function ( rights ) {
 	var type,
@@ -4280,6 +4318,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.19.4', 'Diff trocado pela linha do tempo do histórico: os links rápidos acompanham o diff da tela' ],
 		[ '0.19.3', 'Reverter e desfazer num diff longo (mais de 50 edições) voltam à versão da esquerda, em vez de desistir' ],
 		[ '0.19.2', 'Religar: uma ligação cujo texto já é o título novo vira [[Novo]], sem repetir o texto ([[Novo|Novo]])' ],
 		[ '0.19.1', 'Painel de informações: usuários com permissões avançadas agora poderão alterar os próprios estatutos' ],
