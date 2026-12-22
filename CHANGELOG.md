@@ -3,9 +3,6 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
-## 0.19.4 — 22/12/2026
-- **Diff trocado sem recarregar a página** (linha do tempo do histórico e outras navegações): o Ronda guardava o diff de quando a página carregou, e "reverter", "desfazer" e "+comentário" voltavam à versão da esquerda antiga (em vez da que estava na tela), ou recusavam por ela estar longe demais. Agora o contexto acompanha o diff (`wikipage.diff`), os links do cabeçalho e a barra são refeitos, e um link que ficou do diff anterior não age: avisa e se atualiza.
-
 ## 0.19.3 — 22/12/2026
 - **Diff longo:** os links do diff (reverter, desfazer, +comentário) e o Reverter buscavam só as últimas 50 edições; com a versão da esquerda antes delas, não revertiam ("use o Reverter", que tinha o mesmo limite). Agora buscam as revisões até a versão da esquerda, seguindo a continuação da API (até 5000 edições, ou 50 000 com limites altos). A restauração de versão também marca como patrulhadas todas as edições que desfaz, não só as 50 últimas.
 - Se a versão da esquerda estiver além disso, a mensagem sugere "restaurar" na versão da esquerda.

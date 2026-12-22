@@ -5089,16 +5089,6 @@ function quick( $box, title, user, mode, revid, baseId ) {
 		pre = self ? null : prefetch( title, user, revid );
 
 	function go( reason ) {
-		// Diff trocado sem o aviso do MediaWiki: estes links são do diff anterior. Não age;
-		// refaz os links com o diff da tela
-		var shown = $box.data( 'rondaDiff' );
-
-		if ( shown && ( ronda.syncDiffContext() || Number( shown.oldId ) !== Number( ronda.ctx.oldId ) ||
-			Number( shown.newId ) !== Number( ronda.ctx.newId ) ) ) {
-			mw.notify( ronda.msg( 'patrulha-diff-mudou' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
-			mw.hook( 'ronda.diffChanged' ).fire( ronda.ctx );
-			return;
-		}
 		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : ronda.msg( 'patrulha-link-revertendo' ) );
 		revertNow( title, user, mode, reason, revid, pre, scope ).then( function ( plan ) {
 			title = plan.title || title;
@@ -5509,9 +5499,7 @@ function decorate( $root ) {
 	// Diff: links na versão nova (se for a atual) e "restaurar" na antiga
 	if ( ctx.type === 'diff' && links.diff ) {
 		if ( ctx.newId && ( !cur || Number( ctx.newId ) === Number( cur ) ) && !$( '#mw-diff-ntitle2 .ronda-quick' ).length ) {
-			// O diff destes links (todos, inclusive "reverter todas"): se a tela mudar, eles não agem
-			$( '#mw-diff-ntitle2' ).append( ' ', revertLinks( ctx.page, ctx.targetUser, null, ctx.oldId )
-				.data( 'rondaDiff', { oldId: ctx.oldId, newId: ctx.newId } ) );
+			$( '#mw-diff-ntitle2' ).append( ' ', revertLinks( ctx.page, ctx.targetUser, null, ctx.oldId ) );
 			// No diff da versão atual, a reversão é provável: pré-carrega já
 			if ( $( '#mw-diff-ntitle2 .ronda-quick-vandal' ).length ) {
 				annotate( $( '#mw-diff-ntitle2 .ronda-quick' ).last(), prefetch( ctx.page, ctx.targetUser ), ctx.targetUser );
@@ -5590,12 +5578,6 @@ function decorate( $root ) {
 			} );
 	}
 }
-
-// Diff trocado sem recarregar: os links do cabeçalho tinham a versão da esquerda antiga
-mw.hook( 'ronda.diffChanged' ).add( function () {
-	$( '#mw-diff-ntitle2 .ronda-quick, #mw-diff-otitle1 .ronda-quick' ).remove();
-	decorate( $( document ) );
-} );
 
 mw.hook( 'ronda.ready' ).add( function () {
 	decorate( $( document ) );
