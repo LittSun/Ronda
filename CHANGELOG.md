@@ -5,6 +5,7 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
 
 ## 0.19.2 — 22/12/2026
 - **Religar**: uma ligação cujo texto já era o título novo, como `[[Antigo|Novo]]`, virava `[[Novo|Novo]]`. Agora vira `[[Novo]]`, que mostra o mesmo texto, também com âncora (`[[Novo#Seção]]`) e com o ":" inicial (`[[:Novo]]`). Um texto diferente, mesmo só na maiúscula ou num sublinhado, é mantido.
+- **Faixa de novidades** (a que se abre depois de uma atualização): os links "histórico de versões", "fechar" e "não mostrar mais" estavam quase pretos, pela cor que o jQuery UI dá aos links de `.ui-state-highlight` (#777620). Agora são azuis como os links da wiki, também no modo escuro.
 
 ## 0.19.1 — 21/12/2026
 - **Painel de informações:** Usuários que podem alterar estatutos agora poderão editar seus próprios grupos de usuários dentro dos limites estabelecidos pelos grupos em que o usuário já se encontra.
