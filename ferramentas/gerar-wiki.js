@@ -29,6 +29,7 @@
 
 const fs = require( 'fs' );
 const path = require( 'path' );
+const crypto = require( 'crypto' );
 let acorn;
 
 try {
@@ -106,6 +107,20 @@ const target = BASE + 'Ronda-loader.js';
 
 fs.mkdirSync( out, { recursive: true } );
 
+// Código de cada arquivo (// @ronda-codigo) e, no núcleo, os códigos que ele espera dos demais
+// (// @ronda-arquivos): o carregador percebe arquivos de versões diferentes. O código vem do
+// conteúdo, para um arquivo que não mudou continuar igual (e não ser publicado de novo).
+const hashes = {};
+
+Object.keys( FILES ).filter( ( f ) => f.endsWith( '.js' ) && f !== 'Ronda-loader.js' && f !== 'Ronda-core.js' ).forEach( ( f ) => {
+	hashes[ f ] = crypto.createHash( 'sha1' ).update( stripJs( fs.readFileSync( path.join( dir, f ), 'utf8' ), f ) ).digest( 'hex' ).slice( 0, 10 );
+} );
+
+function stamp( f ) {
+	return f === 'Ronda-core.js' ? '// @ronda-arquivos ' + Object.keys( hashes ).map( ( h ) => h + '=' + hashes[ h ] ).join( ' ' ) + '\n'
+		: hashes[ f ] ? '// @ronda-codigo ' + hashes[ f ] + '\n' : '';
+}
+
 Object.keys( FILES ).forEach( ( f ) => {
 	const src = path.join( dir, f );
 	let code, text;
@@ -119,7 +134,7 @@ Object.keys( FILES ).forEach( ( f ) => {
 		text = '/* @target ' + target + ' */\n/* ' + FILES[ f ] + ' */\n' + cssLinks + '/* <nowiki> */\n'
 			+ stripCss( code ) + '\n/* </nowiki> */\n';
 	} else {
-		text = '// @target ' + target + '\n// ' + FILES[ f ] + '\n' + links
+		text = '// @target ' + target + '\n// ' + FILES[ f ] + '\n' + stamp( f ) + links
 			+ '//<nowiki>\n' + stripJs( code, f ) + '\n//</nowiki>\n';
 		acorn.parse( text, PARSE );
 	}

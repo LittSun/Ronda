@@ -271,7 +271,8 @@ function showForm( ctx, page, groups ) {
 	}
 
 	function submit() {
-		var reason = reasonFields.value();
+		var reason = reasonFields.value(),
+			current = [];
 
 		if ( !ronda.ui.require( reasonFields.$extra, !!reason ) ) {
 			return;
@@ -280,8 +281,16 @@ function showForm( ctx, page, groups ) {
 		ronda.ui.setBusy( $dlg, true );
 
 		// A página mudou desde que o diálogo abriu (ex.: marcação removida, texto reescrito)? Pergunta antes
-		ronda.api.get( { action: 'query', titles: ctx.page, prop: 'info' } ).then( function ( d ) {
-			var now = ( d.query.pages || [] )[ 0 ] || {};
+		// Os redirecionamentos também são lidos de novo: um deles pode ter virado artigo ou mudado de destino
+		ronda.api.get( { action: 'query', titles: ctx.page, prop: 'info|redirects', rdprop: 'title', rdlimit: 'max' } ).then( function ( d ) {
+			var now = ( d.query.pages || [] )[ 0 ] || {},
+				still = ( now.redirects || [] ).map( function ( r ) {
+					return r.title;
+				} );
+
+			current = redirects.filter( function ( r ) {
+				return still.indexOf( r.title ) !== -1;
+			} );
 
 			var go = function () {
 				return ronda.post( {
@@ -303,7 +312,7 @@ function showForm( ctx, page, groups ) {
 				return;
 			}
 
-			return ronda.sequence( redirects, function ( r ) {
+			return ronda.sequence( current, function ( r ) {
 				return ronda.post( {
 					action: 'delete',
 					title: r.title,
@@ -2402,25 +2411,63 @@ function sources( ctx ) {
 	return list;
 }
 
-/** Carrega { title, exists } de uma fonte */
+// Máximo de páginas de uma lista de títulos (criadas por um usuário ou digitada): dez consultas
+var LOAD_MAX = 500;
+
+/** Carrega { title, exists } de uma fonte; a lista vem com partial: true se há mais páginas */
 function loadPages( ctx, source, extra ) {
 	var gen;
 
 	function info( params ) {
 		return ronda.api.get( $.extend( { action: 'query', prop: 'info' }, params ) ).then( function ( d ) {
-			return ( d.query && d.query.pages || [] ).filter( function ( p ) {
+			return sorted( ( d.query && d.query.pages || [] ).filter( function ( p ) {
 				return !p.invalid;
 			} ).map( function ( p ) {
 				return { title: p.title, ns: p.ns, exists: !p.missing };
-			} ).sort( function ( a, b ) {
-				return a.title.localeCompare( b.title, 'pt' );
-			} );
+			} ), !!d[ 'continue' ] );
 		} );
+	}
+
+	/** Em ordem alfabética; list.partial = há mais páginas do que as da lista */
+	function sorted( list, partial ) {
+		list.sort( function ( a, b ) {
+			return a.title.localeCompare( b.title, 'pt' );
+		} );
+		list.partial = partial;
+		return list;
+	}
+
+	/** Uma lista de títulos, em consultas de 50, até LOAD_MAX */
+	function byTitles( titles, more ) {
+		var out = [],
+			seen = {},
+			take;
+
+		titles = titles.filter( function ( t ) {
+			return seen[ t ] ? false : ( seen[ t ] = true );
+		} );
+		take = titles.slice( 0, LOAD_MAX );
+
+		function step( i ) {
+			if ( i >= take.length ) {
+				return $.Deferred().resolve( sorted( out, more || titles.length > take.length ) ).promise();
+			}
+			return info( { titles: take.slice( i, i + 50 ).join( '|' ) } ).then( function ( list ) {
+				// "wikipédia:X" e "Wikipédia:X" são a mesma página
+				out = out.concat( list.filter( function ( p ) {
+					return !out.some( function ( o ) {
+						return o.title === p.title;
+					} );
+				} ) );
+				return step( i + 50 );
+			} );
+		}
+		return step( 0 );
 	}
 
 	if ( source === 'manual' ) {
 		gen = parseTitles( extra );
-		return gen.length ? info( { titles: gen.slice( 0, 50 ).join( '|' ) } ) : $.Deferred().resolve( [] ).promise();
+		return byTitles( gen );
 	}
 	if ( source === 'links' ) {
 		return info( { generator: 'links', titles: ctx.page, gpllimit: 'max' } );
@@ -2445,7 +2492,7 @@ function loadPages( ctx, source, extra ) {
 				return c.title;
 			} );
 
-			return titles.length ? info( { titles: titles.slice( 0, 50 ).join( '|' ) } ) : [];
+			return byTitles( titles, !!d[ 'continue' ] );
 		} );
 }
 
@@ -2630,6 +2677,7 @@ function openBatch( ctx, options ) {
 			$extraRow = ronda.ui.row( ronda.msg( 'admin-paginas' ), $extra ),
 			$load = $( '<button type="button"></button>' ).text( ronda.msg( 'admin-carregar-paginas' ) ),
 			$list = $( '<div class="ui-widget-content ui-corner-all ronda-list"></div>' ).hide(),
+			$partial = $( '<div class="ronda-lote-parcial"></div>' ),
 			// Filtros: aparecem depois de carregar as páginas
 			filters = filtersPanel( function () {
 				renderList();
@@ -2753,6 +2801,7 @@ function openBatch( ctx, options ) {
 			$load.button( 'disable' );
 			loadPages( ctx, $source.val(), $extra.val() ).then( function ( list ) {
 				pages = list;
+				$partial.empty().append( list.partial ? ronda.ui.message( 'highlight', ronda.msg( 'admin-lote-lista-parcial', list.length ) ) : null );
 				filters.setPages( pages );
 				refreshUserTalk();
 				renderList();
@@ -2892,6 +2941,32 @@ function openBatch( ctx, options ) {
 			}, function () {} );
 		}
 
+		/**
+		 * A API remove toda proteção que não vier no pedido (ex.: carregamento de um ficheiro) e
+		 * a cascata. Lê as atuais e acrescenta as que esta janela não altera, com o prazo delas.
+		 * Se a leitura falhar, a página não é protegida e aparece como falha.
+		 */
+		function keepOthers( title, list ) {
+			return ronda.api.get( { action: 'query', titles: title, prop: 'info', inprop: 'protection' } ).then( function ( d ) {
+				var cascade = false,
+					types = list.map( function ( x ) {
+						return x[ 0 ];
+					} );
+
+				list = list.slice();
+				( ( ( d.query.pages || [] )[ 0 ] || {} ).protection || [] ).forEach( function ( x ) {
+					if ( x.source ) {
+						return; // herdada em cascata de outra página
+					}
+					cascade = cascade || !!x.cascade;
+					if ( types.indexOf( x.type ) === -1 ) {
+						list.push( [ x.type, x.level, x.expiry ] );
+					}
+				} );
+				return { list: list, cascade: cascade };
+			} );
+		}
+
 		function runBatch( a, chosen, reason, expiry, rest ) {
 			ronda.ui.runner( $dlg, $progress, $log, apiError )( chosen.map( function ( p ) {
 				return { label: ( a === 'delete' ? ronda.msg( 'admin-eliminando' ) : a === 'undelete' ? ronda.msg( 'admin-restaurando' ) : ronda.msg( 'admin-protegendo' ) ) + p.title, fn: function () {
@@ -2905,12 +2980,21 @@ function openBatch( ctx, options ) {
 						return ronda.post( { action: 'undelete', title: p.title, reason: reason } );
 					}
 					protections = p.exists
-						? 'edit=' + $editLevel.val() + '|move=' + $moveLevel.val()
-						: 'create=' + $editLevel.val();
-					return ronda.post( { action: 'protect', title: p.title, protections: protections, expiry: expiry, reason: reason } );
+						? [ [ 'edit', $editLevel.val(), expiry ], [ 'move', $moveLevel.val(), expiry ] ]
+						: [ [ 'create', $editLevel.val(), expiry ] ];
+					return keepOthers( p.title, protections ).then( function ( all ) {
+						return ronda.post( { action: 'protect', title: p.title,
+							protections: all.list.map( function ( x ) {
+								return x[ 0 ] + '=' + x[ 1 ];
+							} ).join( '|' ),
+							expiry: all.list.map( function ( x ) {
+								return x[ 2 ];
+							} ).join( '|' ),
+							cascade: all.cascade, reason: reason } );
+					} );
 				} };
-			} ), function ( done ) {
-				mw.notify( done ? ronda.msg( 'admin-lote-concluido' ) : ronda.msg( 'admin-lote-interrompido-veja-o-registro' ), { type: done ? 'success' : 'error', title: ronda.msg( 'core-nome' ) } );
+			} ), function ( done, logger, info ) {
+				ronda.ui.notifyFinish( done, info, ronda.msg( 'admin-lote-concluido' ), ronda.msg( 'admin-lote-interrompido-veja-o-registro' ) );
 				ronda.batchRest( ( rest || [] ).map( function ( p ) {
 					return p.title;
 				} ) );
@@ -2924,6 +3008,7 @@ function openBatch( ctx, options ) {
 			content: $( '<div></div>' ).append(
 				ronda.ui.row( ronda.msg( 'admin-origem' ), $source ), $extraRow,
 				$( '<div class="ronda-refresh"></div>' ).append( $load ),
+				$partial,
 				$filters,
 				$list,
 				ronda.ui.row( ronda.msg( 'admin-acao' ), $action ), cbTalk.$element, cbUserTalk.$element, $protectBox,
