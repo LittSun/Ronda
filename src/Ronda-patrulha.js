@@ -54,6 +54,11 @@ function talkTitle( user ) {
 	return mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user;
 }
 
+/** A página aberta é a discussão do usuário (não uma subpágina dela) */
+function onTalkOf( user ) {
+	return mw.config.get( 'wgNamespaceNumber' ) === 3 && String( mw.config.get( 'wgTitle' ) || '' ).replace( /_/g, ' ' ) === user;
+}
+
 /* ================================================================== *
  * Funções puras
  * ================================================================== */
@@ -1053,8 +1058,9 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				return summaryFor( c.item, c.level );
 			} ).join( '; ' );
 
+		// Boas-vindas no topo da discussão, antes de tudo, como no FastButtons e no Reversão e Avisos
 		if ( welcome ) {
-			parts.unshift( '{{subst:' + ( isIP ? ronda.catalog.welcome.ip : ronda.catalog.welcome.user ) + '}} ~~' + '~~' );
+			top.unshift( '{{subst:' + ( isIP ? ronda.catalog.welcome.ip : ronda.catalog.welcome.user ) + '}} ~~' + '~~' );
 			summary = 'Bem vindo + ' + summary;
 		}
 		return { top: top, parts: parts, summary: summary };
@@ -1276,9 +1282,14 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		} );
 
 		$dlg.dialog( 'option', 'buttons', [ {
-			text: ronda.msg( 'patrulha-abrir-a-discussao-do-usuario' ),
+			// Já na discussão do usuário: recarregar mostra o aviso; abrir de novo seria o mesmo
+			text: onTalkOf( user ) ? ronda.msg( 'patrulha-recarregar-a-pagina' ) : ronda.msg( 'patrulha-abrir-a-discussao-do-usuario' ),
 			click: function () {
-				location.href = mw.util.getUrl( talkTitle( user ) );
+				if ( onTalkOf( user ) ) {
+					location.reload();
+				} else {
+					location.href = mw.util.getUrl( talkTitle( user ) );
+				}
 			}
 		}, {
 			text: mode === 'revert' ? ronda.msg( 'patrulha-abrir-a-pagina' ) : ronda.msg( 'core-fechar' ),

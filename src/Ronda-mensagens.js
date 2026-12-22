@@ -364,6 +364,7 @@ window.rondaMessages = {
 	'patrulha-concluido': 'Concluído.',
 	'patrulha-nao-concluido-veja-o-registro': 'Não concluído; veja o registro.',
 	'patrulha-abrir-a-discussao-do-usuario': 'Abrir a discussão do usuário',
+	'patrulha-recarregar-a-pagina': 'Recarregar a página',
 	'patrulha-abrir-a-pagina': 'Abrir a página',
 	'patrulha-reverter-titulo': 'Reverter — ',
 	'patrulha-avisar-titulo': 'Avisar — ',

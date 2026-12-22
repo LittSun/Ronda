@@ -67,7 +67,7 @@ Substitui os avisos do Reversão e Avisos e o menu "Aviso" do FastButtons, com u
   
   A ficha mostra o último nível recebido (ex.: "Vandalismo · 2") e o menu já vem no nível seguinte. Depois do terceiro aviso, o Ronda sugere o bloqueio: abre o módulo Bloquear para quem pode bloquear ou leva aos pedidos de notificação de vandalismo.
 - Os resumos seguem o padrão do Reversão e Avisos ("Segundo aviso sobre vandalismo"), para que o histórico continue legível pelas duas ferramentas durante a transição.
-- Boas-vindas opcionais junto do aviso (o "bv+1" do Reversão e Avisos); a opção vem marcada quando a discussão ainda não existe.
+- Boas-vindas opcionais junto do aviso (o "bv+1" do Reversão e Avisos), no topo da discussão; a opção vem marcada quando a discussão ainda não existe. Ao terminar, na própria discussão do usuário, o botão é "Recarregar a página".
 - Avisos só para IPs ou só para contas aparecem conforme o caso.
 - **Favoritos**: a estrela ao lado de cada aviso o põe no grupo **Favoritos**, no topo da lista, no Avisar e no Reverter. A lista fica salva na conta (opção `userjs-ronda-favoritos`, separada das preferências) e vale em qualquer navegador.
 - **Nome impróprio**: aviso, com observação opcional (parâmetro 1 da predefinição, como no FastButtons), e, opcionalmente, pedido em WP:Pedidos/Revisão de nomes de usuário (marcado por padrão no caso ofensivo/difamatório).
