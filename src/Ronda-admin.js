@@ -2026,6 +2026,11 @@ function showForm( ctx, user, isIP, blocks, reasonGroups, blockLog ) {
 
 			return notifyBlock( user, tpl, expiryLabel, reason, !!params.partial ).then( function () {
 				mw.notify( ronda.msg( 'admin-usuario-notificado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			}, function ( code, data ) {
+				// O bloqueio já foi feito: o diálogo fecha (repetir criaria outro bloqueio)
+				mw.notify( ronda.msg( 'admin-bloqueado-sem-notificacao', user, ronda.errorText( code, data ) ),
+					{ type: 'warn', autoHide: false, title: ronda.msg( 'core-nome' ) } );
+				return $.Deferred().resolve().promise();
 			} );
 		} ).then( function () {
 			ronda.ui.close( $dlg );
@@ -2427,7 +2432,8 @@ function loadPages( ctx, source, extra ) {
 		gen = String( extra || '' ).trim();
 		return gen ? info( {
 			generator: 'allpages',
-			gapprefix: gen.replace( /^[^:]+:/, '' ),
+			// Sem domínio reconhecido, o ":" é do próprio título ("Star Wars: …")
+			gapprefix: ronda.quick && ronda.quick.nsOf( gen ) ? gen.replace( /^[^:]+:\s*/, '' ) : gen,
 			gapnamespace: ronda.quick ? ronda.quick.nsOf( gen ) : 0,
 			gaplimit: 'max'
 		} ) : $.Deferred().resolve( [] ).promise();
@@ -2818,36 +2824,59 @@ function openBatch( ctx, options ) {
 		}
 
 		/** Das páginas escolhidas, as PDUs principais de contas existentes ou de IPs */
+		// As páginas de usuário principais (domínio 2) dessas contas ficam com keepTalk: saem
+		// sem levar a discussão junto (deletetalk), que seria a mesma PDU por outro caminho.
+		// Pelo número do domínio, não pelo nome: a API devolve "Usuária Discussão:…"
 		function keptUserTalks( list ) {
-			var talk = mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':',
+			var exists = {},
 				roots = list.filter( function ( p ) {
-					return p.title.indexOf( talk ) === 0 && p.title.indexOf( '/' ) === -1;
+					return ( p.ns === 2 || p.ns === 3 ) && p.title.indexOf( '/' ) === -1;
 				} ),
-				names = roots.map( function ( p ) {
-					return p.title.slice( talk.length );
-				} ).filter( function ( n ) {
-					return !mw.util.isIPAddress( n, true );
-				} );
+				names = [],
+				reqs = [];
 
-			if ( !roots.length ) {
-				return $.Deferred().resolve( [] ).promise();
+			function owner( p ) {
+				return p.title.slice( p.title.indexOf( ':' ) + 1 );
 			}
-			return ( names.length ? ronda.api.get( { action: 'query', list: 'users', ususers: names.slice( 0, 50 ).join( '|' ) } ) : $.Deferred().resolve( {} ).promise() ).then( function ( d ) {
-				var exists = {};
 
-				( ( d.query || {} ).users || [] ).forEach( function ( u ) {
-					if ( !u.missing && !u.invalid ) {
-						exists[ u.name ] = true;
-					}
+			roots.forEach( function ( p ) {
+				var n = owner( p );
+
+				p.keepTalk = false;
+				if ( mw.util.isIPAddress( n, true ) ) {
+					exists[ n ] = true;
+				} else if ( names.indexOf( n ) === -1 ) {
+					names.push( n );
+				}
+			} );
+			while ( names.length ) {
+				reqs.push( names.splice( 0, 50 ) );
+			}
+			return $.when.apply( $, reqs.map( function ( group ) {
+				return ronda.api.get( { action: 'query', list: 'users', ususers: group.join( '|' ) } ).then( function ( d ) {
+					var known = {};
+
+					( ( d.query || {} ).users || [] ).forEach( function ( u ) {
+						known[ u.name ] = u;
+					} );
+					// Só conta como inexistente quem a API disse que não existe
+					group.forEach( function ( n ) {
+						exists[ n ] = !( known[ n ] && ( known[ n ].missing || known[ n ].invalid ) );
+					} );
+				}, function () {
+					// Sem a consulta, por segurança, nenhuma PDU principal é eliminada
+					group.forEach( function ( n ) {
+						exists[ n ] = true;
+					} );
+					return $.Deferred().resolve().promise();
+				} );
+			} ) ).then( function () {
+				roots.forEach( function ( p ) {
+					p.keepTalk = p.ns === 2 && exists[ owner( p ) ];
 				} );
 				return roots.filter( function ( p ) {
-					var n = p.title.slice( talk.length );
-
-					return mw.util.isIPAddress( n, true ) || exists[ n ];
+					return p.ns === 3 && exists[ owner( p ) ];
 				} );
-			}, function () {
-				// Sem a consulta, por segurança, nenhuma PDU principal é eliminada
-				return roots;
 			} );
 		}
 
@@ -2870,7 +2899,7 @@ function openBatch( ctx, options ) {
 
 					if ( a === 'delete' ) {
 						return ronda.post( { action: 'delete', title: p.title, reason: reason,
-							deletetalk: p.ns === 2 ? cbUserTalk.isChecked() : cbTalk.isChecked() } );
+							deletetalk: p.ns === 2 ? cbUserTalk.isChecked() && !p.keepTalk : cbTalk.isChecked() } );
 					}
 					if ( a === 'undelete' ) {
 						return ronda.post( { action: 'undelete', title: p.title, reason: reason } );
@@ -2985,6 +3014,32 @@ function revdelParams( o ) {
 	} : null;
 }
 
+/**
+ * action=revisiondelete não devolve erro quando não consegue ocultar: a resposta traz
+ * status "Fail", no todo ou por item. Rejeita com 'ronda-revdel' e os motivos.
+ */
+function revdelResult( res ) {
+	var r = ( res && res.revisiondelete ) || {},
+		all = [ r ].concat( r.items || [] ),
+		why = [];
+
+	if ( !all.some( function ( x ) {
+		return x.status === 'Fail';
+	} ) ) {
+		return res;
+	}
+	all.forEach( function ( x ) {
+		( x.errors || [] ).forEach( function ( e ) {
+			var text = e.text || e.html || e.code || e.message;
+
+			if ( text && why.indexOf( text ) === -1 ) {
+				why.push( text );
+			}
+		} );
+	} );
+	return $.Deferred().reject( 'ronda-revdel', why.join( ', ' ) || '?' ).promise();
+}
+
 function openRevdel( ctx ) {
 	var canSuppress = ronda.can( 'suppressrevision' ),
 		cbContent = ronda.ui.checkbox( ronda.msg( 'admin-ocultar-conteudo' ), true ),
@@ -3015,14 +3070,18 @@ function openRevdel( ctx ) {
 				return;
 			}
 			ronda.ui.setBusy( $dlg, true );
-			ronda.post( params ).then( function () {
+			ronda.post( params ).then( revdelResult ).then( function () {
 				mw.notify( ronda.msg( params.suppress === 'yes' ? 'admin-ocultar-suprimida' : 'admin-ocultar-feito', ctx.newId ),
 					{ type: 'success', title: ronda.msg( 'core-nome' ) } );
 				ronda.ui.close( $dlg );
 				location.reload();
 			}, function ( code, data ) {
 				ronda.ui.setBusy( $dlg, false );
-				ronda.fail( code, data );
+				if ( code === 'ronda-revdel' ) {
+					mw.notify( ronda.msg( 'admin-ocultar-falhou', ctx.newId, data ), { type: 'error', autoHide: false, title: ronda.msg( 'core-nome' ) } );
+				} else {
+					ronda.fail( code, data );
+				}
 			} );
 		}
 

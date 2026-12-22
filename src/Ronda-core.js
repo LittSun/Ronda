@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.21.0',
+		version: '0.21.1',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -284,7 +284,9 @@ ronda.syncDiffContext = function () {
 		oldId = mw.config.get( 'wgDiffOldId' ) || null,
 		newId = mw.config.get( 'wgDiffNewId' ) || null;
 
-	if ( !ctx || ctx.type !== 'diff' || ctx.special === 'MobileDiff' || !newId ) {
+	// ctx.hosted: diff de outra página, mostrado por outra ferramenta (ronda.contextFor); o
+	// diff do mw.config é o da página aberta, não o dele
+	if ( !ctx || ctx.type !== 'diff' || ctx.hosted || ctx.special === 'MobileDiff' || !newId ) {
 		return false;
 	}
 	if ( Number( oldId ) === Number( ctx.oldId ) && Number( newId ) === Number( ctx.newId ) ) {
@@ -292,7 +294,9 @@ ronda.syncDiffContext = function () {
 	}
 	ctx.oldId = oldId;
 	ctx.newId = newId;
-	ctx.targetUser = getTargetUser( 'diff' ) || ctx.targetUser;
+	// Autor oculto (ou cabeçalho sem autor): fica sem alvo. O do diff anterior levaria o
+	// Avisar e o Bloquear a outra pessoa
+	ctx.targetUser = getTargetUser( 'diff' );
 	return true;
 };
 
@@ -451,12 +455,23 @@ ronda.registerModule = function ( mod ) {
 	if ( typeof mod.open === 'function' && !mod.open.rondaLocked ) {
 		mod.open = ( function ( open ) {
 			var f = function ( ctx ) {
+				var args = [].slice.call( arguments );
+
+				if ( ctx && ctx === ronda.ctx ) {
+					// Diff trocado sem o aviso do MediaWiki: abre com o que está na tela
+					ronda.onDiffChanged();
+				}
 				if ( ronda.lockedFor( mod, ctx ) ) {
 					mw.notify( ronda.msg( ronda.keptUserTalk( ctx ) && ronda.DELETION_MODULES.indexOf( mod.id ) !== -1 ? 'core-pdu-nao-elimina' : 'core-blindada',
 						ctx.page || ctx.title ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
 					return;
 				}
-				return open.apply( this, arguments );
+				// Uma cópia: syncDiffContext muda o ronda.ctx quando o diff da tela muda, e um
+				// diálogo já aberto tem de agir no alvo que mostrou à pessoa
+				if ( ctx ) {
+					args[ 0 ] = $.extend( {}, ctx );
+				}
+				return open.apply( this, args );
 			};
 
 			f.rondaLocked = true;
@@ -843,6 +858,104 @@ ronda.keepWatch = function ( current, requested, now ) {
 		}, function () {
 			return send( params );
 		} );
+	};
+}() );
+
+/*
+ * Resultado das edições. Dois casos que a API não entrega como erro comum:
+ * - result "Failure" (ex.: captcha) chega como sucesso do pedido, sem nada gravado: vira erro;
+ * - resposta perdida (código "http": tempo esgotado, conexão): a edição pode ter sido gravada.
+ *   Confere no histórico da página se ela está lá; se não der para conferir, o erro é
+ *   "ronda-resultado-desconhecido". Repetir a mesma edição confere de novo antes de gravar,
+ *   para uma nova tentativa não duplicar avisos e pedidos.
+ */
+( function () {
+	var post = api.postWithToken,
+		TTL = 10 * 60 * 1000,
+		pending = {};
+
+	function failure( code, info ) {
+		return $.Deferred().reject( code, { error: { code: code, info: info } } ).promise();
+	}
+
+	function keyOf( p ) {
+		return JSON.stringify( [ p.title, p.section, p.sectiontitle, p.text, p.appendtext, p.prependtext, p.undo, p.undoafter, p.summary ] );
+	}
+
+	function plain( text ) {
+		return String( text || '' ).replace( /\s+/g, ' ' ).trim();
+	}
+
+	/** A edição está no histórico? Resolve com a resposta equivalente da API, ou null */
+	function find( p, started ) {
+		return api.get( { action: 'query', titles: p.title, prop: 'revisions', rvprop: 'ids|user|timestamp|comment',
+			rvlimit: 20, curtimestamp: true } ).then( function ( d ) {
+			var page = ( ( d.query || {} ).pages || [] )[ 0 ] || {},
+				// O início do pedido no relógio do servidor (o do computador pode estar errado)
+				since = Date.parse( d.curtimestamp ) - ( Date.now() - started ) - 2000,
+				summary = plain( p.summary ).slice( 0, 60 ),
+				rev = ( page.revisions || [] ).filter( function ( r ) {
+					return r.user === ronda.me && Date.parse( r.timestamp ) >= since && plain( r.comment ).indexOf( summary ) !== -1;
+				} )[ 0 ];
+
+			return rev ? { edit: { result: 'Success', title: page.title, newrevid: rev.revid, oldrevid: rev.parentid || 0, 'new': !rev.parentid } } : null;
+		} );
+	}
+
+	function unknown() {
+		return failure( 'ronda-resultado-desconhecido', ronda.msg( 'core-resultado-desconhecido' ) );
+	}
+
+	api.postWithToken = function ( type, params ) {
+		var self = this,
+			args = arguments,
+			key;
+
+		function send() {
+			var started = Date.now(),
+				req = post.apply( self, args );
+
+			return req.then( function ( res ) {
+				var e = res && res.edit;
+
+				delete pending[ key ];
+				if ( e && e.result === 'Failure' ) {
+					return failure( e.captcha ? 'captcha' : e.code || 'ronda-edicao-recusada',
+						ronda.msg( e.captcha ? 'core-edicao-captcha' : 'core-edicao-recusada', e.info || e.code || '' ) );
+				}
+				return req;
+			}, function ( code, data ) {
+				if ( code !== 'http' || ( data && data.textStatus === 'abort' ) ) {
+					delete pending[ key ];
+					return req;
+				}
+				// Fica anotada mesmo que não apareça agora: o servidor pode terminar de gravar depois
+				pending[ key ] = pending[ key ] || started;
+				return find( params, started ).then( function ( found ) {
+					if ( found ) {
+						delete pending[ key ];
+						return found;
+					}
+					return req;
+				}, unknown );
+			} );
+		}
+
+		if ( !params || params.action !== 'edit' || !params.title ) {
+			return post.apply( self, args );
+		}
+		key = keyOf( params );
+		if ( pending[ key ] && Date.now() - pending[ key ] < TTL ) {
+			return find( params, pending[ key ] ).then( function ( found ) {
+				if ( found ) {
+					delete pending[ key ];
+					return found;
+				}
+				return send();
+			}, unknown );
+		}
+		delete pending[ key ];
+		return send();
 	};
 }() );
 
@@ -1794,6 +1907,18 @@ ronda.pending = ( function () {
 		return String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' );
 	}
 
+	/** Passa a fila desta página para a sessão, com a hora de agora */
+	function persist() {
+		var now = Date.now();
+
+		keep( list().filter( function ( x ) {
+			return now - x.t < TTL;
+		} ).concat( queue.map( function ( x ) {
+			return $.extend( { title: pageName(), t: now }, x );
+		} ) ) );
+		queue = [];
+	}
+
 	return {
 		register: function ( type, fn ) {
 			handlers[ type ] = fn;
@@ -1805,16 +1930,33 @@ ronda.pending = ( function () {
 				return;
 			}
 			bound = true;
-			$( '#wpSave' ).on( 'click.rondaPendente', function () {
-				var now = Date.now();
+			$( '#wpSave' ).on( 'click.rondaPendente', persist );
+			// Também na prévia e nas alterações, que recarregam o formulário
+			$( '#editform' ).on( 'submit.rondaPendente', persist );
+		},
+		/**
+		 * Ao abrir a página: publicada agora (wgPostEdit), roda o que foi guardado; no
+		 * formulário reenviado (prévia, conflito, captcha: action=submit), continua guardado.
+		 * Em qualquer outro caso a edição não foi publicada: descarta, para o aviso não sair
+		 * com uma edição posterior que não tem nada a ver com ele.
+		 */
+		settle: function () {
+			var title = pageName(),
+				now = Date.now();
 
+			if ( mw.config.get( 'wgPostEdit' ) ) {
+				return ronda.pending.run( title );
+			}
+			if ( mw.config.get( 'wgAction' ) === 'submit' ) {
+				keep( list().map( function ( x ) {
+					return x.title === title ? $.extend( {}, x, { t: now } ) : x;
+				} ) );
+			} else {
 				keep( list().filter( function ( x ) {
-					return now - x.t < TTL;
-				} ).concat( queue.map( function ( x ) {
-					return $.extend( { title: pageName(), t: now }, x );
-				} ) ) );
-				queue = [];
-			} );
+					return x.title !== title;
+				} ) );
+			}
+			return $.Deferred().resolve( [] ).promise();
 		},
 		/** Depois do salvamento: roda o que foi guardado para esta página */
 		run: function ( title ) {
@@ -3012,6 +3154,7 @@ ronda.contextFor = function ( o ) {
 
 	return {
 		type: 'diff',
+		hosted: true,
 		isRevision: false,
 		ns: ns,
 		action: 'view',
@@ -3349,7 +3492,12 @@ ronda.themeSheetUrl = function ( sheet ) {
 		u.protocol = 'https:';
 		m = /^\/wiki\/(.+)$/.exec( u.pathname );
 		if ( m ) {
-			return 'https://' + u.host + '/w/index.php?' + $.param( { title: decodeURIComponent( m[ 1 ] ), action: 'raw', ctype: 'text/css' } );
+			try {
+				m = decodeURIComponent( m[ 1 ] );
+			} catch ( e ) {
+				return null; // "%" fora de lugar no endereço
+			}
+			return 'https://' + u.host + '/w/index.php?' + $.param( { title: m, action: 'raw', ctype: 'text/css' } );
 		}
 		if ( /\/index\.php$/.test( u.pathname ) && u.searchParams.get( 'title' ) ) {
 			u.searchParams.set( 'action', 'raw' );
@@ -4456,6 +4604,7 @@ ronda.undo = {
 	run: function ( g ) {
 		var done = 0,
 			manual = [],
+			others = [],
 			failed = [];
 
 		undoPaused = true;
@@ -4470,15 +4619,25 @@ ronda.undo = {
 					manual.push( e.title );
 					return $.Deferred().resolve().promise();
 				}
-				req = ronda.post( { action: 'delete', title: e.title, reason: ronda.msg( 'core-desfazer-motivo-criacao' ) } );
+				// Só se ninguém mais editou: eliminar levaria junto o que outra pessoa escreveu
+				req = ronda.api.get( { action: 'query', titles: e.title, prop: 'revisions', rvprop: 'user', rvlimit: 'max' } ).then( function ( d ) {
+					var revs = ( ( ( d.query || {} ).pages || [] )[ 0 ] || {} ).revisions || [];
+
+					if ( d[ 'continue' ] || !revs.length || revs.some( function ( r ) {
+						return r.user !== ronda.me;
+					} ) ) {
+						return $.Deferred().reject( 'ronda-outros-editaram' ).promise();
+					}
+					return ronda.post( { action: 'delete', title: e.title, reason: ronda.msg( 'core-desfazer-motivo-criacao' ) } );
+				} );
 			} else {
 				req = ronda.post( { action: 'edit', title: e.title, undo: e.newrevid, undoafter: e.oldrevid,
 					nocreate: true, summary: ronda.msg( 'core-desfazer-resumo' ) } );
 			}
 			return req.then( function () {
 				done++;
-			}, function () {
-				failed.push( e.title );
+			}, function ( code ) {
+				( code === 'ronda-outros-editaram' ? others : failed ).push( e.title );
 				return $.Deferred().resolve().promise();
 			} );
 		} ).always( function () {
@@ -4492,8 +4651,11 @@ ronda.undo = {
 			if ( manual.length ) {
 				$m.append( $( '<p></p>' ).text( ronda.msg( 'core-desfazer-criadas', manual.join( ', ' ) ) ) );
 			}
-			mw.notify( $m, { title: ronda.msg( 'core-nome' ), type: failed.length || manual.length ? 'warn' : 'success',
-				autoHide: !( failed.length || manual.length ), tag: 'ronda-undo' } );
+			if ( others.length ) {
+				$m.append( $( '<p></p>' ).text( ronda.msg( 'core-desfazer-outros-editaram', others.join( ', ' ) ) ) );
+			}
+			mw.notify( $m, { title: ronda.msg( 'core-nome' ), type: failed.length || manual.length || others.length ? 'warn' : 'success',
+				autoHide: !( failed.length || manual.length || others.length ), tag: 'ronda-undo' } );
 			if ( done && cur && g.edits.some( function ( e ) {
 				return e.title === cur;
 			} ) ) {
@@ -4807,6 +4969,9 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.21.1', 'Reverter, desfazer e restaurar perguntam antes se houve edições depois do que está na tela' ],
+		[ '0.21.1', 'Resposta perdida do servidor: o Ronda confere o histórico antes de repetir, para não duplicar avisos e pedidos' ],
+		[ '0.21.1', 'Lote: a discussão principal de uma conta existente não é eliminada por nenhum caminho' ],
 		[ '0.21.0', 'Tema Automático: o Ronda pega as cores da página, inclusive com CSS próprio ou gadget de modo escuro' ],
 		[ '0.21.0', 'Temas Padrão claro e Padrão escuro: o tema padrão com o modo fixo, qualquer que seja o da wiki' ],
 		[ '0.21.0', 'Outra folha de estilo: use qualquer página de CSS desta wiki ou de um site da Wikimedia como tema' ],
@@ -5680,7 +5845,13 @@ ronda.start = function () {
 			return;
 		}
 
-		ronda.applyTheme( ronda.config.theme );
+		// Um tema com erro não impede a barra de aparecer
+		try {
+			ronda.applyTheme( ronda.config.theme );
+		} catch ( e ) {
+			// eslint-disable-next-line no-console
+			console.error( '[Ronda] tema', e );
+		}
 
 		// Numa página hospedeira (ex.: Especial:Página em branco/Atalaia), a barra é
 		// montada pela ferramenta, com ronda.mountToolbar
@@ -5696,10 +5867,8 @@ ronda.start = function () {
 		// Depois de uma ação que recarregou a página, o Desfazer continua disponível
 		ronda.undo.offer( true );
 		refreshResult();
-		// Edição publicada agora: as ações guardadas para depois do salvamento
-		if ( mw.config.get( 'wgPostEdit' ) ) {
-			ronda.pending.run( ronda.pending.pageName() );
-		}
+		// Ações guardadas para depois do salvamento: rodam se a edição foi publicada agora
+		ronda.pending.settle();
 		if ( $bar ) {
 			schedulePrefetch( ctx );
 		}

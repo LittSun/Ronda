@@ -2120,6 +2120,7 @@ function errorText( code, data ) {
 		'ronda-pe-template': ronda.msg( 'paginas-o-modelo-da-discussao-nao-tem' ),
 		'ronda-archive-full': ronda.msg( 'paginas-ha-mais-de-30-discussoes-arquivadas' ),
 		'ronda-pe-exists': ronda.msg( 'paginas-pe-existe-interrompido' ),
+		'ronda-etapa-anterior': ronda.msg( 'paginas-etapa-anterior-falhou' ),
 		'ronda-already-tagged': ronda.msg( 'paginas-a-pagina-ja-tem-uma-marcacao' ),
 		articleexists: ronda.msg( 'paginas-a-pagina-ja-existe' )
 	} );
@@ -2265,6 +2266,8 @@ function showForm( ctx, masterPage, oldPE ) {
 	function run() {
 		var tasks = [],
 			archived = {},
+			redirected = {},
+			tagged = {},
 			justification = $justification.val().trim(),
 			master = masterPage.title,
 			pages = [ masterPage ].concat( extras ),
@@ -2301,20 +2304,29 @@ function showForm( ctx, masterPage, oldPE ) {
 				} );
 			} } );
 			tasks.push( { label: ronda.msg( 'paginas-redirecionando', peTitle( e.title ) ), fn: function () {
-				return createRedirect( e.title, master, archived[ e.title ] );
+				return createRedirect( e.title, master, archived[ e.title ] ).then( function () {
+					redirected[ e.title ] = true;
+				} );
 			} } );
 		} );
 
-		// Marcações e avisos
+		// Marcações e avisos, cada um só se a etapa anterior da mesma página deu certo: sem a
+		// discussão, a marcação apontaria para nada; sem a marcação, o aviso seria falso
+		function skipped() {
+			return $.Deferred().reject( 'ronda-etapa-anterior' ).promise();
+		}
+
 		pages.forEach( function ( p ) {
 			tasks.push( { label: ronda.msg( 'paginas-marcando', p.title ), fn: function () {
-				return tagPage( p, master, isBundle );
+				return p.title !== master && !redirected[ p.title ] ? skipped() : tagPage( p, master, isBundle ).then( function () {
+					tagged[ p.title ] = true;
+				} );
 			} } );
 		} );
 		if ( cbWarn.isChecked() ) {
 			pages.forEach( function ( p ) {
 				tasks.push( { label: ronda.msg( 'paginas-criador-de', p.title ), fn: function () {
-					return warnCreator( p.title, p.title === master && welcomeOpt.wanted() );
+					return tagged[ p.title ] ? warnCreator( p.title, p.title === master && welcomeOpt.wanted() ) : skipped();
 				} } );
 			} );
 		}

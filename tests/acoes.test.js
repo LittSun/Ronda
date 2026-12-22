@@ -112,7 +112,8 @@ test( 'Fila Pedidos de desbloqueio: só para quem bloqueia; "!" com pedido novo,
 test( 'Histórico de ações: guarda as ações bem-sucedidas, com ligações; nada na simulação', async () => {
 	const a = criar( { onPost: ( p ) => ( p.action === 'edit' ? { edit: { result: 'Success', title: 'Alfa', newrevid: 77 } } : undefined ) } );
 
-	a.ronda.api.postWithToken( 'csrf', { action: 'edit', title: 'Alfa', summary: 'Marcação: [[Pre:X|X]]', text: 'x' } );
+	// Uma depois da outra: a ordem do histórico é a das respostas
+	await a.ronda.api.postWithToken( 'csrf', { action: 'edit', title: 'Alfa', summary: 'Marcação: [[Pre:X|X]]', text: 'x' } );
 	a.ronda.api.postWithToken( 'csrf', { action: 'block', user: 'Fulano', reason: 'vandalismo' } );
 	a.ronda.api.postWithToken( 'csrf', { action: 'options', change: 'x' } );
 	await a.esperar( 10 );
