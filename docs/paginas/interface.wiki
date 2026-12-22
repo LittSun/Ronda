@@ -117,12 +117,15 @@ Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) f
 
 == Temas ==
 Em '''Preferências › Geral''', ou direto no meta-painel, é possível mudar a aparência da barra, dos painéis e das janelas. A troca vale na hora, sem recarregar a página; nas preferências, a escolha aparece como prévia e só fica salva ao clicar em '''Salvar'''. O funcionamento é o mesmo em todos os temas.
-* '''Padrão (cartão com título)''': o nome Ronda numa aba escura, botões planos; segue o modo claro ou escuro da wiki.
+* '''Padrão (cartão com título)''': o nome Ronda numa aba escura, botões planos; segue o modo claro ou escuro do skin (as cores do Codex).
+* '''Automático (pelas cores da página)''': o mesmo tema, com as cores que a página está mostrando: o fundo e a cor do texto são lidos da página, e o Ronda fica claro ou escuro como ela, mesmo com um CSS próprio ou um gadget de modo escuro que não usem as cores do Codex. Lê de novo quando o skin troca de modo. Numa página invertida por filtro (<code>invert</code>), fica como o Padrão, já que o Ronda é invertido junto.
+* '''Padrão claro''' e '''Padrão escuro''': o mesmo tema, sempre claro ou sempre escuro, qualquer que seja o modo da wiki. Valem para a barra, as janelas e os painéis do Ronda; o resto da página (inclusive os links rápidos nas listas e nos diffs) segue a wiki.
+* '''Outra folha de estilo''': qualquer folha de estilo, pelo nome de uma página desta wiki (por exemplo, <code>Usuário:Fulano/Tema.css</code>) ou pelo endereço de uma página de qualquer site da Wikimedia (outros sites não são carregados). Por padrão, a folha vem por cima do estilo do Ronda; desmarcando '''Usar o estilo do Ronda por baixo''', fica só a folha. Na página, o Ronda põe a classe <code>ronda-tema-personalizado</code> em <code>&lt;html&gt;</code>, para a folha usar nos seletores.
 * '''Ronda original (jQuery UI)''': a aparência das primeiras versões, com a barra clara e os botões e janelas no tema nativo da wiki; também segue o modo escuro.
 * '''Codex (wiki moderna)''': os botões, campos, abas e menus da interface atual da Wikipédia; segue o modo claro ou escuro da wiki.
 * Temas de época e de objetos do dia a dia, cada um com paleta própria e fixa, que não muda com o modo claro ou escuro: '''Previsão do tempo''', '''Prova (preto e branco)''', '''Passaporte''', '''Volante de aposta''', '''Bula''', '''Bauhaus''', '''Planta baixa''', '''s y n t h w a v e''', '''Brutalismo''', '''Clássico em relevo''', '''Retrô listrado''', '''Terminal''', '''Metrô''', '''Boletim de ocorrência''', '''Ônibus''', '''Web 1.0''', '''Azulejo português''', '''Newton''' e '''Pregão'''.
 
-Os temas usam só CSS e as fontes instaladas no computador; não usam imagens, logotipos nem marcas de terceiros. O arquivo de um tema só é carregado por quem o escolhe.
+Os temas usam só CSS e as fontes instaladas no computador; não usam imagens, logotipos nem marcas de terceiros. O arquivo de um tema só é carregado por quem o escolhe. A lista dos temas prontos fica numa página da wiki ([[Usuário:Little Sunshine/Scripts/Ronda-temas.json]]): um tema novo entra na lista sem uma versão nova do Ronda.
 
 <gallery mode="packed-hover" heights="160">
 File:Userscript Ronda Theme Default screenshot.png|'''Padrão''': barra em cartão com o nome numa aba escura e botões planos.

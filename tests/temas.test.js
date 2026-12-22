@@ -7,8 +7,12 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 const { criar } = require( './ambiente' );
 
+const LISTA = fs.readFileSync( path.join( __dirname, '..', 'temas', 'temas.json' ), 'utf8' );
+
+/** Ambiente com mw.loader.load registrado e a lista de temas publicada (Ronda-temas.json) */
 function comCarregador( opts ) {
-	const a = criar( opts || {} );
+	const a = criar( Object.assign( { responder: ( p ) => ( /Ronda-temas\.json$/.test( p.titles || '' )
+		? { query: { pages: [ { title: p.titles, revisions: [ { slots: { main: { content: LISTA } } } ] } ] } } : undefined ) }, opts || {} ) );
 	const pedidos = [];
 
 	a.window.mw.loader.load = ( url, tipo ) => pedidos.push( { url: url, tipo: tipo } );
@@ -31,18 +35,23 @@ test( 'Temas: aplicar põe a classe e carrega o CSS uma vez; trocar tira a anter
 	assert.ok( root.classList.contains( 'ronda-tema-bula' ) );
 } );
 
-test( 'Temas: padrão e tema desconhecido não carregam nada', () => {
+test( 'Temas: padrão e id inválido não carregam nada; um id fora da lista carrega pela convenção (a lista vem da wiki)', () => {
 	const { a, pedidos } = comCarregador();
 
 	assert.strictEqual( a.ronda.applyTheme( '' ), null );
-	assert.strictEqual( a.ronda.applyTheme( 'inexistente' ), null );
+	assert.strictEqual( a.ronda.applyTheme( '../x' ), null );
+	assert.strictEqual( a.ronda.applyTheme( 'Maiúsculo' ), null );
 	assert.strictEqual( pedidos.length, 0 );
 	assert.doesNotMatch( a.window.document.documentElement.className, /ronda-tema-/ );
+	assert.strictEqual( a.ronda.applyTheme( 'tema-novo' ), 'tema-novo' );
+	assert.match( decodeURIComponent( pedidos[ 0 ].url ), /Scripts\/Ronda-tema-tema-novo\.css/ );
 } );
 
-test( 'Temas: todo tema da lista tem o arquivo em temas/, e vice-versa', () => {
+test( 'Temas: todo tema de temas/temas.json tem o arquivo em temas/, e vice-versa; nenhum repete um embutido', () => {
 	const { a } = comCarregador();
-	const ids = a.ronda.THEMES.map( ( t ) => t[ 0 ] ).filter( Boolean ).sort();
+	const ids = JSON.parse( LISTA ).map( ( t ) => t.id ).sort();
+
+	assert.ok( !ids.some( ( id ) => a.ronda.THEMES.some( ( t ) => t[ 0 ] === id ) ) );
 	const arquivos = fs.readdirSync( path.join( __dirname, '..', 'temas' ) ).filter( ( f ) => f.endsWith( '.css' ) )
 		.map( ( f ) => f.replace( /\.css$/, '' ) ).sort();
 
@@ -55,6 +64,7 @@ test( 'Preferências: o tema muda na hora; cancelar volta ao anterior', async ()
 	const root = a.window.document.documentElement;
 
 	a.ronda.openPreferences();
+	await a.ate( () => a.$( '.ronda-dialog select option[value=terminal]' ).length );
 	const $sel = a.$( '.ronda-dialog select' ).filter( ( i, el ) => a.$( el ).find( 'option[value=terminal]' ).length );
 
 	$sel.val( 'terminal' ).trigger( 'change' );
@@ -69,6 +79,7 @@ test( 'Preferências: salvar só o tema grava e aplica sem recarregar', async ()
 	const root = a.window.document.documentElement;
 
 	a.ronda.openPreferences();
+	await a.ate( () => a.$( '.ronda-dialog select option[value=bula]' ).length );
 	a.$( '.ronda-dialog select' ).filter( ( i, el ) => a.$( el ).find( 'option[value=bula]' ).length ).val( 'bula' ).trigger( 'change' );
 	a.$( '.ronda-dialog .ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.ate( () => a.notificacoes.includes( 'Tema aplicado.' ) );

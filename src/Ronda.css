@@ -1246,6 +1246,188 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 	}
 }
 
+/* ------------------------------------------------------------------ *
+ * Padrão claro e Padrão escuro: o tema padrão com o modo fixo, qualquer que
+ * seja o da wiki. As cores do Ronda vêm das variáveis do Codex; aqui elas são
+ * definidas nos elementos do Ronda (barra, janelas, dicas, menus, prévias), e
+ * tudo dentro deles as herda. O resto da página segue a wiki, inclusive os
+ * links rápidos nas listas e nos diffs.
+ * Tema próprio do CSS principal: não carrega arquivo (ronda.THEMES, 3º campo).
+ * tests/temas-padrao.test.js confere que toda variável usada aqui está nos dois.
+ * ------------------------------------------------------------------ */
+
+html.ronda-tema-claro #ronda-toolbar,
+html.ronda-tema-claro .ronda-dialog,
+html.ronda-tema-claro .ronda-tooltip,
+html.ronda-tema-claro .ronda-menu,
+html.ronda-tema-claro .ronda-hover-preview,
+html.ronda-tema-claro .ronda-overlay {
+	--color-base: #202122;
+	--color-subtle: #54595d;
+	--color-emphasized: #101418;
+	--color-inverted: #fff;
+	--color-inverted-fixed: #fff;
+	--color-progressive: #36c;
+	--color-destructive: #d73333;
+	--color-error: #d73333;
+	--color-success: #14866d;
+	--color-warning: #886425;
+	--color-visited: #6a60b0;
+	--background-color-base: #fff;
+	--background-color-neutral: #eaecf0;
+	--background-color-neutral-subtle: #f8f9fa;
+	--background-color-interactive-subtle--hover: #eaecf0;
+	--background-color-inverted: #202122;
+	--background-color-progressive: #36c;
+	--background-color-progressive-subtle: #eaf3ff;
+	--background-color-destructive: #d73333;
+	--background-color-error: #d73333;
+	--background-color-error-subtle: #fee7e6;
+	--background-color-warning-subtle: #fef6e7;
+	--border-color-base: #a2a9b1;
+	--border-color-subtle: #c8ccd1;
+	--border-color-muted: #eaecf0;
+	--border-color-interactive: #72777d;
+	--border-color-progressive: #36c;
+	--border-color-warning: #ab7f2a;
+	--border-color-error: #d73333;
+	color-scheme: light;
+}
+
+html.ronda-tema-escuro #ronda-toolbar,
+html.ronda-tema-escuro .ronda-dialog,
+html.ronda-tema-escuro .ronda-tooltip,
+html.ronda-tema-escuro .ronda-menu,
+html.ronda-tema-escuro .ronda-hover-preview,
+html.ronda-tema-escuro .ronda-overlay {
+	--color-base: #eaecf0;
+	--color-subtle: #a2a9b1;
+	--color-emphasized: #f8f9fa;
+	--color-inverted: #101418;
+	--color-inverted-fixed: #fff;
+	--color-progressive: #88a3e8;
+	--color-destructive: #fd7865;
+	--color-error: #fd7865;
+	--color-success: #2cb491;
+	--color-warning: #e0b555;
+	--color-visited: #a799cd;
+	--background-color-base: #101418;
+	--background-color-neutral: #27292d;
+	--background-color-neutral-subtle: #1b1d20;
+	--background-color-interactive-subtle--hover: #3a3d42;
+	--background-color-inverted: #f8f9fa;
+	--background-color-progressive: #36c;
+	--background-color-progressive-subtle: #1c2440;
+	--background-color-destructive: #d73333;
+	--background-color-error: #d73333;
+	--background-color-error-subtle: #3c1a19;
+	--background-color-warning-subtle: #2f2610;
+	--border-color-base: #72777d;
+	--border-color-subtle: #54595d;
+	--border-color-muted: #3a3d42;
+	--border-color-interactive: #72777d;
+	--border-color-progressive: #88a3e8;
+	--border-color-warning: #a07c2a;
+	--border-color-error: #fd7865;
+	color-scheme: dark;
+}
+
+/* Escuro: as mesmas correções do modo escuro da wiki para o jQuery UI (campos, avisos, ícones, menus) */
+html.ronda-tema-escuro .ronda-overlay.ui-widget-overlay {
+	background: #000;
+	opacity: 0.6;
+}
+
+html.ronda-tema-escuro .ronda-tooltip.ui-tooltip,
+html.ronda-tema-escuro .ronda-menu.ui-menu {
+	background: var( --background-color-base, #101418 );
+	border-color: var( --border-color-base, #72777d );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-escuro .ronda-dialog .ronda-list.ui-widget-content {
+	background: transparent;
+	border-color: var( --border-color-subtle, #54595d );
+	color: inherit;
+}
+
+html.ronda-tema-escuro .ronda-form input[ type="text" ],
+html.ronda-tema-escuro .ronda-form input[ type="number" ],
+html.ronda-tema-escuro .ronda-form textarea,
+html.ronda-tema-escuro .ronda-form select {
+	background: var( --background-color-base, #101418 );
+	border: 1px solid var( --border-color-interactive, #72777d );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-escuro .ronda-form .ui-state-error,
+html.ronda-tema-escuro .ronda-form input.ui-state-error,
+html.ronda-tema-escuro .ronda-form select.ui-state-error,
+html.ronda-tema-escuro .ronda-form textarea.ui-state-error {
+	background: var( --background-color-error-subtle, #3c1a19 );
+	border-color: var( --color-error, #fd7865 );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-escuro .ronda-form .ui-state-highlight,
+html.ronda-tema-escuro #ronda-toolbar .ui-state-highlight {
+	background: var( --background-color-warning-subtle, #2f2610 );
+	border-color: var( --border-color-subtle, #54595d );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-escuro .ronda-form .ui-state-highlight a,
+html.ronda-tema-escuro .ronda-form .ui-state-error a {
+	color: var( --color-progressive, #88a3e8 );
+}
+
+html.ronda-tema-escuro .ronda-form .ronda-log .ui-state-error,
+html.ronda-tema-escuro .ronda-form .ronda-log .ui-state-highlight {
+	background: transparent;
+}
+
+html.ronda-tema-escuro .ronda-form .ronda-log .ui-state-error {
+	color: var( --color-error, #fd7865 );
+}
+
+html.ronda-tema-escuro .ronda-form .ui-progressbar {
+	background: var( --background-color-neutral, #27292d );
+	border-color: var( --border-color-subtle, #54595d );
+}
+
+html.ronda-tema-escuro .ronda-form .ui-progressbar-value {
+	background: var( --background-color-progressive, #36c );
+	border-color: var( --background-color-progressive, #36c );
+}
+
+html.ronda-tema-escuro .ronda-dialog .ui-icon,
+html.ronda-tema-escuro #ronda-toolbar .ui-icon {
+	filter: invert( 1 );
+}
+
+html.ronda-tema-escuro .ronda-dialog .ui-button-blue .ui-icon,
+html.ronda-tema-escuro .ronda-dialog .ui-button-red .ui-icon {
+	filter: none;
+}
+
+html.ronda-tema-escuro .ronda-menu.ui-menu .ui-menu-item a {
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-escuro .ronda-menu.ui-menu .ui-menu-item a.ui-state-focus,
+html.ronda-tema-escuro .ronda-menu.ui-menu .ui-menu-item a.ui-state-hover {
+	background: var( --background-color-interactive-subtle--hover, #3a3d42 );
+	border-color: var( --border-color-base, #72777d );
+	color: var( --color-emphasized, #f8f9fa );
+}
+
+/* Claro com a wiki no modo escuro: as correções do modo escuro já seguem as variáveis (claras
+   aqui); só os ícones, invertidos por lá, voltam ao normal */
+html.ronda-tema-claro .ronda-dialog .ui-icon,
+html.ronda-tema-claro #ronda-toolbar .ui-icon {
+	filter: none;
+}
+
 /* Avisos de que o usuário já foi notificado (categoria na discussão): esmaecidos, ainda selecionáveis */
 .ronda-dialog .ronda-warn-done > label {
 	opacity: 0.55;

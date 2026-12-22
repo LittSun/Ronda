@@ -505,6 +505,10 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.post( params )` | POST com token CSRF e a etiqueta configurada |
 | `ronda.api` | Instância de `mw.Api` (`formatversion=2`) |
 | `ronda.me` | Nome de quem está usando o Ronda (`wgUserName`; `null` deslogado). Use-o em vez de ler `mw.config` |
+| `ronda.applyTheme( id, [folha], [base] )` | Aplica um tema: `''`, um embutido (`auto`, `claro`, `escuro`, `personalizado`) ou um da lista; põe `ronda-tema-<id>` em `<html>` e carrega a folha |
+| `ronda.themes()`, `ronda.loadThemeList()` | Temas oferecidos: os embutidos e os da lista publicada (`Ronda-temas.json`) |
+| `ronda.themeSheetUrl( folha )` | Endereço `action=raw` de uma página desta wiki ou de um site da Wikimedia; outro site: `null` |
+| `ronda.autoTheme` | Tema Automático: `detect()` (fundo, texto, escuro?) e `palette()` (as variáveis do Codex) |
 | `ronda.reasons( mensagem, ctx, [atualizar] )` | Grupos de motivos expandidos e em cache |
 | `ronda.notifyUser( usuário, título, texto, sumário )` | Nova seção na discussão do usuário |
 | `ronda.sequence( itens, fn, [aoAvançar] )` | Executa operações uma a uma, sem parar nos erros |
