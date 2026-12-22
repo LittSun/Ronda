@@ -3,6 +3,21 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.21.1 — 22/12/2026
+Correções da auditoria estrutural (detalhes em [AUDITORIA.md](AUDITORIA.md)). Sem funções novas.
+- **Diálogo aberto age no que mostrou:** se o diff da tela mudasse com um diálogo aberto, Ocultar e Reverter agiam no diff novo, não no mostrado. Cada módulo abre agora com uma cópia do contexto (A-01). Num diff novo com o autor oculto, o alvo não é mais o autor do diff anterior (A-02).
+- **Links rápidos:** se houver edições mais novas que a da tela, "reverter", "+comentário" e "desfazer" perguntam antes; antes desfaziam a mais nova, que a pessoa não tinha visto, e deixavam a da linha (A-03).
+- **Restaurar versão:** pergunta antes, com os nomes, se houve edições depois de a página abrir; numa página movida, grava no título atual, não no redirecionamento (A-04).
+- **Desfazer a criação de uma página:** só elimina se ninguém mais editou (A-05).
+- **Lote:** a discussão principal de uma conta existente fica protegida também com o domínio no gênero ("Usuária Discussão:"), acima de 50 discussões e ao eliminar a página de usuário com a discussão. O prefixo aceita esses nomes e os atalhos de domínio (A-06).
+- **Ocultar:** quando a API recusa a ocultação, o Ronda mostra a falha; antes dizia "ocultada" (A-07).
+- **Edições recusadas sem erro** (captcha) contam como falha, e as etapas seguintes não rodam como se a edição existisse (A-08).
+- **Resposta perdida** (tempo esgotado, conexão): confere no histórico se a edição foi gravada, também ao tentar de novo, para não duplicar avisos e pedidos (A-09).
+- **Bloquear:** se só a notificação falhar, o diálogo fecha e avisa; antes ficava pronto para bloquear de novo (A-10).
+- **Avisos guardados para depois de publicar:** descartados se a edição não foi publicada; não se perdem mais ao passar pela prévia (A-11).
+- **Consenso conjunto:** sem a discussão, a página não é marcada; sem a marcação, o criador não é avisado (A-12).
+- **Tema com endereço inválido** não impede mais a barra de aparecer (A-13).
+
 ## 0.21.0 — 22/12/2026
 Temas sem lista fixa no código, e para qualquer estilo de página.
 - **Automático (pelas cores da página):** lê o fundo e a cor do texto que a página mostra e pinta o Ronda com eles, claro ou escuro como a página. Resolve quem usa um CSS próprio ou um gadget de modo escuro que não usam as cores do Codex: com o Padrão, o Ronda ficava claro numa página escura (e, nos painéis, com texto branco sobre branco). Lê de novo quando o skin troca de modo; numa página invertida por filtro, fica como o Padrão.
