@@ -575,15 +575,36 @@ function loadStanding( user ) {
 	} );
 }
 
+/**
+ * Revisões de uma página, da atual até baseId (inclusive), seguindo a continuação: um
+ * diff longo (ex.: semanas de edições) não para nas primeiras 50. Até DOWN_TO_PAGES
+ * consultas de 'max' (500, ou 5000 com apihighlimits); além disso, a lista vem sem a base.
+ * @return {jQuery.Promise} resolve com { query: { pages: [ { …, revisions } ] } }
+ */
+var DOWN_TO_PAGES = 10;
+
+ronda.revisionsDownTo = function ( title, baseId, rvprop ) {
+	var all = [],
+		first = null;
+
+	function step( cont, n ) {
+		return ronda.api.get( $.extend( { action: 'query', titles: title, prop: 'revisions', rvprop: rvprop,
+			rvlimit: 'max', rvendid: baseId }, cont || {} ) ).then( function ( data ) {
+			var p = ( ( data.query && data.query.pages ) || [] )[ 0 ] || {};
+
+			first = first || p;
+			all = all.concat( p.revisions || [] );
+			if ( data.continue && n + 1 < DOWN_TO_PAGES ) {
+				return step( data.continue, n + 1 );
+			}
+			return { query: { pages: [ $.extend( {}, first, { revisions: all } ) ] } };
+		} );
+	}
+	return step( null, 0 );
+};
+
 function loadRevertPlan( ctx ) {
-	return ronda.api.get( {
-		action: 'query',
-		titles: ctx.page,
-		prop: 'revisions',
-		rvprop: 'ids|user|timestamp|tags',
-		rvlimit: 50,
-		rvendid: ctx.oldId
-	} ).then( function ( data ) {
+	return ronda.revisionsDownTo( ctx.page, ctx.oldId, 'ids|user|timestamp|tags' ).then( function ( data ) {
 		var page = data.query.pages[ 0 ],
 			plan = analyzeRevert( page.revisions || [], ctx.oldId, ctx.targetUser );
 
@@ -4764,9 +4785,17 @@ function titleOfRevision( revid, fallback ) {
 	} );
 }
 
-/** Título (pela revisão, nas contribuições) e as últimas 50 revisões: { title, data } */
-function fetchRevisions( title, revid ) {
+/**
+ * Título (pela revisão, nas contribuições) e as revisões: { title, data }. Sem base, as
+ * últimas 50; com base (a versão da esquerda do diff), todas até ela.
+ */
+function fetchRevisions( title, revid, base ) {
 	return titleOfRevision( revid, title ).then( function ( t ) {
+		if ( base ) {
+			return ronda.revisionsDownTo( t, base, 'ids|user|timestamp|tags|size' ).then( function ( data ) {
+				return { title: t, data: data };
+			} );
+		}
 		return ronda.api.get( {
 			action: 'query',
 			titles: t,
@@ -4826,7 +4855,18 @@ function revertNow( title, user, mode, reason, revid, pre, scope ) {
 	if ( pre ) {
 		delete prefetched[ pre.key ];
 	}
-	return ( usePre ? pre.revisions : fetchRevisions( title, revid ) ).then( function ( got ) {
+	return ( usePre ? pre.revisions : fetchRevisions( title, revid, scope && scope.base ) ).then( function ( got ) {
+		var base = scope && scope.base,
+			loaded = ( ( got.data.query.pages[ 0 ] || {} ).revisions || [] );
+
+		// As pré-carregadas são só as últimas 50: num diff mais longo, busca até a versão da esquerda
+		if ( usePre && base && !loaded.some( function ( r ) {
+			return Number( r.revid ) === Number( base );
+		} ) ) {
+			return fetchRevisions( got.title, revid, base );
+		}
+		return got;
+	} ).then( function ( got ) {
 		var data = got.data,
 			page, revs, plan, tpl, summary;
 
@@ -5332,7 +5372,7 @@ function restore( title, revid, $box ) {
 			}
 
 			// As edições depois desta versão, que a restauração desfaz (para patrulhar)
-			return ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'ids', rvlimit: 50, rvendid: revid } ).then( function ( d ) {
+			return ronda.revisionsDownTo( title, revid, 'ids' ).then( function ( d ) {
 				undone = ( ( d.query.pages[ 0 ] || {} ).revisions || [] ).map( function ( r ) {
 					return r.revid;
 				} ).filter( function ( id ) {
