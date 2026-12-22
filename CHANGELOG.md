@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.20.1 — 22/12/2026
+- **Mudanças recentes e páginas vigiadas agrupadas por página:** os links rápidos (reverter, +comentário, reverter todas, desfazer) apareciam numa linha à parte, embaixo e à esquerda de cada edição: com o agrupamento, cada linha é uma tabela, e os links eram postos soltos nela. Agora vão na célula do conteúdo da linha (num grupo, na do resumo).
+
 ## 0.20.0 — 22/12/2026
 - **Avisar: boas-vindas no topo da discussão**, como no FastButtons e no Reversão e Avisos. Antes, entravam no fim, junto com o aviso. Os avisos continuam no fim.
 - **Boas-vindas nos avisos dos painéis** (Eliminação rápida, semirrápida, Consenso e Manutenção): quando a página de discussão de quem vai receber o aviso ainda não existe, o painel oferece "Mandar mensagem de boas-vindas" (já marcada). As boas-vindas entram no topo, antes do aviso; se a discussão for criada nesse meio-tempo, vai só o aviso.

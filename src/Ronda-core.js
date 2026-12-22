@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.20.0',
+		version: '0.20.1',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -4396,6 +4396,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.20.1', 'Mudanças recentes e páginas vigiadas agrupadas por página: os links rápidos ficam na linha da edição' ],
 		[ '0.20.0', 'Avisar: as boas-vindas vão para o topo da discussão do usuário' ],
 		[ '0.20.0', 'Eliminação e Manutenção: "Mandar mensagem de boas-vindas" a quem recebe o aviso e ainda não tem página de discussão' ],
 		[ '0.20.0', 'Avisar na própria discussão do usuário: o botão final é "Recarregar a página"' ],
