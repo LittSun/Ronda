@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.21.0 — 22/12/2026
+- **Temas Padrão claro e Padrão escuro:** o tema padrão (cartão com título) com o modo fixo, qualquer que seja o da wiki. O Padrão continua seguindo a wiki. Escolha em Preferências › Geral, no meta-painel ou na paleta.
+- Ficam no CSS principal (não carregam arquivo): as cores vêm das variáveis do Codex, definidas nos elementos do Ronda (barra, janelas, dicas, menus e prévias) e herdadas por tudo dentro deles; o escuro repete as correções do modo escuro da wiki para o jQuery UI. O resto da página, inclusive os links rápidos, segue a wiki.
+
 ## 0.20.1 — 22/12/2026
 - **Mudanças recentes e páginas vigiadas agrupadas por página:** os links rápidos (reverter, +comentário, reverter todas, desfazer) apareciam numa linha à parte, embaixo e à esquerda de cada edição: com o agrupamento, cada linha é uma tabela, e os links eram postos soltos nela. Agora vão na célula do conteúdo da linha (num grupo, na do resumo).
 

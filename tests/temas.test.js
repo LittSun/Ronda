@@ -40,9 +40,9 @@ test( 'Temas: padrão e tema desconhecido não carregam nada', () => {
 	assert.doesNotMatch( a.window.document.documentElement.className, /ronda-tema-/ );
 } );
 
-test( 'Temas: todo tema da lista tem o arquivo em temas/, e vice-versa', () => {
+test( 'Temas: todo tema da lista tem o arquivo em temas/, e vice-versa (os embutidos, Padrão claro e escuro, não têm)', () => {
 	const { a } = comCarregador();
-	const ids = a.ronda.THEMES.map( ( t ) => t[ 0 ] ).filter( Boolean ).sort();
+	const ids = a.ronda.THEMES.filter( ( t ) => t[ 0 ] && !t[ 2 ] ).map( ( t ) => t[ 0 ] ).sort();
 	const arquivos = fs.readdirSync( path.join( __dirname, '..', 'temas' ) ).filter( ( f ) => f.endsWith( '.css' ) )
 		.map( ( f ) => f.replace( /\.css$/, '' ) ).sort();
 

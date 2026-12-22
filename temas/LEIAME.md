@@ -14,6 +14,8 @@ Regras para todo tema:
 - tudo restrito a `html.ronda-tema-<nome>` (barra `#ronda-toolbar` e janelas `.ronda-dialog`);
 - paleta própria e fixa (os temas não seguem o modo claro/escuro da wiki), exceto o Ronda original, que mantém o modo escuro da 0.7.20, e o Codex (abaixo).
 
+Padrão claro e Padrão escuro não têm arquivo aqui: ficam no CSS principal (`src/Ronda.css`, `html.ronda-tema-claro` e `html.ronda-tema-escuro`), que define as variáveis do Codex nos elementos do Ronda, com o modo fixo. Na lista de temas, o 3º campo `true` marca esses temas embutidos.
+
 O Ronda original funciona de outro jeito: o CSS principal só aplica o estilo novo da barra e das janelas quando `<html>` não tem a classe `ronda-tema-original`, e `original.css` devolve as regras da 0.7.20.
 
 O Codex também segue o modo claro/escuro: não tem paleta própria, usa as variáveis do Codex que a wiki define (com valores de reserva para skins sem elas) e só redesenha a barra, as janelas e os componentes no formato dos do Codex. Não é uma migração para o Codex: tudo continua sendo jQuery UI.
