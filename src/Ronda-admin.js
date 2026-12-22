@@ -566,6 +566,7 @@ ronda.unlinkText = unlinkText; // exposto para testes e outros scripts
  * Religar: troca as ligações para o título antigo pelo novo.
  * - [[Antigo]] → [[Novo|Antigo]] (mantendo o texto exibido) ou [[Novo]];
  * - [[Antigo|texto]] → [[Novo|texto]]; a âncora (#seção) e o ":" inicial são mantidos;
+ * - se o texto já for o título novo ([[Antigo|Novo]]), só [[Novo]];
  * - num redirecionamento, sempre [[Novo]] (com a âncora).
  * @param {string} text
  * @param {number} ns Domínio do título antigo
@@ -587,7 +588,8 @@ function relinkText( text, ns, title, target, o ) {
 			shown = old.replace( /_/g, ' ' ) + ( anchor || '' );
 
 		if ( label ) {
-			return '[[' + link + '|' + label + ']]';
+			// Texto igual ao destino: [[Novo]] mostra o mesmo, sem repetir (o ":" inicial fica em link)
+			return '[[' + link + ( label === target + ( anchor || '' ) ? '' : '|' + label ) + ']]';
 		}
 		if ( !keep || ( o && o.redirect ) || shown === target + ( anchor || '' ) ) {
 			return '[[' + link + ']]';
