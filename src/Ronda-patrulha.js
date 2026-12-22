@@ -5589,11 +5589,15 @@ function decorate( $root ) {
 				var $row = $( this ),
 					title = $row.find( 'a.mw-changeslist-title' ).first().text(),
 					user = userOf( $row ),
-					// Com os filtros (RCFilters), a linha é uma tabela (display: table) e
-					// prefixo/conteúdo são células: um irmão solto delas vira outra linha,
-					// embaixo e à esquerda. Os links vão dentro do conteúdo.
-					$inner = $row.children( '.mw-changeslist-line-inner' ).first(),
-					$target = $row.is( 'tr' ) ? $row.children( 'td' ).last() : ( $inner.length ? $inner : $row );
+					// Os links vão dentro do conteúdo da linha. Com os filtros (RCFilters), a linha
+					// é display: table e prefixo/conteúdo são células; nas mudanças agrupadas,
+					// a linha é uma <table> (tbody > tr > td.mw-changeslist-line-inner, e num
+					// grupo o primeiro conteúdo é o do resumo). Um filho solto da linha ou da
+					// tabela vira outra linha, embaixo e à esquerda.
+					$inner = $row.find( '.mw-changeslist-line-inner' ).first(),
+					$target = $inner.length ? $inner
+						: $row.is( 'tr' ) ? $row.children( 'td' ).last()
+							: $row.is( 'table' ) ? $row.find( 'td' ).last() : $row;
 
 				if ( title && user ) {
 					$target.append( ' ', revertLinks( title, user ) );
