@@ -625,6 +625,7 @@ window.rondaMessages = {
 	'patrulha-desfazer-propria-dica': 'Desfazer só esta edição sua',
 	'patrulha-desfazer-propria-diff-dica': 'Desfazer o que este diff mostra (voltar à versão da esquerda)',
 	'patrulha-desfazer-criacao': 'esta é a primeira edição da página (não há o que desfazer; para apagar a página, use as propostas de eliminação)',
+	'patrulha-diff-mudou': 'O diff mudou desde que estes links apareceram; nada foi feito. Os links foram atualizados para o diff da tela.',
 	'patrulha-desfazer-diff-longo': 'a versão da esquerda do diff está antes das últimas $1 edições; para voltar a ela, use "restaurar" na versão da esquerda',
 	'patrulha-desfazer-nada': 'a versão da esquerda já é a atual',
 	'patrulha-desfazer-outros': 'Desfazer as $1 edições deste diff? Entre elas há edições de: $2.',
