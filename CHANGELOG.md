@@ -4,8 +4,12 @@ O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `pack
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
 ## 0.21.0 — 22/12/2026
-- **Temas Padrão claro e Padrão escuro:** o tema padrão (cartão com título) com o modo fixo, qualquer que seja o da wiki. O Padrão continua seguindo a wiki. Escolha em Preferências › Geral, no meta-painel ou na paleta.
-- Ficam no CSS principal (não carregam arquivo): as cores vêm das variáveis do Codex, definidas nos elementos do Ronda (barra, janelas, dicas, menus e prévias) e herdadas por tudo dentro deles; o escuro repete as correções do modo escuro da wiki para o jQuery UI. O resto da página, inclusive os links rápidos, segue a wiki.
+Temas sem lista fixa no código, e para qualquer estilo de página.
+- **Automático (pelas cores da página):** lê o fundo e a cor do texto que a página mostra e pinta o Ronda com eles, claro ou escuro como a página. Resolve quem usa um CSS próprio ou um gadget de modo escuro que não usam as cores do Codex: com o Padrão, o Ronda ficava claro numa página escura (e, nos painéis, com texto branco sobre branco). Lê de novo quando o skin troca de modo; numa página invertida por filtro, fica como o Padrão.
+- **Padrão claro e Padrão escuro:** o tema padrão com o modo fixo, qualquer que seja o da wiki.
+- **Outra folha de estilo:** qualquer folha, pelo nome de uma página desta wiki ou pelo endereço de uma página de qualquer site da Wikimedia (outros sites não são carregados, por privacidade). Por padrão vem por cima do estilo do Ronda; desmarcando a opção, fica só a folha. Classe `ronda-tema-personalizado` em `<html>`.
+- **A lista de temas vem da wiki** (`Ronda-temas.json`, gerado de `temas/temas.json`): um tema novo entra sem versão nova do Ronda, e pode morar em qualquer página.
+- O Padrão continua seguindo o modo do skin (as cores do Codex). Os embutidos não carregam arquivo.
 
 ## 0.20.1 — 22/12/2026
 - **Mudanças recentes e páginas vigiadas agrupadas por página:** os links rápidos (reverter, +comentário, reverter todas, desfazer) apareciam numa linha à parte, embaixo e à esquerda de cada edição: com o agrupamento, cada linha é uma tabela, e os links eram postos soltos nela. Agora vão na célula do conteúdo da linha (num grupo, na do resumo).

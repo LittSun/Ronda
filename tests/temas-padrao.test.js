@@ -25,7 +25,7 @@ test( 'Padrão claro/escuro: põem a classe e não carregam arquivo', () => {
 	assert.ok( root.classList.contains( 'ronda-tema-claro' ) );
 	assert.ok( !root.classList.contains( 'ronda-tema-escuro' ) );
 	assert.strictEqual( pedidos.length, 0 );
-	assert.deepStrictEqual( [ ...a.ronda.THEMES.slice( 0, 3 ).map( ( t ) => t[ 0 ] ) ], [ '', 'claro', 'escuro' ] );
+	assert.deepStrictEqual( [ ...a.ronda.THEMES.map( ( t ) => t[ 0 ] ) ], [ '', 'auto', 'claro', 'escuro', 'personalizado' ] );
 } );
 
 /** Declarações de variáveis do bloco cujo seletor começa por html.<classe> #ronda-toolbar */

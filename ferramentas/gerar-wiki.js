@@ -128,6 +128,27 @@ Object.keys( FILES ).forEach( ( f ) => {
 	console.log( f.padEnd( 20 ) + String( code.length ).padStart( 7 ) + ' → ' + text.length );
 } );
 
+// Lista de temas: temas/temas.json → Ronda-temas.json (lida pelo Ronda para oferecer os temas;
+// incluir um tema é só pôr o CSS em temas/ e uma linha aqui, sem mudar o código)
+( function () {
+	const src = path.join( root, 'temas', 'temas.json' );
+
+	if ( fs.existsSync( src ) ) {
+		const list = JSON.parse( fs.readFileSync( src, 'utf8' ) );
+
+		list.forEach( ( t ) => {
+			if ( !/^[a-z0-9][a-z0-9-]{0,40}$/.test( t.id ) || !t.nome ) {
+				throw new Error( 'temas/temas.json: item inválido ' + JSON.stringify( t ) );
+			}
+			if ( !t.pagina && !fs.existsSync( path.join( root, 'temas', t.id + '.css' ) ) ) {
+				throw new Error( 'temas/temas.json: falta temas/' + t.id + '.css' );
+			}
+		} );
+		fs.writeFileSync( path.join( out, 'Ronda-temas.json' ), JSON.stringify( list, null, '\t' ) + '\n' );
+		console.log( 'Ronda-temas.json'.padEnd( 28 ) + String( list.length ).padStart( 7 ) + ' temas' );
+	}
+}() );
+
 // Temas: temas/<id>.css → Ronda-tema-<id>.css (carregado só por quem escolhe o tema)
 ( function () {
 	const tdir = path.join( root, 'temas' );

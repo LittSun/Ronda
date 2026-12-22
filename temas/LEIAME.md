@@ -14,7 +14,9 @@ Regras para todo tema:
 - tudo restrito a `html.ronda-tema-<nome>` (barra `#ronda-toolbar` e janelas `.ronda-dialog`);
 - paleta própria e fixa (os temas não seguem o modo claro/escuro da wiki), exceto o Ronda original, que mantém o modo escuro da 0.7.20, e o Codex (abaixo).
 
-Padrão claro e Padrão escuro não têm arquivo aqui: ficam no CSS principal (`src/Ronda.css`, `html.ronda-tema-claro` e `html.ronda-tema-escuro`), que define as variáveis do Codex nos elementos do Ronda, com o modo fixo. Na lista de temas, o 3º campo `true` marca esses temas embutidos.
+**Lista.** Os temas oferecidos vêm de `temas.json` (`[ { "id", "nome", "pagina"? } ]`), publicado como `Ronda-temas.json` junto dos scripts. Para incluir um tema: o CSS aqui (`<id>.css`, restrito a `html.ronda-tema-<id>`) e uma linha em `temas.json`; o Ronda não precisa de versão nova. Com `pagina`, o tema pode morar em outra página (de qualquer usuário). A geração (`npm run wiki`) confere que cada item tem o arquivo.
+
+**Embutidos** (sem arquivo aqui, em `ronda.THEMES` no núcleo): Padrão; Automático (lê as cores da página e define as variáveis do Codex nos elementos do Ronda, reaproveitando as correções do Padrão claro ou escuro); Padrão claro e Padrão escuro (no CSS principal, `html.ronda-tema-claro` e `html.ronda-tema-escuro`); e Outra folha de estilo (qualquer página desta wiki ou de um site da Wikimedia, com a classe `ronda-tema-personalizado`).
 
 O Ronda original funciona de outro jeito: o CSS principal só aplica o estilo novo da barra e das janelas quando `<html>` não tem a classe `ronda-tema-original`, e `original.css` devolve as regras da 0.7.20.
 
