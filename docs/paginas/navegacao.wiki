@@ -6,6 +6,7 @@
 <li>'''[[Usuário:Little Sunshine/Ronda/Páginas|Páginas]]'''<br />Manutenção, mover, eliminação e o painel da página</li>
 <li>'''[[Usuário:Little Sunshine/Ronda/Administração|Administração]]'''<br />Ferramentas para eliminadores e administradores</li>
 <li>'''[[Usuário:Little Sunshine/Ronda/Interface|Interface e preferências]]'''<br />Barra, paleta, Desfazer, preferências e temas</li>
+<li>'''[[Usuário:Little Sunshine/Ronda/Temas|Temas]]'''<br />Como fazer o seu próprio tema</li>
 </ul>
 <div class="awb-second">
 {{flatlist|1=

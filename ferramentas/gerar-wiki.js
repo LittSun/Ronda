@@ -149,6 +149,16 @@ Object.keys( FILES ).forEach( ( f ) => {
 	}
 }() );
 
+// Modelo de tema: docs/modelo-tema.css → Ronda-modelo-de-tema.css (para copiar; ninguém o carrega)
+( function () {
+	const src = path.join( root, 'docs', 'modelo-tema.css' );
+
+	if ( fs.existsSync( src ) ) {
+		fs.writeFileSync( path.join( out, 'Ronda-modelo-de-tema.css' ), fs.readFileSync( src, 'utf8' ) );
+		console.log( 'Ronda-modelo-de-tema.css' );
+	}
+}() );
+
 // Temas: temas/<id>.css → Ronda-tema-<id>.css (carregado só por quem escolhe o tema)
 ( function () {
 	const tdir = path.join( root, 'temas' );
