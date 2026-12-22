@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.19.2 — 22/12/2026
+- **Religar**: uma ligação cujo texto já era o título novo, como `[[Antigo|Novo]]`, virava `[[Novo|Novo]]`. Agora vira `[[Novo]]`, que mostra o mesmo texto, também com âncora (`[[Novo#Seção]]`) e com o ":" inicial (`[[:Novo]]`). Um texto diferente, mesmo só na maiúscula ou num sublinhado, é mantido.
+
 ## 0.19.1 — 21/12/2026
 - **Painel de informações:** Usuários que podem alterar estatutos agora poderão editar seus próprios grupos de usuários dentro dos limites estabelecidos pelos grupos em que o usuário já se encontra.
 

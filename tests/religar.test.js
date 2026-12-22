@@ -21,6 +21,10 @@ test( 'relinkText: variantes de ligação no domínio principal', () => {
 	assert.strictEqual( r( '[[Antigo_título]]' ), '[[Novo título|Antigo título]]', 'sublinhado' );
 	assert.strictEqual( r( '[[Antigo título|o texto]]' ), '[[Novo título|o texto]]' );
 	assert.strictEqual( r( '[[Antigo título#Seção|o texto]]' ), '[[Novo título#Seção|o texto]]' );
+	assert.strictEqual( r( '[[Antigo título|Novo título]]' ), '[[Novo título]]', 'texto igual ao destino' );
+	assert.strictEqual( r( '[[Antigo título#Seção|Novo título#Seção]]' ), '[[Novo título#Seção]]' );
+	assert.strictEqual( r( '[[:Antigo título|Novo título]]' ), '[[:Novo título]]', 'com ":" inicial' );
+	assert.strictEqual( r( '[[Antigo título|novo título]]' ), '[[Novo título|novo título]]', 'texto diferente fica' );
 	assert.strictEqual( r( '[[Antigo título#Seção]]', { keepText: false } ), '[[Novo título#Seção]]' );
 	assert.strictEqual( r( '[[:Antigo título]]', { keepText: false } ), '[[:Novo título]]' );
 	assert.strictEqual( r( '[[Antigo título]]s' ), '[[Novo título|Antigo título]]s', 'sufixo colado continua fora' );
