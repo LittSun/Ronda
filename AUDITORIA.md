@@ -1,12 +1,12 @@
 # Auditoria estrutural do Ronda
 
 - **Versão auditada:** 0.21.0 (`ef76ee5`), em 22/12/2026
-- **Versão com as correções:** 0.21.1
+- **Versões com as correções:** 0.21.1 (P0 e P1) e 0.21.2 (P2)
 - **Plano e matriz de regressão:** [docs/estabilizacao.md](docs/estabilizacao.md)
 
 ## Resumo executivo
 
-Foram confirmados **1 achado P0 e 12 P1**. Os 13 estão corrigidos na 0.21.1, com 27 testes novos. Outros 13 achados (P2 e P3) ficam registrados, sem correção.
+Foram confirmados **1 achado P0 e 12 P1**. Os 13 estão corrigidos na 0.21.1, com 27 testes novos. Os 11 achados P2 estão corrigidos na 0.21.2, com 16 testes. Restam 2 achados P3, sem correção.
 
 O P0: com o diálogo Ocultar aberto para uma versão, a troca do diff da tela fazia a ocultação ou a supressão atingir outra versão.
 
@@ -69,7 +69,7 @@ Dois testes antigos tiveram só o preparo ajustado, sem mudar asserções: `acoe
 - **Ciclos:** núcleo ↔ patrulha, patrulha ↔ páginas, patrulha ↔ admin. São resolvidos na hora do uso, não no carregamento, e quase todos têm verificação de existência. Pesam no plano de um gadget oculto por módulo.
 - **Escritas:** todas passam por `ronda.api.postWithToken`, inclusive as de `mw.Api#edit` e `#newSection`. A simulação e a proteção das páginas blindadas atuam nesse ponto. Exceções: as preferências (`saveOption`, de propósito) e a notificação de bloqueio pelo módulo da comunidade, que tem tratamento próprio na simulação.
 
-## Achados corrigidos
+## Achados P0 e P1, corrigidos na 0.21.1
 
 Estado da evidência de todos: **confirmado**. Dos 27 testes novos, 25 falham no código da 0.21.0 e 2 são controles, que garantem que o comportamento correto não mudou. Para reproduzir: `node --test --test-name-pattern="A-01" tests/estabilizacao.test.js`. As linhas são as da 0.21.0.
 
@@ -151,21 +151,35 @@ Estado da evidência de todos: **confirmado**. Dos 27 testes novos, 25 falham no
 - **Observado:** um endereço com "%" fora de lugar, como `/wiki/100%`, lançava um erro na inicialização. A barra sumia de todas as páginas, com o acesso visível às preferências.
 - **Correção:** o endereço é recusado, e um erro de tema não interrompe mais a inicialização.
 
+## Achados P2, corrigidos na 0.21.2
+
+Cada um tem teste em `tests/estabilizacao-p2.test.js`. As linhas são as da 0.21.0.
+
+| ID | Achado | Onde | Correção |
+|---|---|---|---|
+| B-01 | "Concluído" com etapas que falharam, sem "Tentar de novo" | `Ronda-patrulha.js:1278` | `ronda.ui.notifyFinish` e `ronda.ui.retryButtons` em todos os processos em etapas |
+| B-02 | Lote cortado em 50 páginas, sem dizer | `Ronda-admin.js:2442` | Consultas em grupos de 50, até 500, com aviso de lista parcial |
+| B-03 | "Reverter agora" e o botão principal enviavam duas reversões | `Ronda-patrulha.js:1179` | O botão principal espera |
+| B-04 | Atalho mantido ou clique repetido enviava vários pedidos | `Ronda-core.js:6152` | `repeat` ignorado e envio único por link |
+| B-05 | `onlyCreator` verdadeiro com o histórico cortado | `Ronda-core.js:1544` | Lê o máximo da API; cortado conta como falso |
+| B-06 | Falhas de mensagens engolidas em Impugnar e Recusar ER | `Ronda-paginas.js:5206` | Diz quais não saíram e não recarrega a página |
+| B-07 | Filas incompletas pareciam inteiras | `Ronda-patrulha.js:3061` | Nota no topo da fila |
+| B-08 | Redirecionamentos eliminados pela lista da abertura do diálogo | `Ronda-admin.js:306` | Relidos antes de eliminar |
+| B-09 | Proteger em lote removia as outras proteções e a cascata | `Ronda-admin.js:2878` | Lê as atuais e as reenvia |
+| B-10 | Investigação e histórico sem prazo nem separação por conta | `Ronda-patrulha.js:2607`, `Ronda-core.js:4584` | Chave por conta; investigação com prazo de 7 dias. O histórico segue sem prazo, como diz a documentação |
+| B-11 | Arquivos de versões diferentes conviviam sem aviso | `ferramentas/publicar-wiki.js` | Código de conteúdo em cada arquivo, conferido pelo carregador |
+
+**B-08 e B-09** estavam como riscos potenciais. O B-09 foi confirmado no código do servidor: em `WikiPage::doUpdateRestrictions`, uma restrição ausente do pedido vira vazia, e a [ajuda da API](https://github.com/wikimedia/mediawiki/blob/master/includes/Api/i18n/en.json) diz o mesmo (consultados em 22/12/2026).
+
+**Riscos residuais:**
+- B-07: a fila de desbloqueio não indica quando a categoria principal passa de 50 páginas.
+- B-08 e B-09: resta a janela de segundos entre a leitura e a gravação.
+- B-11: o `Ronda.css` e o próprio carregador não são conferidos. Com arquivos misturados, o Ronda avisa, mas continua carregando.
+
 ## Achados registrados, sem correção
 
 | ID | Sev. | Evidência | Achado | Onde (0.21.0) | Proposta |
 |---|---|---|---|---|---|
-| B-01 | P2 | Confirmado | Avisar diz "Concluído" quando o envio do aviso falhou; o erro só aparece no registro, sem "Tentar de novo" | `Ronda-patrulha.js:1278` | Usar o número de falhas que o `runner` já informa. O mesmo vale para consenso e Mover |
-| B-02 | P2 | Confirmado | Lote: "páginas criadas por" mostra só 50, sem dizer que há mais; a lista digitada também é cortada em 50 | `Ronda-admin.js:2442` | Consultar em grupos de 50 e indicar a lista parcial |
-| B-03 | P2 | Confirmado | "Reverter agora" não desativa o botão principal: os dois podem enviar a reversão | `Ronda-patrulha.js:1179` | Desativar o rodapé durante a reversão |
-| B-04 | P2 | Confirmado | Segurar o atalho de "reverter todas" envia vários pedidos (3 em 3 repetições no teste) | `Ronda-core.js:6152` | Ignorar `e.repeat` e travar o link após o primeiro uso |
-| B-05 | P2 | Confirmado | `onlyCreator` olha só as 50 primeiras edições; pode dar "só o criador editou" numa página com mais autores | `Ronda-core.js:1544` | Com histórico cortado, considerar falso |
-| B-06 | P2 | Confirmado no código | Falhas dos avisos de Impugnar e Recusar ER são engolidas: a pessoa vê sucesso | `Ronda-paginas.js:5206` | Informar quais avisos não saíram |
-| B-07 | P2 | Confirmado no código | A fila ESR vencidas com falha parcial mostra a lista como completa; só o console diz | `Ronda-patrulha.js:3061` | Nota na fila |
-| B-08 | P2 | Risco potencial | Ao eliminar, os redirecionamentos são os lidos na abertura do diálogo; um deles pode ter virado artigo | `Ronda-admin.js:306` | Reler antes de eliminar |
-| B-09 | P2 | Risco potencial | Proteger em lote envia só edição e moção; a API remove as restrições não listadas, como a de carregamento de ficheiros | `Ronda-admin.js:2878` | Confirmar em wiki de teste e preservar as demais |
-| B-10 | P2 | Confirmado no código | A lista de investigação e o histórico de ações ficam no navegador sem prazo nem separação por conta | `Ronda-patrulha.js:2607`, `Ronda-core.js:4584` | Chave por conta e expiração, a começar pela investigação |
-| B-11 | P2 | Risco potencial | A publicação grava um arquivo por vez; se parar no meio, versões diferentes convivem e o carregador não percebe | `ferramentas/publicar-wiki.js` | Conferir a versão entre arquivos no carregador |
 | B-12 | P3 | Confirmado | Na simulação, marcações recentes e favoritos são gravados na conta, e `ronda.saved` dispara como se a edição existisse | `Ronda-core.js:4891`, `:4517` | Marcar o evento como simulado e decidir sobre as opções |
 | B-13 | P3 | Confirmado no código | `package-lock.json` está em 0.15.4; a paleta não informa a opção ativa a leitores de tela | `package-lock.json`, `Ronda-core.js:6009` | Atualizar o arquivo; usar `aria-activedescendant` |
 

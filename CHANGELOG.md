@@ -3,6 +3,19 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.21.2 — 22/12/2026
+Correções dos achados P2 da auditoria estrutural ([AUDITORIA.md](AUDITORIA.md)).
+- **"Concluído" só quando tudo deu certo:** se uma etapa falhar, a notificação diz quantas. Avisar, Consenso e Mover oferecem **Tentar de novo**, como a ER e a ESR. No Mover, não se a eliminação do destino falhou: é preciso conferi-lo de novo (B-01).
+- **Lote:** carrega até 500 páginas criadas por um usuário ou digitadas (eram 50, sem dizer) e avisa quando a lista é parcial (B-02).
+- **Reversão enviada uma vez só:** "Reverter agora" desativa o botão principal enquanto reverte, e a tecla mantida ou o clique repetido em "reverter todas" não enviam outros pedidos (B-03, B-04).
+- **Aviso só para "único editor":** com o histórico longo demais para ler inteiro, o Ronda não supõe mais que só o criador editou (B-05).
+- **Impugnar e Recusar ER** dizem quais mensagens não foram enviadas (B-06).
+- **Filas ESR vencidas e Desbloqueio** dizem quando a lista está incompleta (B-07).
+- **Eliminar:** relê os redirecionamentos antes de eliminá-los; os que mudaram ficam (B-08).
+- **Lote › Proteger:** mantém as proteções que a janela não altera (ex.: carregamento) e a cascata; a API removia as que não vinham no pedido (B-09).
+- **Investigação e histórico de ações** são separados por conta. A lista de investigação some 7 dias depois da última mudança, e a guardada até a 0.21.1 é apagada, porque não dizia de que conta era. O histórico continua sem prazo, e o atual passa para a conta que abrir o Ronda primeiro (B-10).
+- **Carregador:** percebe arquivos de versões diferentes (publicação em andamento ou cache), baixa de novo os que não batem e, se continuar, avisa e mostra no diagnóstico (B-11).
+
 ## 0.21.1 — 22/12/2026
 Correções da auditoria estrutural (detalhes em [AUDITORIA.md](AUDITORIA.md)). Sem funções novas.
 - **Diálogo aberto age no que mostrou:** se o diff da tela mudasse com um diálogo aberto, Ocultar e Reverter agiam no diff novo, não no mostrado. Cada módulo abre agora com uma cópia do contexto (A-01). Num diff novo com o autor oculto, o alvo não é mais o autor do diff anterior (A-02).

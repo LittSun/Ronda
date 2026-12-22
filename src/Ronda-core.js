@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.21.1',
+		version: '0.21.2',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -1662,7 +1662,7 @@ ronda.creatorInfo = function ( title ) {
 		titles: title,
 		prop: 'revisions',
 		rvprop: 'user|timestamp|comment',
-		rvlimit: 50,
+		rvlimit: 'max',
 		rvdir: 'newer'
 	} ).then( function ( data ) {
 		var revs = data.query.pages[ 0 ].revisions || [],
@@ -1678,7 +1678,8 @@ ronda.creatorInfo = function ( title ) {
 		}
 		return {
 			creator: creator,
-			onlyCreator: revs.every( function ( r ) {
+			// Com o histórico cortado, não dá para afirmar que ninguém mais editou
+			onlyCreator: !data[ 'continue' ] && revs.every( function ( r ) {
 				return r.user === creator || r.user === me || MOVE.test( r.comment || '' );
 			} )
 		};
@@ -2534,6 +2535,29 @@ ronda.ui.confirm = function ( content, okLabel, opts ) {
 	return d.promise();
 };
 
+/** "Tentar de novo" para as etapas que falharam: [ botão ], ou [] se nenhuma falhou */
+ronda.ui.retryButtons = function ( $dlg ) {
+	var retry = $dlg.data( 'ronda-retry' );
+
+	return retry ? [ { text: ronda.msg( 'core-tentar-de-novo', retry.count ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
+		ronda.ui.setBusy( $dlg, true );
+		retry.run();
+	} } ] : [];
+};
+
+/**
+ * Notificação do fim de um processo do ronda.ui.runner. Uma etapa não crítica que falhou
+ * não interrompe as outras (ok continua true), mas também não é "concluído": diz quantas.
+ * @param {boolean} ok
+ * @param {Object} [info] { failed } (terceiro argumento de onFinish)
+ */
+ronda.ui.notifyFinish = function ( ok, info, okText, failText ) {
+	var failed = ( info && info.failed ) || 0;
+
+	mw.notify( !ok ? failText : failed ? ronda.msg( 'core-concluido-com-falhas', failed ) : okText,
+		{ type: !ok ? 'error' : failed ? 'warn' : 'success', autoHide: ok && !failed, title: ronda.msg( 'core-nome' ) } );
+};
+
 /** Botões de fechamento depois de um processo: Fechar (recarrega se ok) e extras */
 ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
 	var retry = $dlg.data( 'ronda-retry' );
@@ -2544,13 +2568,7 @@ ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
 		ronda.ui.afterSuccess();
 		return;
 	}
-	extra = ( extra || [] ).slice();
-	if ( retry ) {
-		extra.unshift( { text: ronda.msg( 'core-tentar-de-novo', retry.count ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
-			ronda.ui.setBusy( $dlg, true );
-			retry.run();
-		} } );
-	}
+	extra = ronda.ui.retryButtons( $dlg ).concat( extra || [] );
 	$dlg.dialog( 'option', 'buttons', extra.concat( [ {
 		text: ronda.msg( 'core-fechar' ),
 		'class': extra.length ? '' : 'ui-priority-primary ui-button-blue',
@@ -4743,9 +4761,23 @@ ronda.undo = {
  * ------------------------------------------------------------------ */
 
 ronda.history = ( function () {
-	var KEY = 'ronda-historico',
+	// Por conta, para um navegador compartilhado; não expira (só com "Limpar o histórico")
+	var OLD_KEY = 'ronda-historico',
+		KEY = OLD_KEY + ':' + ( ronda.me || '' ),
 		MAX_ITEMS = 50,
 		ACTIONS = [ 'edit', 'rollback', 'delete', 'undelete', 'protect', 'block', 'unblock', 'move', 'patrol' ];
+
+	// Até a 0.21.1, uma lista só para o navegador: passa para a conta que a encontrar primeiro
+	( function () {
+		var old = mw.storage.get( OLD_KEY );
+
+		if ( old ) {
+			if ( !mw.storage.get( KEY ) ) {
+				mw.storage.set( KEY, old );
+			}
+			mw.storage.remove( OLD_KEY );
+		}
+	}() );
 
 	function list() {
 		try {
@@ -4969,6 +5001,9 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.21.2', 'Avisar, Lote e outros: se uma etapa falhar, o Ronda diz quantas e oferece "Tentar de novo", em vez de "Concluído"' ],
+		[ '0.21.2', 'Lote: até 500 páginas criadas por um usuário ou digitadas, com aviso quando há mais' ],
+		[ '0.21.2', 'Lote › Proteger mantém as outras proteções da página, como a de carregamento de ficheiros' ],
 		[ '0.21.1', 'Reverter, desfazer e restaurar perguntam antes se houve edições depois do que está na tela' ],
 		[ '0.21.1', 'Resposta perdida do servidor: o Ronda confere o histórico antes de repetir, para não duplicar avisos e pedidos' ],
 		[ '0.21.1', 'Lote: a discussão principal de uma conta existente não é eliminada por nenhum caminho' ],
@@ -5264,6 +5299,9 @@ function loadState() {
 		rows.push( [ ronda.msg( 'core-diag-falhas' ), failed.map( function ( f ) {
 			return f + ': ' + L.failed[ f ];
 		} ).join( ' / ' ), false ] );
+	}
+	if ( L && L.mixed && L.mixed.length ) {
+		rows.push( [ ronda.msg( 'core-diag-versoes-misturadas' ), L.mixed.join( ', ' ), false ] );
 	}
 	rows.push( [ ronda.msg( 'core-diag-modulos' ), ronda.msg( 'core-diag-modulos-valor', ronda.modules.length, ronda.modules.filter( function ( m ) {
 		return !!ronda.ctx && ronda.moduleAvailable( m, ronda.ctx );
@@ -6325,6 +6363,11 @@ ronda.shortcuts = ( function () {
 			return;
 		}
 		id = actionFor( e );
+		// Tecla mantida apertada: uma ação só
+		if ( id && ( e.originalEvent || e ).repeat ) {
+			e.preventDefault();
+			return;
+		}
 		if ( id && run( id ) ) {
 			e.preventDefault();
 			e.stopImmediatePropagation();

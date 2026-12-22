@@ -1229,14 +1229,14 @@ ronda.pending.register( 'aviso-criador', function ( a ) {
 } );
 
 function runTasks( $dlg, $progress, $log, tasks, doneText, draft ) {
-	ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, function ( ok ) {
+	ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, function ( ok, logger, info ) {
 		var inForm = ronda.inEditForm();
 
 		if ( ok && draft ) {
 			draft.clear();
 		}
-		mw.notify( ok ? ( inForm ? ronda.msg( 'paginas-marca-inserida-no-texto-publique-a' ) : doneText )
-			: ronda.msg( 'paginas-a-marcacao-nao-foi-feita-veja' ), { type: ok ? 'success' : 'error', title: ronda.msg( 'core-nome' ) } );
+		ronda.ui.notifyFinish( ok, info, inForm ? ronda.msg( 'paginas-marca-inserida-no-texto-publique-a' ) : doneText,
+			ronda.msg( 'paginas-a-marcacao-nao-foi-feita-veja' ) );
 		ronda.ui.finishButtons( $dlg, ok );
 	} );
 }
@@ -2334,18 +2334,17 @@ function showForm( ctx, masterPage, oldPE ) {
 		ronda.ui.runner( $dlg, $progress, $log, errorText, { abortText: ronda.msg( 'paginas-processo-interrompido-a-discussao-mestra-nao' ) } )( tasks, finish );
 	}
 
-	function finish( ok ) {
+	function finish( ok, logger, info ) {
+		var retry = ronda.ui.retryButtons( $dlg );
+
 		if ( ok ) {
 			draft.clear();
 		}
-		mw.notify( ok ? ronda.msg( 'paginas-proposta-de-eliminacao-criada' ) : ronda.msg( 'paginas-a-proposta-nao-foi-concluida-veja' ), {
-			type: ok ? 'success' : 'error',
-			title: ronda.msg( 'core-nome' )
-		} );
+		ronda.ui.notifyFinish( ok, info, ronda.msg( 'paginas-proposta-de-eliminacao-criada' ), ronda.msg( 'paginas-a-proposta-nao-foi-concluida-veja' ) );
 
-		$dlg.dialog( 'option', 'buttons', [ {
+		$dlg.dialog( 'option', 'buttons', retry.concat( [ {
 			text: ronda.msg( 'paginas-abrir-a-discussao' ),
-			'class': 'ui-priority-primary ui-button-blue',
+			'class': retry.length ? '' : 'ui-priority-primary ui-button-blue',
 			click: function () {
 				location.href = mw.util.getUrl( peTitle( masterPage.title ) );
 			}
@@ -2355,7 +2354,7 @@ function showForm( ctx, masterPage, oldPE ) {
 				ronda.ui.close( $dlg );
 				location.reload();
 			}
-		} ] );
+		} ] ) );
 	}
 
 	draft = ronda.ui.draft( 'consenso:' + masterPage.title, { justificativa: $justification } );
@@ -3066,20 +3065,28 @@ function showForm( ctx, page, groups ) {
 			}
 
 			if ( s.exists ) {
-				tasks.push( { critical: true, label: ronda.msg( 'paginas-eliminando-r2', s.title ), fn: function () {
+				tasks.push( { critical: true, deletes: true, label: ronda.msg( 'paginas-eliminando-r2', s.title ), fn: function () {
+					var task = this;
+
 					return ronda.post( {
 						action: 'delete',
 						title: s.title,
 						reason: ronda.config.move.deleteReason.replace( /\$1/g, ronda.literal( page.title ) )
+					} ).then( function () {
+						task.done = true;
 					} );
 				} } );
 			}
 			if ( moveTalk && s.talk && s.talk.exists && canDelete && cbDeleteTalk.isChecked() ) {
-				tasks.push( { critical: true, label: ronda.msg( 'paginas-eliminando-r2', s.talk.title ), fn: function () {
+				tasks.push( { critical: true, deletes: true, label: ronda.msg( 'paginas-eliminando-r2', s.talk.title ), fn: function () {
+					var task = this;
+
 					return ronda.post( {
 						action: 'delete',
 						title: s.talk.title,
 						reason: ronda.config.move.deleteReason.replace( /\$1/g, ronda.literal( page.talkTitle ) )
+					} ).then( function () {
+						task.done = true;
 					} );
 				} } );
 			}
@@ -3117,19 +3124,20 @@ function showForm( ctx, page, groups ) {
 	function run( tasks, newTitle, relink ) {
 		ronda.ui.runner( $dlg, $progress, $log, errorText )( tasks, finish );
 
-		function finish( ok ) {
-			var buttons = [ {
+		function finish( ok, logger, info ) {
+			// Repetir a eliminação do destino pede nova conferência dele: aí, é preciso reabrir o Mover
+			var retry = tasks.some( function ( t ) {
+					return t.deletes && !t.done;
+				} ) ? [] : ronda.ui.retryButtons( $dlg ),
+				buttons = [ {
 				text: ronda.msg( 'paginas-abrir-a-pagina-movida' ),
-				'class': 'ui-priority-primary ui-button-blue',
+				'class': retry.length ? '' : 'ui-priority-primary ui-button-blue',
 				click: function () {
 					location.href = mw.util.getUrl( newTitle );
 				}
 			} ];
 
-			mw.notify( ok ? ronda.msg( 'paginas-pagina-movida' ) : ronda.msg( 'paginas-a-mocao-nao-foi-concluida-veja' ), {
-				type: ok ? 'success' : 'error',
-				title: ronda.msg( 'core-nome' )
-			} );
+			ronda.ui.notifyFinish( ok, info, ronda.msg( 'paginas-pagina-movida' ), ronda.msg( 'paginas-a-mocao-nao-foi-concluida-veja' ) );
 			// Ajustar as ligações para o título antigo (Religar); arquivos e categorias ficam de fora
 			if ( ok && ronda.config.move.relink !== false && ronda.relink && relink.ns !== 6 && relink.ns !== 14 ) {
 				buttons.push( {
@@ -3139,7 +3147,7 @@ function showForm( ctx, page, groups ) {
 					}
 				} );
 			}
-			$dlg.dialog( 'option', 'buttons', ok ? buttons.concat( [ {
+			$dlg.dialog( 'option', 'buttons', retry.concat( ok ? buttons.concat( [ {
 				text: ronda.msg( 'core-fechar' ),
 				click: function () {
 					ronda.ui.close( $dlg );
@@ -3149,7 +3157,7 @@ function showForm( ctx, page, groups ) {
 				click: function () {
 					ronda.ui.close( $dlg );
 				}
-			} ] );
+			} ] ) );
 		}
 	}
 
@@ -3354,9 +3362,13 @@ function sep() {
 	return ronda.util.sep();
 }
 
-function done( $dlg, message, url ) {
+/** @param {string[]} [failed] avisos que não saíram: a página não recarrega, para dar tempo de ler */
+function done( $dlg, message, url, failed ) {
 	mw.notify( message, { type: 'success', title: ronda.msg( 'core-nome' ) } );
 	ronda.ui.close( $dlg );
+	if ( notSent( failed ) ) {
+		return;
+	}
 	if ( !ronda.inEditForm() ) {
 		if ( url ) {
 			location.href = url;
@@ -3561,9 +3573,8 @@ function openMerge( ctx ) {
 			{ label: ronda.msg( 'paginas-marcando-f-com', p2 ), fn: function () {
 				return tag( p2, 'f-com|' + p1 );
 			} }
-		], function ( ok ) {
-			mw.notify( ok ? ronda.msg( 'paginas-proposta-de-fusao-adicionada' ) : ronda.msg( 'paginas-a-proposta-nao-foi-concluida-veja' ),
-				{ type: ok ? 'success' : 'error', title: ronda.msg( 'core-nome' ) } );
+		], function ( ok, logger, info ) {
+			ronda.ui.notifyFinish( ok, info, ronda.msg( 'paginas-proposta-de-fusao-adicionada' ), ronda.msg( 'paginas-a-proposta-nao-foi-concluida-veja' ) );
 			ronda.ui.finishButtons( $dlg, ok );
 		} );
 	}
@@ -4887,6 +4898,41 @@ function openUnsigned() {
 	} );
 }
 
+/** Avisa quais mensagens não foram enviadas (nomes das discussões); true se houve alguma */
+function notSent( failed ) {
+	if ( !failed || !failed.length ) {
+		return false;
+	}
+	mw.notify( ronda.msg( 'paginas-avisos-nao-enviados', ronda.util.listText( failed ) ),
+		{ type: 'warn', autoHide: false, title: ronda.msg( 'core-nome' ) } );
+	return true;
+}
+
+/**
+ * Envia as mensagens que vêm depois de impugnar ou recusar. Nunca rejeita (a edição principal
+ * já foi feita): resolve com os destinos das que falharam.
+ * @param {Array} list [ { to, promise } ]
+ */
+function sendAll( list ) {
+	var failed = [];
+
+	return $.when.apply( $, list.map( function ( m ) {
+		return m.promise.then( null, function ( code ) {
+			failed.push( m.to );
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] mensagem não enviada: ' + m.to, code );
+			return $.Deferred().resolve().promise();
+		} );
+	} ) ).then( function () {
+		return failed;
+	} );
+}
+
+/** Depois de publicar no formulário: com falha, o núcleo mostra que nem tudo foi feito */
+function pendingResult( failed ) {
+	return notSent( failed ) ? $.Deferred().reject( 'ronda-avisos' ).promise() : failed;
+}
+
 /* ---------------- Impugnar ER/ESR ---------------- */
 
 /*
@@ -5177,9 +5223,9 @@ function openImpugn( ctx ) {
 					return;
 				}
 				return impugnFollowUps( follow );
-			} ).then( function () {
+			} ).then( function ( failed ) {
 				draft.clear();
-				done( $dlg, inForm ? ronda.msg( 'paginas-imp-no-texto', k.label ) : ronda.msg( own ? 'paginas-imp-retirada' : 'paginas-imp-feita', k.label ) );
+				done( $dlg, inForm ? ronda.msg( 'paginas-imp-no-texto', k.label ) : ronda.msg( own ? 'paginas-imp-retirada' : 'paginas-imp-feita', k.label ), null, failed );
 			}, function ( code, data ) {
 				ronda.ui.setBusy( $dlg, false );
 				if ( code === 'ronda-imp-sem-marcacao' ) {
@@ -5221,20 +5267,20 @@ function impugnFollowUps( a ) {
 		after = [];
 
 	if ( a.talk ) {
-		after.push( ronda.util.soft( ronda.api.newSection( a.talk, ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
+		after.push( { to: a.talk, promise: ronda.api.newSection( a.talk, ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
 			a.why + ' ~~' + '~~', ronda.params( { sectiontitle: ronda.msg( 'paginas-imp-titulo-discussao', k.name ),
-				summary: base, watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) ) );
+				summary: base, watchlist: ronda.config.watchlist, watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) } );
 	}
 	( a.notify || [] ).forEach( function ( u ) {
-		after.push( ronda.util.soft( ronda.notifyUser( u, ronda.msg( 'paginas-imp-titulo-aviso', k.name, a.page ),
+		after.push( { to: u, promise: ronda.notifyUser( u, ronda.msg( 'paginas-imp-titulo-aviso', k.name, a.page ),
 			ronda.msg( 'paginas-imp-texto-aviso', u, k.name, a.page ) + ( a.why ? ': ' + a.why : '' ) + '. ~~' + '~~',
-			ronda.msg( 'paginas-imp-resumo-aviso', k.label, a.page ) ) ) );
+			ronda.msg( 'paginas-imp-resumo-aviso', k.label, a.page ) ) } );
 	} );
-	return $.when.apply( $, after );
+	return sendAll( after );
 }
 
 ronda.pending.register( 'impugnar', function ( a ) {
-	return impugnFollowUps( a );
+	return impugnFollowUps( a ).then( pendingResult );
 } );
 
 /*
@@ -5332,15 +5378,16 @@ function declineDialog( ctx, info ) {
 					return;
 				}
 				return declineFollowUps( follow );
-			} ).then( function () {
-				var mod = then && ronda.getModule( then );
+			} ).then( function ( failed ) {
+				var mod = then && ronda.getModule( then ),
+					warned = notSent( failed );
 
 				mw.notify( inForm ? ronda.msg( 'paginas-imp-no-texto', 'ER' ) : ronda.msg( 'paginas-rec-feita' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 				ronda.ui.close( $dlg );
 				// Em seguida, a proposta de ESR ou de consenso para a mesma página
 				if ( mod ) {
 					mod.open( ctx );
-				} else if ( !inForm ) {
+				} else if ( !inForm && !warned ) {
 					location.reload();
 				}
 			}, function ( code, data ) {
@@ -5380,22 +5427,22 @@ function declineDialog( ctx, info ) {
 function declineFollowUps( a ) {
 	var users = Array.isArray( a.notify ) ? a.notify : a.notify ? [ a.notify ] : [],
 		after = users.map( function ( u ) {
-			return ronda.util.soft( ronda.notifyUser( u, ronda.msg( 'paginas-rec-titulo-aviso', a.page ),
+			return { to: u, promise: ronda.notifyUser( u, ronda.msg( 'paginas-rec-titulo-aviso', a.page ),
 				ronda.msg( 'paginas-rec-texto-aviso', u, a.page, a.rule || '—' ) + ': ' + a.why + '. ~~' + '~~',
-				ronda.msg( 'paginas-rec-resumo-aviso', a.page ) ) );
+				ronda.msg( 'paginas-rec-resumo-aviso', a.page ) ) };
 		} );
 
 	if ( a.talk ) {
-		after.push( ronda.util.soft( ronda.api.newSection( a.talk, ronda.msg( 'paginas-rec-titulo-discussao' ),
+		after.push( { to: a.talk, promise: ronda.api.newSection( a.talk, ronda.msg( 'paginas-rec-titulo-discussao' ),
 			a.why + ' ~~' + '~~', ronda.params( { sectiontitle: ronda.msg( 'paginas-rec-titulo-discussao' ),
 				summary: ronda.msg( 'paginas-rec-resumo', a.rule || '' ), watchlist: ronda.config.watchlist,
-				watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) ) );
+				watchlistexpiry: ronda.watchExpiry( 'deletion' ) } ) ) } );
 	}
-	return $.when.apply( $, after );
+	return sendAll( after );
 }
 
 ronda.pending.register( 'recusar-er', function ( a ) {
-	return declineFollowUps( a );
+	return declineFollowUps( a ).then( pendingResult );
 } );
 
 /**

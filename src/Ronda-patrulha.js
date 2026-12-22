@@ -1175,6 +1175,10 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		return tasks;
 	}
 
+	function mainButton() {
+		return $dlg.dialog( 'widget' ).find( '.ui-dialog-buttonpane button' ).first();
+	}
+
 	/** "Reverter agora": só a reversão, antes dos avisos */
 	function revertNow() {
 		var tasks;
@@ -1187,6 +1191,8 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		tasks = revertTasks();
 		$revertBox.find( 'input' ).prop( 'disabled', true );
 		$revertNow.button( 'disable' );
+		// O botão principal também reverte: espera esta reversão terminar
+		mainButton().button( 'disable' );
 
 		( function next( i ) {
 			var task = tasks[ i ];
@@ -1194,7 +1200,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			if ( !task ) {
 				revertedEarly = true;
 				$revertNow.parent().replaceWith( ronda.ui.message( 'highlight', ronda.msg( 'patrulha-revertido-agora' ) ) );
-				$dlg.dialog( 'widget' ).find( '.ui-dialog-buttonpane button' ).first().button( 'option', 'label', ronda.msg( 'patrulha-enviar-aviso' ) );
+				mainButton().button( 'option', 'label', ronda.msg( 'patrulha-enviar-aviso' ) ).button( 'enable' );
 				return;
 			}
 			$.when( task.fn() ).then( function ( info ) {
@@ -1205,6 +1211,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				if ( task.critical ) {
 					$revertBox.find( 'input' ).prop( 'disabled', false );
 					$revertNow.button( 'enable' );
+					mainButton().button( 'enable' );
 				} else {
 					next( i + 1 );
 				}
@@ -1275,13 +1282,12 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		ronda.ui.runner( $dlg, $progress, $log, null, { abortText: ronda.msg( 'patrulha-processo-interrompido-a-reversao-falhou-entao' ) } )( tasks, finish );
 	}
 
-	function finish( ok ) {
-		mw.notify( ok ? ronda.msg( 'patrulha-concluido' ) : ronda.msg( 'patrulha-nao-concluido-veja-o-registro' ), {
-			type: ok ? 'success' : 'error',
-			title: ronda.msg( 'core-nome' )
-		} );
+	function finish( ok, logger, info ) {
+		var retry = ronda.ui.retryButtons( $dlg );
 
-		$dlg.dialog( 'option', 'buttons', [ {
+		ronda.ui.notifyFinish( ok, info, ronda.msg( 'patrulha-concluido' ), ronda.msg( 'patrulha-nao-concluido-veja-o-registro' ) );
+
+		$dlg.dialog( 'option', 'buttons', retry.concat( [ {
 			// Já na discussão do usuário: recarregar mostra o aviso; abrir de novo seria o mesmo
 			text: onTalkOf( user ) ? ronda.msg( 'patrulha-recarregar-a-pagina' ) : ronda.msg( 'patrulha-abrir-a-discussao-do-usuario' ),
 			click: function () {
@@ -1293,7 +1299,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			}
 		}, {
 			text: mode === 'revert' ? ronda.msg( 'patrulha-abrir-a-pagina' ) : ronda.msg( 'core-fechar' ),
-			'class': 'ui-priority-primary ui-button-blue',
+			'class': retry.length ? '' : 'ui-priority-primary ui-button-blue',
 			click: function () {
 				if ( mode === 'revert' ) {
 					location.href = mw.util.getUrl( ctx.page );
@@ -1301,7 +1307,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 					ronda.ui.close( $dlg );
 				}
 			}
-		} ] );
+		} ] ) );
 	}
 
 	$dlg = ronda.ui.dialog( {
@@ -2604,8 +2610,13 @@ function renderExtra( ctx, user, isIP, extra, L ) {
  * Contas guardadas neste navegador (mw.storage), marcadas uma a uma nos painéis.
  * Quem é verificador abre a Especial:Investigate com elas.
  */
-var BASKET_KEY = 'ronda-investigacao',
+var BASKET_KEY = 'ronda-investigacao:' + ( ronda.me || '' ),
+	// Some sozinha uma semana depois da última mudança
+	BASKET_TTL_S = 7 * 86400,
 	BASKET_MAX = 10;
+
+// Até a 0.21.1, a lista valia para qualquer conta do navegador e não tinha prazo
+mw.storage.remove( 'ronda-investigacao' );
 
 function basket() {
 	var v;
@@ -2642,7 +2653,7 @@ function renderBasket( $row, user ) {
 			.attr( 'title', ronda.msg( 'patrulha-cu-adicionar-dica', BASKET_MAX ) )
 			.on( 'click', function ( e ) {
 				e.preventDefault();
-				mw.storage.set( BASKET_KEY, JSON.stringify( basketToggle( basket(), user ) ) );
+				mw.storage.set( BASKET_KEY, JSON.stringify( basketToggle( basket(), user ) ), BASKET_TTL_S );
 				draw();
 			} ) );
 		if ( !list.length ) {
@@ -3059,7 +3070,8 @@ var MAX = 10,
  * pula as que não existem ou estão vazias; sem ele, consulta todas.
  */
 function expiredEsr( subcats ) {
-	var expired = subcats.filter( function ( c ) {
+	var more = false,
+		expired = subcats.filter( function ( c ) {
 		return !c.missing && !( c.categoryinfo && !c.categoryinfo.pages );
 	} ).map( function ( c ) {
 		return { title: c.title, esr: ronda.esr.status( c.title ) };
@@ -3067,13 +3079,17 @@ function expiredEsr( subcats ) {
 		return c.esr && c.esr.expired;
 	} ).sort( function ( a, b ) {
 		return a.esr.tagged - b.esr.tagged;
-	} ).slice( 0, 10 );
+	} );
+
+	more = expired.length > 10;
+	expired = expired.slice( 0, 10 );
 
 	// Uma subcategoria que falha não derruba as outras, mas fica registrada (null); se todas
 	// falharem, a fila mostra a falha em vez de "nenhuma vencida" (antes, a falha virava lista vazia)
 	return $.when.apply( $, expired.map( function ( c ) {
 		return ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: c.title, cmtype: 'page', cmprop: 'title|timestamp', cmlimit: 50 } )
 			.then( function ( d ) {
+				more = more || !!d[ 'continue' ];
 				return ( ( d.query || {} ).categorymembers || [] ).map( function ( x ) {
 					return $.extend( {}, x, { origin: categoryName( c.title ).replace( /^.*\//, '' ), esr: c.esr } );
 				} );
@@ -3091,8 +3107,16 @@ function expiredEsr( subcats ) {
 		if ( lists.length && !ok.length ) {
 			return $.Deferred().reject( 'ronda-esr-falhou' ).promise();
 		}
-		return [].concat.apply( [], ok );
+		return incomplete( [].concat.apply( [], ok ), more || ok.length < lists.length );
 	} );
+}
+
+/** Marca a lista de uma fila como incompleta: a fila diz isso, em vez de parecer inteira */
+function incomplete( list, yes ) {
+	if ( yes ) {
+		list.incomplete = true;
+	}
+	return list;
 }
 
 /* ---------------- Pedidos sem resposta e propostas (funções puras) ---------------- */
@@ -3222,9 +3246,11 @@ function withSubcategories( list, category ) {
 		} ).map( function ( x ) {
 			return $.extend( {}, x, { origin: categoryName( category ) } );
 		} ),
-		subs = list.filter( function ( x ) {
+		allSubs = list.filter( function ( x ) {
 			return x.type === 'subcat';
-		} ).slice( 0, 5 );
+		} ),
+		subs = allSubs.slice( 0, 5 ),
+		failed = allSubs.length > subs.length;
 
 	return $.when.apply( $, subs.map( function ( c ) {
 		return ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: c.title, cmtype: 'page', cmprop: 'title|timestamp',
@@ -3236,6 +3262,7 @@ function withSubcategories( list, category ) {
 			// A fila segue com a categoria principal e as outras subcategorias; o console diz qual faltou
 			// eslint-disable-next-line no-console
 			console.warn( '[Ronda] fila "' + categoryName( category ) + '": não foi possível listar "' + c.title + '"', code );
+			failed = true;
 			return [];
 		} );
 	} ) ).then( function () {
@@ -3243,9 +3270,9 @@ function withSubcategories( list, category ) {
 			return acc.concat( Array.isArray( l ) ? l : [] );
 		}, [] );
 
-		return pages.concat( more ).sort( function ( a, b ) {
+		return incomplete( pages.concat( more ).sort( function ( a, b ) {
 			return Date.parse( a.timestamp ) - Date.parse( b.timestamp );
-		} );
+		} ), failed );
 	} );
 }
 
@@ -3949,8 +3976,14 @@ function render( $out, def, list, only ) {
 
 	$out.empty();
 
+	if ( list.incomplete ) {
+		$out.append( $( '<div class="ronda-feed-muted ronda-fila-incompleta"></div>' ).text( ronda.msg( 'patrulha-fila-incompleta' ) ) );
+	}
 	if ( !list.length ) {
-		$out.append( $( '<i></i>' ).text( def.empty ) );
+		// Incompleta e sem itens: não dá para dizer que não há nenhum
+		if ( !list.incomplete ) {
+			$out.append( $( '<i></i>' ).text( def.empty ) );
+		}
 		return;
 	}
 
@@ -5146,6 +5179,11 @@ function quick( $box, title, user, mode, revid, baseId, shownId ) {
 			mw.hook( 'ronda.diffChanged' ).fire( ronda.ctx );
 			return;
 		}
+		// Clique ou atalho repetido enquanto a primeira ainda conferia a conta: grava uma vez só
+		if ( $box.data( 'rondaEnviado' ) ) {
+			return;
+		}
+		$box.data( 'rondaEnviado', true );
 		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : ronda.msg( 'patrulha-link-revertendo' ) );
 		revertNow( title, user, mode, reason, revid, pre, scope ).then( function ( plan ) {
 			title = plan.title || title;
@@ -5331,9 +5369,9 @@ function openRevertMany( ctx, list ) {
 						return ronda.msg( 'patrulha-revertido-edicao-oes', plan.count );
 					} );
 				} };
-			} ), function ( ok ) {
+			} ), function ( ok, logger, info ) {
 				ronda.ui.finishButtons( $dlg, ok );
-				mw.notify( ronda.msg( ok ? 'patrulha-varias-feito' : 'patrulha-varias-com-falhas' ), { type: ok ? 'success' : 'warn', title: ronda.msg( 'core-nome' ) } );
+				ronda.ui.notifyFinish( ok, info, ronda.msg( 'patrulha-varias-feito' ), ronda.msg( 'patrulha-varias-com-falhas' ) );
 			} );
 		}, function () {} );
 	}
