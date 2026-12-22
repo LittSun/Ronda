@@ -28,6 +28,7 @@ window.rondaMessages = {
 	'core-tema': 'Tema (aparência da barra e das janelas)',
 	'core-desfazer': 'Desfazer',
 	'core-recarregar': 'Recarregar',
+	'core-boas-vindas-opcao': 'Mandar mensagem de boas-vindas a $1 (a página de discussão ainda não existe)',
 	'core-desfazendo': 'desfazendo…',
 	'core-desfazer-uma': 'O Ronda fez 1 edição: $2.',
 	'core-desfazer-varias': 'O Ronda fez $1 edições: $2.',

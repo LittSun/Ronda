@@ -517,7 +517,8 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.warnings.build / previous / suggest / summaryFor` | Funções puras do Avisar (montagem, nível anterior, sugestão) |
 | `ronda.revert.analyze / summary` | Funções puras do Reverter (plano e resumo) |
 | `ronda.editPage( título, transform )` | Edita via `mw.Api#edit`; na página atual em modo de edição, altera a caixa de texto e o resumo |
-| `ronda.warnCreator( título, código, [resumo] )` / `ronda.eligibleCreator( título )` | Aviso ao criador com os critérios do FastButtons |
+| `ronda.warnCreator( título, código, [resumo], [extra], [{ welcome }] )` / `ronda.eligibleCreator( título )` | Aviso ao criador com os critérios do FastButtons; com `welcome`, boas-vindas no topo se a discussão dele não existir |
+| `ronda.welcomeUser.option( destinatário )`, `.prepend( parâmetros, usuário )`, `.talkMissing( usuário )` | Caixa "Mandar mensagem de boas-vindas" (só aparece se a discussão de quem recebe o aviso não existir) e as boas-vindas no topo da edição |
 | `ronda.hasEliminationTag`, `ronda.useNoinclude`, `ronda.patrolRcid` | Ajudantes comuns de marcação |
 | `ronda.ui.runner`, `ronda.ui.finishButtons`, `ronda.ui.togglePanel`, `ronda.ui.onSave` | Etapas com registro, faixas da barra e ações ao publicar. O `runner` guarda as etapas que falharam (e, depois de uma crítica, as que não rodaram) em `$dlg.data( 'ronda-retry' )`; o `onFinish` recebe `( ok, log, { failed } )`. O `finishButtons` oferece "Tentar de novo (n)", que roda só essas etapas com o mesmo `onFinish`; sem falhas e sem botões extras, fecha o diálogo e chama `ronda.ui.afterSuccess` |
 | `ronda.ui.afterSuccess()` | Depois de uma ação sem falhas: com fila em curso (`ronda.trail`), notifica com "Próxima da fila" e não recarrega; fora dela, recarrega; no formulário de edição, nada |

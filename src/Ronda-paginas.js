@@ -437,12 +437,13 @@ function listText( values ) {
 	return ronda.util.listText( values );
 }
 
-function warnCreator( ctx, items ) {
+function warnCreator( ctx, items, welcome ) {
 	// O mesmo critério de quem pode ser avisado dos outros módulos (ronda.creatorInfo)
 	return ronda.creatorInfo( ctx.page ).then( function ( info ) {
 		var seen = {},
 			creator = info.creator,
-			onlyCreator = info.onlyCreator;
+			onlyCreator = info.onlyCreator,
+			params;
 
 		if ( !creator ) {
 			return;
@@ -460,7 +461,7 @@ function warnCreator( ctx, items ) {
 		}
 
 		// Todos os avisos numa única edição da discussão do criador, cada um com a sua assinatura
-		return ronda.post( {
+		params = {
 			action: 'edit',
 			title: mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + creator,
 			appendtext: items.map( function ( item ) {
@@ -472,6 +473,9 @@ function warnCreator( ctx, items ) {
 				} ) ),
 			watchlist: ronda.config.watchlist,
 			watchlistexpiry: ronda.watchExpiry( 'warn' )
+		};
+		return ( welcome ? ronda.welcomeUser.prepend( params, creator ) : $.Deferred().resolve( params ).promise() ).then( function ( p ) {
+			return ronda.post( p );
 		} );
 	} );
 }
@@ -483,10 +487,10 @@ ronda.pending.register( 'manutencao', function ( a ) {
 	ronda.catalog.maintenance.forEach( function ( item ) {
 		byId[ item.id ] = item;
 	} );
-	return followUps( { page: a.page }, { added: a.added }, a.values, byId, a.warn );
+	return followUps( { page: a.page }, { added: a.added }, a.values, byId, a.warn, a.welcome );
 } );
 
-function followUps( ctx, result, values, byId, warn ) {
+function followUps( ctx, result, values, byId, warn, welcome ) {
 	var tasks = [],
 		warnItems = [];
 
@@ -514,7 +518,7 @@ function followUps( ctx, result, values, byId, warn ) {
 
 	if ( warnItems.length ) {
 		tasks.push( function () {
-			return warnCreator( ctx, warnItems );
+			return warnCreator( ctx, warnItems, welcome );
 		} );
 	}
 
@@ -647,7 +651,7 @@ function showForm( ctx, text, aliases, info ) {
 		addGroups = {},
 		suggested = {},
 		recent = {},
-		cbMP, cbWarn, $dlg;
+		cbMP, cbWarn, welcomeOpt, $dlg;
 
 	ronda.catalog.maintenance.forEach( function ( item ) {
 		byId[ item.id ] = item;
@@ -701,6 +705,11 @@ function showForm( ctx, text, aliases, info ) {
 		groupablePresent >= 2 ? a.grouped : true
 	);
 	cbWarn = ronda.ui.checkbox( ronda.msg( 'paginas-avisar-o-criador-da-pagina-quando' ), true );
+	// Boas-vindas junto do aviso, se o criador ainda não tiver discussão (aparece só nesse caso)
+	welcomeOpt = ronda.welcomeUser.option( ronda.eligibleCreator( ctx.page ) );
+	cbWarn.$input.on( 'change', function () {
+		welcomeOpt.$element.find( 'input' ).prop( 'disabled', !cbWarn.isChecked() );
+	} );
 
 	ronda.catalog.maintenance.forEach( function ( item ) {
 		var isPresent = !!a.present[ item.id ],
@@ -837,12 +846,13 @@ function showForm( ctx, text, aliases, info ) {
 			ronda.recentTags.push( result.added ).then( null, function () {} );
 			// Formulário de edição: avisos e registros só quando o usuário publicar
 			if ( res.form ) {
-				ronda.ui.onSave( 'manutencao', { page: ctx.page, added: result.added, values: values, warn: cbWarn.isChecked() } );
+				ronda.ui.onSave( 'manutencao', { page: ctx.page, added: result.added, values: values, warn: cbWarn.isChecked(),
+					welcome: cbWarn.isChecked() && welcomeOpt.wanted() } );
 				mw.notify( ronda.msg( 'paginas-marcacoes-aplicadas-ao-texto-publique-a' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 				ronda.ui.close( $dlg );
 				return $.Deferred().reject( 'ronda-form' ).promise();
 			}
-			return followUps( ctx, result, values, byId, cbWarn.isChecked() );
+			return followUps( ctx, result, values, byId, cbWarn.isChecked(), cbWarn.isChecked() && welcomeOpt.wanted() );
 		} ).then( function () {
 			mw.notify( ronda.msg( 'paginas-marcacoes-atualizadas' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 			ronda.ui.close( $dlg );
@@ -868,7 +878,8 @@ function showForm( ctx, text, aliases, info ) {
 			ronda.ui.row( ronda.msg( 'patrulha-filtrar' ), $filter ),
 			$addBox,
 			cbMP.$element,
-			cbWarn.$element
+			cbWarn.$element,
+			welcomeOpt.$element
 		),
 		buttons: [ {
 			text: ronda.msg( 'paginas-aplicar' ),
@@ -1190,7 +1201,7 @@ function errorText( code, data ) {
  * No formulário de edição, a marca vai para a caixa de texto e o aviso só é
  * enviado quando o usuário publicar, como no FastButtons.
  */
-function tasksFor( page, tagFn, warnCode, extraSpec ) {
+function tasksFor( page, tagFn, warnCode, extraSpec, welcome ) {
 	var inForm = ronda.inEditForm(),
 		rcid = ronda.patrolRcid(),
 		tasks = [ { critical: true, label: ronda.msg( 'paginas-marcando', page.title ), fn: tagFn } ];
@@ -1204,17 +1215,17 @@ function tasksFor( page, tagFn, warnCode, extraSpec ) {
 	if ( warnCode || extraSpec ) {
 		tasks.push( { label: ronda.msg( 'paginas-aviso-ao-criador' ), fn: function () {
 			if ( inForm ) {
-				ronda.ui.onSave( 'aviso-criador', { title: page.title, code: warnCode, extra: extraSpec } );
+				ronda.ui.onSave( 'aviso-criador', { title: page.title, code: warnCode, extra: extraSpec, welcome: !!welcome } );
 				return ronda.msg( 'paginas-sera-enviado-ao-publicar-a-edicao' );
 			}
-			return ronda.warnCreator( page.title, warnCode, null, extraWarnFor( extraSpec ) );
+			return ronda.warnCreator( page.title, warnCode, null, extraWarnFor( extraSpec ), { welcome: !!welcome } );
 		} } );
 	}
 	return tasks;
 }
 
 ronda.pending.register( 'aviso-criador', function ( a ) {
-	return ronda.warnCreator( a.title, a.code, null, extraWarnFor( a.extra ) );
+	return ronda.warnCreator( a.title, a.code, null, extraWarnFor( a.extra ), { welcome: !!a.welcome } );
 } );
 
 function runTasks( $dlg, $progress, $log, tasks, doneText, draft ) {
@@ -1435,6 +1446,8 @@ function showSpeedy( ctx, page ) {
 		$warnRow = ronda.ui.row( ronda.msg( 'paginas-aviso-ao-criador' ), $warn ),
 		extra = extraWarnFields(),
 		$extraRow = ronda.ui.row( ronda.msg( 'paginas-aviso-a-mais' ), extra.$el ).toggle( extra.available ),
+		// Boas-vindas ao criador, se ele ainda não tiver discussão (aparece só nesse caso)
+		welcomeOpt = ronda.welcomeUser.option( ronda.eligibleCreator( page.title ) ),
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
 		$content = $( '<div></div>' ),
@@ -1540,7 +1553,7 @@ function showSpeedy( ctx, page ) {
 			$( '<label>' ).attr( 'for', $rule.attr( 'id' ) ).text( ronda.msg( 'paginas-regra' ) ),
 			$( '<div></div>' ).append( $rules, $more )
 		),
-		ronda.ui.row( ronda.msg( 'paginas-observacao' ), $obs ), $warnRow, $extraRow, $progress, $log );
+		ronda.ui.row( ronda.msg( 'paginas-observacao' ), $obs ), $warnRow, $extraRow, welcomeOpt.$element, $progress, $log );
 	oldPageAlert( page, $content );
 
 	/** Marcação: {{ER}} com uma regra, {{ER-múltipla}} com mais */
@@ -1563,7 +1576,7 @@ function showSpeedy( ctx, page ) {
 			return tagPage( page, code( rs ), speedySummary( codes( rs ) ), false, { kind: 'er', rule: list } );
 		}, warnMode( rs ) !== 'none' && warnType ? ( warnType === 'er'
 			? 'Aviso-ER|' + page.title + ronda.speedy.warnParams( codes( rs ), obs.trim() ? paramSafe( obs.trim() ) : '' )
-			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ) );
+			: 'Aviso-não remova|' + page.title + '|er' ) : null, extra.spec( page.title ), welcomeOpt.wanted() );
 		tasks[ 0 ].label += ' (' + list + ')';
 
 		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-rapida' ) );
@@ -1617,6 +1630,8 @@ function showSemi( ctx, page ) {
 		$langRow = ronda.ui.row( ronda.msg( 'paginas-lingua-de-origem' ), $lang ).hide(),
 		$textRow = ronda.ui.row( isFile ? ronda.msg( 'paginas-justificativa-esr-arquivo' ) : ronda.msg( 'paginas-justificativa' ), $text ),
 		cbWarn = ronda.ui.checkbox( ronda.msg( 'paginas-avisar-o-criador-aviso-esr' ), true ),
+		// Boas-vindas ao criador, se ele ainda não tiver discussão (aparece só nesse caso)
+		welcomeOpt = ronda.welcomeUser.option( ronda.eligibleCreator( page.title ) ),
 		draft,
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
@@ -1657,7 +1672,10 @@ function showSemi( ctx, page ) {
 	} else {
 		$content.append( cbMatrad.$element, $subjectRow, $langRow, $textRow );
 	}
-	$content.append( cbWarn.$element, $progress, $log );
+	$content.append( cbWarn.$element, welcomeOpt.$element, $progress, $log );
+	cbWarn.$input.on( 'change', function () {
+		welcomeOpt.$element.find( 'input' ).prop( 'disabled', !cbWarn.isChecked() );
+	} );
 
 	function submit() {
 		var subject = subjects[ $subject.val() ] || null,
@@ -1682,7 +1700,7 @@ function showSemi( ctx, page ) {
 				matrad: matrad,
 				language: lang
 			} ), 'Eliminação semirrápida: página proposta', true, { kind: 'esr', rule: matrad ? 'matrad' : ( subject && subject.label ) || '' } );
-		}, cbWarn.isChecked() ? 'Aviso-ESR|' + page.title : null );
+		}, cbWarn.isChecked() ? 'Aviso-ESR|' + page.title : null, null, cbWarn.isChecked() && welcomeOpt.wanted() );
 
 		runTasks( $dlg, $progress, $log, tasks, ronda.msg( 'paginas-pagina-proposta-para-eliminacao-semirrapida' ), draft );
 	}
@@ -2091,8 +2109,8 @@ function tagPage( page, master, isBundle ) {
 }
 
 /** Mesmos critérios do FastButtons para não avisar (ronda.warnCreator) */
-function warnCreator( title ) {
-	return ronda.warnCreator( title, cfg().warnTemplate + '|' + title );
+function warnCreator( title, welcome ) {
+	return ronda.warnCreator( title, cfg().warnTemplate + '|' + title, null, null, { welcome: !!welcome } );
 }
 
 /* ---------------- interface ---------------- */
@@ -2116,6 +2134,8 @@ function showForm( ctx, masterPage, oldPE ) {
 		$addButton = $( '<button type="button"></button>' ).text( ronda.msg( 'paginas-incluir' ) ),
 		$extras = $( '<ul class="ronda-bundle"></ul>' ),
 		cbWarn = ronda.ui.checkbox( ronda.msg( 'paginas-avisar-os-criadores-das-paginas' ), true ),
+		// Boas-vindas ao criador da página principal, se ele ainda não tiver discussão
+		welcomeOpt = ronda.welcomeUser.option( ronda.eligibleCreator( masterPage.title ) ),
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
 		$content = $( '<div></div>' ),
@@ -2234,9 +2254,13 @@ function showForm( ctx, masterPage, oldPE ) {
 		$( '<div class="ronda-refresh"></div>' ).append( $addButton ),
 		$extras,
 		cbWarn.$element,
+		welcomeOpt.$element,
 		$progress,
 		$log
 	);
+	cbWarn.$input.on( 'change', function () {
+		welcomeOpt.$element.find( 'input' ).prop( 'disabled', !cbWarn.isChecked() );
+	} );
 
 	function run() {
 		var tasks = [],
@@ -2290,7 +2314,7 @@ function showForm( ctx, masterPage, oldPE ) {
 		if ( cbWarn.isChecked() ) {
 			pages.forEach( function ( p ) {
 				tasks.push( { label: ronda.msg( 'paginas-criador-de', p.title ), fn: function () {
-					return warnCreator( p.title );
+					return warnCreator( p.title, p.title === master && welcomeOpt.wanted() );
 				} } );
 			} );
 		}
