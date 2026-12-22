@@ -3,6 +3,10 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.19.3 — 22/12/2026
+- **Diff longo:** os links do diff (reverter, desfazer, +comentário) e o Reverter buscavam só as últimas 50 edições; com a versão da esquerda antes delas, não revertiam ("use o Reverter", que tinha o mesmo limite). Agora buscam as revisões até a versão da esquerda, seguindo a continuação da API (até 5000 edições, ou 50 000 com limites altos). A restauração de versão também marca como patrulhadas todas as edições que desfaz, não só as 50 últimas.
+- Se a versão da esquerda estiver além disso, a mensagem sugere "restaurar" na versão da esquerda.
+
 ## 0.19.2 — 22/12/2026
 - **Religar**: uma ligação cujo texto já era o título novo, como `[[Antigo|Novo]]`, virava `[[Novo|Novo]]`. Agora vira `[[Novo]]`, que mostra o mesmo texto, também com âncora (`[[Novo#Seção]]`) e com o ":" inicial (`[[:Novo]]`). Um texto diferente, mesmo só na maiúscula ou num sublinhado, é mantido.
 - **Faixa de novidades** (a que se abre depois de uma atualização): os links "histórico de versões", "fechar" e "não mostrar mais" estavam quase pretos, pela cor que o jQuery UI dá aos links de `.ui-state-highlight` (#777620). Agora são azuis como os links da wiki, também no modo escuro.
