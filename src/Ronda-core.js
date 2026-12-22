@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.19.4',
+		version: '0.20.0',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -1586,7 +1586,80 @@ ronda.eligibleCreator = function ( title ) {
  * @param {Function} [extra] function( criador ) → { text, summary } ou promessa disso:
  *  um aviso a mais (ex.: vandalismo), enviado na mesma edição
  */
-ronda.warnCreator = function ( title, code, summary, extra ) {
+/**
+ * Boas-vindas a quem recebe um aviso e ainda não tem página de discussão (marcações de
+ * eliminação e de manutenção), no topo da discussão, como no Avisar.
+ */
+ronda.welcomeUser = {
+	/** {{subst:bem-vindo…}} ~~~~ (a de IP para IPs) */
+	text: function ( user ) {
+		var w = ronda.catalog.welcome;
+
+		return '{{subst:' + ( mw.util.isIPAddress( user, true ) ? w.ip : w.user ) + '}} ~~' + '~~';
+	},
+
+	/** Resolve com true se a discussão do usuário não existe (falha na consulta: false) */
+	talkMissing: function ( user ) {
+		return api.get( { action: 'query', titles: mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user, prop: 'info' } )
+			.then( function ( d ) {
+				return !!( ( d.query.pages || [] )[ 0 ] || {} ).missing;
+			}, function () {
+				return false;
+			} );
+	},
+
+	/**
+	 * Caixa "Mandar mensagem de boas-vindas" para um diálogo que avisa alguém. Começa
+	 * escondida; aparece, marcada, só se quem vai receber o aviso não tiver discussão.
+	 * @param {string|jQuery.Promise} recipient nome, ou promessa dele (null: ninguém a avisar)
+	 * @return {Object} { $element, wanted() }
+	 */
+	option: function ( recipient ) {
+		var cb = ronda.ui.checkbox( '', true ),
+			shown = false;
+
+		cb.$element.addClass( 'ronda-welcome-option' ).hide();
+		$.when( recipient ).then( function ( user ) {
+			return user ? ronda.welcomeUser.talkMissing( user ).then( function ( missing ) {
+				if ( missing ) {
+					shown = true;
+					cb.$element.find( 'label' ).text( ronda.msg( 'core-boas-vindas-opcao', user ) );
+					cb.$element.show();
+				}
+			} ) : null;
+		} );
+		return {
+			$element: cb.$element,
+			wanted: function () {
+				return shown && cb.isChecked();
+			}
+		};
+	},
+
+	/**
+	 * Acrescenta as boas-vindas a uma edição da discussão de user (appendtext), se ela
+	 * ainda não existir na hora de gravar: prependtext e o resumo "Bem vindo + …".
+	 * @return {jQuery.Promise} os parâmetros, com ou sem as boas-vindas
+	 */
+	prepend: function ( params, user ) {
+		return ronda.welcomeUser.talkMissing( user ).then( function ( missing ) {
+			if ( !missing ) {
+				return params;
+			}
+			return $.extend( {}, params, {
+				prependtext: ronda.welcomeUser.text( user ) + '\n\n',
+				appendtext: String( params.appendtext || '' ).replace( /^\n+/, '' ),
+				summary: 'Bem vindo + ' + ( params.summary || '' )
+			} );
+		} );
+	}
+};
+
+/**
+ * Aviso ao criador da página.
+ * @param {Object} [opts] { welcome: true } = boas-vindas, se a discussão dele não existir
+ */
+ronda.warnCreator = function ( title, code, summary, extra, opts ) {
 	return ronda.eligibleCreator( title ).then( function ( creator ) {
 		if ( !creator ) {
 			return ronda.msg( 'core-sem-aviso-criador-nao-elegivel' );
@@ -1608,16 +1681,21 @@ ronda.warnCreator = function ( title, code, summary, extra ) {
 				return ronda.msg( 'core-sem-aviso-criador-nao-elegivel' );
 			}
 
-			return ronda.post( {
+			var params = {
 				action: 'edit',
 				title: mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + creator,
 				appendtext: '\n\n' + parts.join( '\n\n' ),
 				summary: summaries.join( '; ' ),
 				watchlist: ronda.config.watchlist,
 				watchlistexpiry: ronda.watchExpiry( 'warn' )
-			} ).then( function () {
-				return ronda.msg( 'core-aviso-enviado-a', creator );
-			} );
+			};
+
+			return ( opts && opts.welcome ? ronda.welcomeUser.prepend( params, creator ) : $.Deferred().resolve( params ).promise() )
+				.then( function ( p ) {
+					return ronda.post( p );
+				} ).then( function () {
+					return ronda.msg( 'core-aviso-enviado-a', creator );
+				} );
 		} );
 	} );
 };
@@ -4318,6 +4396,9 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.20.0', 'Avisar: as boas-vindas vão para o topo da discussão do usuário' ],
+		[ '0.20.0', 'Eliminação e Manutenção: "Mandar mensagem de boas-vindas" a quem recebe o aviso e ainda não tem página de discussão' ],
+		[ '0.20.0', 'Avisar na própria discussão do usuário: o botão final é "Recarregar a página"' ],
 		[ '0.19.4', 'Diff trocado pela linha do tempo do histórico: os links rápidos acompanham o diff da tela' ],
 		[ '0.19.3', 'Reverter e desfazer num diff longo (mais de 50 edições) voltam à versão da esquerda, em vez de desistir' ],
 		[ '0.19.2', 'Religar: uma ligação cujo texto já é o título novo vira [[Novo]], sem repetir o texto ([[Novo|Novo]])' ],

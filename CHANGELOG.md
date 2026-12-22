@@ -3,6 +3,11 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.20.0 — 22/12/2026
+- **Avisar: boas-vindas no topo da discussão**, como no FastButtons e no Reversão e Avisos. Antes, entravam no fim, junto com o aviso. Os avisos continuam no fim.
+- **Boas-vindas nos avisos dos painéis** (Eliminação rápida, semirrápida, Consenso e Manutenção): quando a página de discussão de quem vai receber o aviso ainda não existe, o painel oferece "Mandar mensagem de boas-vindas" (já marcada). As boas-vindas entram no topo, antes do aviso; se a discussão for criada nesse meio-tempo, vai só o aviso.
+- **Avisar na própria discussão do usuário:** ao terminar, o botão é "Recarregar a página" (para ver o aviso), no lugar de "Abrir a discussão do usuário". Numa subpágina da discussão, continua abrindo a discussão.
+
 ## 0.19.4 — 22/12/2026
 - **Diff trocado sem recarregar a página** (linha do tempo do histórico e outras navegações): o Ronda guardava o diff de quando a página carregou, e "reverter", "desfazer" e "+comentário" voltavam à versão da esquerda antiga (em vez da que estava na tela), ou recusavam por ela estar longe demais. Agora o contexto acompanha o diff (`wikipage.diff`), os links do cabeçalho e a barra são refeitos, e um link que ficou do diff anterior não age: avisa e se atualiza.
 

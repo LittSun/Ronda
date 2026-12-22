@@ -35,6 +35,8 @@ Outros botões de edição:
 
 '''No formulário de edição''', Manutenção, Esboço, Redirecionar, as propostas rápida e semirrápida e o [[#Impugnar ER/ESR|Impugnar]] mudam só a caixa de texto e o resumo, sem publicar. Os avisos que dependem da edição, como o aviso ao criador, só são enviados depois que você publica.
 
+'''Boas-vindas junto do aviso.''' Em Manutenção e nas propostas rápida, semirrápida e por consenso, se quem vai receber o aviso ainda não tem página de discussão, aparece '''Mandar mensagem de boas-vindas''' (já marcada). As boas-vindas entram no topo da discussão, antes do aviso.
+
 '''Avisos ao criador.''' Nas marcações e propostas que avisam o criador, o Ronda não avisa você mesmo, IPs que criaram a página há mais de 24 horas nem autores de páginas originadas por moção.
 
 == Mover ==
