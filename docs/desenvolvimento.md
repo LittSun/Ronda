@@ -7,6 +7,7 @@ Como o repositório está organizado e como gerar, testar e publicar o Ronda. Pa
 | Pasta ou arquivo | Conteúdo |
 |---|---|
 | `src/Ronda-loader.js` | Carregador para uso como script de usuário (não faz parte do gadget) |
+| `src/Ronda-gadget.js` | Partida do gadget: único arquivo do gadget visível "Ronda" (não faz parte do script de usuário) |
 | `src/Ronda-mensagens.js` | Mensagens de interface: todos os textos que a interface mostra, por chave. Roda antes do núcleo |
 | `src/Ronda-core.js` | Contexto, API, componentes de interface, ajudantes comuns, preferências, barra e inicialização. Guarda a versão em `ronda.version` |
 | `src/Ronda-catalogo.js` | Catálogos: manutenção, avisos, motivos de eliminação, ER, ESR, pedidos, busca e PetScan |
@@ -15,7 +16,7 @@ Como o repositório está organizado e como gerar, testar e publicar o Ronda. Pa
 | `src/Ronda-admin.js` | Eliminar, Desligar, Proteger, Bloquear, Restaurar e Lote |
 | `src/Ronda.css` | Estilo da barra, layout mínimo dos formulários e modo escuro |
 | `ferramentas/` | Scripts em Node: verificar, gerar os arquivos da wiki, gerar o pacote de console, publicar na wiki e carregar no console a partir de um servidor local |
-| `wiki/` | **Gerado.** Conteúdo exato de cada página em `Usuário:Little Sunshine/Scripts/` (sem comentários, com o cabeçalho) e `Ronda-Versao.wiki` |
+| `wiki/` | **Gerado.** Conteúdo exato de cada página em `Usuário:Little Sunshine/Scripts/` (sem comentários, com o cabeçalho) e `Ronda-Versao.wiki`; em `wiki/gadget/`, as páginas `MediaWiki:Gadget-*`, a definição e a descrição do gadget |
 | `dist/Ronda-console.js` | **Gerado.** Pacote único para colar no console |
 | `docs/` | Referência técnica, roteiro, a página principal da documentação na wiki (`documentacao.wiki`), as subpáginas dela (`paginas/`) e o questionário (`questionario.wiki`) |
 
@@ -143,11 +144,27 @@ O carregador pede todos os arquivos ao mesmo tempo, executa as mensagens, o núc
 
 ### Como gadget
 
-1. Crie as páginas `MediaWiki:Gadget-<arquivo>` com o conteúdo de cada arquivo de `wiki/` (exceto o carregador).
-2. Acrescente a definição em `MediaWiki:Gadgets-definition`, **nesta ordem**:
+`npm run wiki` gera tudo em `wiki/gadget/` (também no branch `gerados` e no `Ronda-wiki.zip`). A publicação é manual, por um administrador de interface: o robô do CI só publica nas páginas de usuário.
+
+1. Crie cada página `MediaWiki:Gadget-<arquivo>` com o conteúdo de `wiki/gadget/Gadget-<arquivo>`.
+2. Acrescente as linhas de `wiki/gadget/Gadgets-definition.txt` a `MediaWiki:Gadgets-definition`, numa seção:
 
    ```
-   * Ronda[ResourceLoader|dependencies=jquery.ui,mediawiki.api,mediawiki.util,mediawiki.user,mediawiki.storage,mediawiki.notification]|Ronda-mensagens.js|Ronda-core.js|Ronda-catalogo.js|Ronda-patrulha.js|Ronda-paginas.js|Ronda-admin.js|Ronda.css
+   * Ronda[ResourceLoader|dependencies=ext.gadget.Ronda-core]|Ronda-gadget.js
+   * Ronda-core[ResourceLoader|hidden|dependencies=jquery.ui,mediawiki.api,mediawiki.util,mediawiki.user,mediawiki.storage,mediawiki.notification]|Ronda-mensagens.js|Ronda-core.js|Ronda.css
+   * Ronda-catalogo[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-core]|Ronda-catalogo.js
+   * Ronda-patrulha[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-patrulha.js
+   * Ronda-paginas[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-paginas.js
+   * Ronda-admin[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-core]|Ronda-admin.js
    ```
 
-3. Crie `MediaWiki:Gadget-Ronda` com a descrição exibida nas preferências.
+3. Crie `MediaWiki:Gadget-Ronda` com `wiki/gadget/Gadget-Ronda.txt` (a descrição nas preferências).
+
+Como funciona:
+
+- Só o gadget **Ronda** aparece nas preferências. Ele depende do oculto **Ronda-core** (mensagens, núcleo, estilo); a partida (`Ronda-gadget.js`) pede os assistentes, cada um num gadget oculto, todos de uma vez (`ronda.bootGadget`). Um assistente com erro fica de fora e aparece no diagnóstico, como pelo carregador.
+- Os assistentes chegam em qualquer ordem; cada arquivo marca a origem dos módulos (`ronda.currentFile`), e a barra volta à ordem do carregador (`ronda.sortModulesByFile`).
+- O ResourceLoader roda os gadgets antes do `common.js`: o núcleo espera o módulo `user`, se a página o pediu, e aplica o `window.rondaConfig` (inclusive `dryRun`) antes de montar a barra (`ronda.userConfigReady`).
+- O núcleo sabe de onde veio (`ronda.source`: `carregador`, `gadget` ou `outro`). No gadget, "Atualizar o Ronda" some (o ResourceLoader cuida da versão), e o diagnóstico compara com `MediaWiki:Gadget-Ronda-core.js`. Os temas continuam vindo das páginas de usuário.
+- Código ES5: a geração recusa sintaxe mais nova nos arquivos do gadget, e `tests/gadget.test.js` confere o `src/`.
+- Gadget e script de usuário ao mesmo tempo: a segunda cópia não monta outra barra (`ronda.duplicate`).

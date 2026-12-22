@@ -505,6 +505,9 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.post( params )` | POST com token CSRF e a etiqueta configurada |
 | `ronda.api` | Instância de `mw.Api` (`formatversion=2`) |
 | `ronda.me` | Nome de quem está usando o Ronda (`wgUserName`; `null` deslogado). Use-o em vez de ler `mw.config` |
+| `ronda.source` | De onde o Ronda veio: `carregador` (script de usuário), `gadget` ou `outro` (console, testes) |
+| `ronda.applyUserConfig()`, `ronda.userConfigReady()` | Aplicam o `window.rondaConfig` do `common.js`; no gadget, depois de o `common.js` rodar |
+| `ronda.bootGadget( módulos )` | Partida do gadget: carrega os assistentes (gadgets ocultos), cada um à parte, e monta a barra |
 | `ronda.reasons( mensagem, ctx, [atualizar] )` | Grupos de motivos expandidos e em cache |
 | `ronda.notifyUser( usuário, título, texto, sumário )` | Nova seção na discussão do usuário |
 | `ronda.sequence( itens, fn, [aoAvançar] )` | Executa operações uma a uma, sem parar nos erros |

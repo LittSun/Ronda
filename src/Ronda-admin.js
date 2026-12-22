@@ -29,6 +29,9 @@
  */
 /* jshint laxbreak: true */
 /* global mw, $ */
+/* Arquivo de origem dos módulos registrados a seguir (no gadget, a barra os ordena por ele) */
+window.ronda.currentFile = 'Ronda-admin.js';
+
 ( function ( ronda ) {
 'use strict';
 
