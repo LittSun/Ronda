@@ -57,6 +57,11 @@ function talkTitle( user ) {
 	return mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user;
 }
 
+/** A página aberta é a discussão do usuário (não uma subpágina dela) */
+function onTalkOf( user ) {
+	return mw.config.get( 'wgNamespaceNumber' ) === 3 && String( mw.config.get( 'wgTitle' ) || '' ).replace( /_/g, ' ' ) === user;
+}
+
 /* ================================================================== *
  * Funções puras
  * ================================================================== */
@@ -578,15 +583,36 @@ function loadStanding( user ) {
 	} );
 }
 
+/**
+ * Revisões de uma página, da atual até baseId (inclusive), seguindo a continuação: um
+ * diff longo (ex.: semanas de edições) não para nas primeiras 50. Até DOWN_TO_PAGES
+ * consultas de 'max' (500, ou 5000 com apihighlimits); além disso, a lista vem sem a base.
+ * @return {jQuery.Promise} resolve com { query: { pages: [ { …, revisions } ] } }
+ */
+var DOWN_TO_PAGES = 10;
+
+ronda.revisionsDownTo = function ( title, baseId, rvprop ) {
+	var all = [],
+		first = null;
+
+	function step( cont, n ) {
+		return ronda.api.get( $.extend( { action: 'query', titles: title, prop: 'revisions', rvprop: rvprop,
+			rvlimit: 'max', rvendid: baseId }, cont || {} ) ).then( function ( data ) {
+			var p = ( ( data.query && data.query.pages ) || [] )[ 0 ] || {};
+
+			first = first || p;
+			all = all.concat( p.revisions || [] );
+			if ( data.continue && n + 1 < DOWN_TO_PAGES ) {
+				return step( data.continue, n + 1 );
+			}
+			return { query: { pages: [ $.extend( {}, first, { revisions: all } ) ] } };
+		} );
+	}
+	return step( null, 0 );
+};
+
 function loadRevertPlan( ctx ) {
-	return ronda.api.get( {
-		action: 'query',
-		titles: ctx.page,
-		prop: 'revisions',
-		rvprop: 'ids|user|timestamp|tags',
-		rvlimit: 50,
-		rvendid: ctx.oldId
-	} ).then( function ( data ) {
+	return ronda.revisionsDownTo( ctx.page, ctx.oldId, 'ids|user|timestamp|tags' ).then( function ( data ) {
 		var page = data.query.pages[ 0 ],
 			plan = analyzeRevert( page.revisions || [], ctx.oldId, ctx.targetUser );
 
@@ -1035,8 +1061,9 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				return summaryFor( c.item, c.level );
 			} ).join( '; ' );
 
+		// Boas-vindas no topo da discussão, antes de tudo, como no FastButtons e no Reversão e Avisos
 		if ( welcome ) {
-			parts.unshift( '{{subst:' + ( isIP ? ronda.catalog.welcome.ip : ronda.catalog.welcome.user ) + '}} ~~' + '~~' );
+			top.unshift( '{{subst:' + ( isIP ? ronda.catalog.welcome.ip : ronda.catalog.welcome.user ) + '}} ~~' + '~~' );
 			summary = 'Bem vindo + ' + summary;
 		}
 		return { top: top, parts: parts, summary: summary };
@@ -1151,6 +1178,10 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		return tasks;
 	}
 
+	function mainButton() {
+		return $dlg.dialog( 'widget' ).find( '.ui-dialog-buttonpane button' ).first();
+	}
+
 	/** "Reverter agora": só a reversão, antes dos avisos */
 	function revertNow() {
 		var tasks;
@@ -1163,6 +1194,8 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		tasks = revertTasks();
 		$revertBox.find( 'input' ).prop( 'disabled', true );
 		$revertNow.button( 'disable' );
+		// O botão principal também reverte: espera esta reversão terminar
+		mainButton().button( 'disable' );
 
 		( function next( i ) {
 			var task = tasks[ i ];
@@ -1170,7 +1203,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			if ( !task ) {
 				revertedEarly = true;
 				$revertNow.parent().replaceWith( ronda.ui.message( 'highlight', ronda.msg( 'patrulha-revertido-agora' ) ) );
-				$dlg.dialog( 'widget' ).find( '.ui-dialog-buttonpane button' ).first().button( 'option', 'label', ronda.msg( 'patrulha-enviar-aviso' ) );
+				mainButton().button( 'option', 'label', ronda.msg( 'patrulha-enviar-aviso' ) ).button( 'enable' );
 				return;
 			}
 			$.when( task.fn() ).then( function ( info ) {
@@ -1181,6 +1214,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				if ( task.critical ) {
 					$revertBox.find( 'input' ).prop( 'disabled', false );
 					$revertNow.button( 'enable' );
+					mainButton().button( 'enable' );
 				} else {
 					next( i + 1 );
 				}
@@ -1251,20 +1285,24 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		ronda.ui.runner( $dlg, $progress, $log, null, { abortText: ronda.msg( 'patrulha-processo-interrompido-a-reversao-falhou-entao' ) } )( tasks, finish );
 	}
 
-	function finish( ok ) {
-		mw.notify( ok ? ronda.msg( 'patrulha-concluido' ) : ronda.msg( 'patrulha-nao-concluido-veja-o-registro' ), {
-			type: ok ? 'success' : 'error',
-			title: ronda.msg( 'core-nome' )
-		} );
+	function finish( ok, logger, info ) {
+		var retry = ronda.ui.retryButtons( $dlg );
 
-		$dlg.dialog( 'option', 'buttons', [ {
-			text: ronda.msg( 'patrulha-abrir-a-discussao-do-usuario' ),
+		ronda.ui.notifyFinish( ok, info, ronda.msg( 'patrulha-concluido' ), ronda.msg( 'patrulha-nao-concluido-veja-o-registro' ) );
+
+		$dlg.dialog( 'option', 'buttons', retry.concat( [ {
+			// Já na discussão do usuário: recarregar mostra o aviso; abrir de novo seria o mesmo
+			text: onTalkOf( user ) ? ronda.msg( 'patrulha-recarregar-a-pagina' ) : ronda.msg( 'patrulha-abrir-a-discussao-do-usuario' ),
 			click: function () {
-				location.href = mw.util.getUrl( talkTitle( user ) );
+				if ( onTalkOf( user ) ) {
+					location.reload();
+				} else {
+					location.href = mw.util.getUrl( talkTitle( user ) );
+				}
 			}
 		}, {
 			text: mode === 'revert' ? ronda.msg( 'patrulha-abrir-a-pagina' ) : ronda.msg( 'core-fechar' ),
-			'class': 'ui-priority-primary ui-button-blue',
+			'class': retry.length ? '' : 'ui-priority-primary ui-button-blue',
 			click: function () {
 				if ( mode === 'revert' ) {
 					location.href = mw.util.getUrl( ctx.page );
@@ -1272,7 +1310,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 					ronda.ui.close( $dlg );
 				}
 			}
-		} ] );
+		} ] ) );
 	}
 
 	$dlg = ronda.ui.dialog( {
@@ -2575,8 +2613,13 @@ function renderExtra( ctx, user, isIP, extra, L ) {
  * Contas guardadas neste navegador (mw.storage), marcadas uma a uma nos painéis.
  * Quem é verificador abre a Especial:Investigate com elas.
  */
-var BASKET_KEY = 'ronda-investigacao',
+var BASKET_KEY = 'ronda-investigacao:' + ( ronda.me || '' ),
+	// Some sozinha uma semana depois da última mudança
+	BASKET_TTL_S = 7 * 86400,
 	BASKET_MAX = 10;
+
+// Até a 0.21.1, a lista valia para qualquer conta do navegador e não tinha prazo
+mw.storage.remove( 'ronda-investigacao' );
 
 function basket() {
 	var v;
@@ -2613,7 +2656,7 @@ function renderBasket( $row, user ) {
 			.attr( 'title', ronda.msg( 'patrulha-cu-adicionar-dica', BASKET_MAX ) )
 			.on( 'click', function ( e ) {
 				e.preventDefault();
-				mw.storage.set( BASKET_KEY, JSON.stringify( basketToggle( basket(), user ) ) );
+				mw.storage.set( BASKET_KEY, JSON.stringify( basketToggle( basket(), user ) ), BASKET_TTL_S );
 				draw();
 			} ) );
 		if ( !list.length ) {
@@ -3030,7 +3073,8 @@ var MAX = 10,
  * pula as que não existem ou estão vazias; sem ele, consulta todas.
  */
 function expiredEsr( subcats ) {
-	var expired = subcats.filter( function ( c ) {
+	var more = false,
+		expired = subcats.filter( function ( c ) {
 		return !c.missing && !( c.categoryinfo && !c.categoryinfo.pages );
 	} ).map( function ( c ) {
 		return { title: c.title, esr: ronda.esr.status( c.title ) };
@@ -3038,13 +3082,17 @@ function expiredEsr( subcats ) {
 		return c.esr && c.esr.expired;
 	} ).sort( function ( a, b ) {
 		return a.esr.tagged - b.esr.tagged;
-	} ).slice( 0, 10 );
+	} );
+
+	more = expired.length > 10;
+	expired = expired.slice( 0, 10 );
 
 	// Uma subcategoria que falha não derruba as outras, mas fica registrada (null); se todas
 	// falharem, a fila mostra a falha em vez de "nenhuma vencida" (antes, a falha virava lista vazia)
 	return $.when.apply( $, expired.map( function ( c ) {
 		return ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: c.title, cmtype: 'page', cmprop: 'title|timestamp', cmlimit: 50 } )
 			.then( function ( d ) {
+				more = more || !!d[ 'continue' ];
 				return ( ( d.query || {} ).categorymembers || [] ).map( function ( x ) {
 					return $.extend( {}, x, { origin: categoryName( c.title ).replace( /^.*\//, '' ), esr: c.esr } );
 				} );
@@ -3062,8 +3110,16 @@ function expiredEsr( subcats ) {
 		if ( lists.length && !ok.length ) {
 			return $.Deferred().reject( 'ronda-esr-falhou' ).promise();
 		}
-		return [].concat.apply( [], ok );
+		return incomplete( [].concat.apply( [], ok ), more || ok.length < lists.length );
 	} );
+}
+
+/** Marca a lista de uma fila como incompleta: a fila diz isso, em vez de parecer inteira */
+function incomplete( list, yes ) {
+	if ( yes ) {
+		list.incomplete = true;
+	}
+	return list;
 }
 
 /* ---------------- Pedidos sem resposta e propostas (funções puras) ---------------- */
@@ -3193,9 +3249,11 @@ function withSubcategories( list, category ) {
 		} ).map( function ( x ) {
 			return $.extend( {}, x, { origin: categoryName( category ) } );
 		} ),
-		subs = list.filter( function ( x ) {
+		allSubs = list.filter( function ( x ) {
 			return x.type === 'subcat';
-		} ).slice( 0, 5 );
+		} ),
+		subs = allSubs.slice( 0, 5 ),
+		failed = allSubs.length > subs.length;
 
 	return $.when.apply( $, subs.map( function ( c ) {
 		return ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: c.title, cmtype: 'page', cmprop: 'title|timestamp',
@@ -3207,6 +3265,7 @@ function withSubcategories( list, category ) {
 			// A fila segue com a categoria principal e as outras subcategorias; o console diz qual faltou
 			// eslint-disable-next-line no-console
 			console.warn( '[Ronda] fila "' + categoryName( category ) + '": não foi possível listar "' + c.title + '"', code );
+			failed = true;
 			return [];
 		} );
 	} ) ).then( function () {
@@ -3214,9 +3273,9 @@ function withSubcategories( list, category ) {
 			return acc.concat( Array.isArray( l ) ? l : [] );
 		}, [] );
 
-		return pages.concat( more ).sort( function ( a, b ) {
+		return incomplete( pages.concat( more ).sort( function ( a, b ) {
 			return Date.parse( a.timestamp ) - Date.parse( b.timestamp );
-		} );
+		} ), failed );
 	} );
 }
 
@@ -3920,8 +3979,14 @@ function render( $out, def, list, only ) {
 
 	$out.empty();
 
+	if ( list.incomplete ) {
+		$out.append( $( '<div class="ronda-feed-muted ronda-fila-incompleta"></div>' ).text( ronda.msg( 'patrulha-fila-incompleta' ) ) );
+	}
 	if ( !list.length ) {
-		$out.append( $( '<i></i>' ).text( def.empty ) );
+		// Incompleta e sem itens: não dá para dizer que não há nenhum
+		if ( !list.incomplete ) {
+			$out.append( $( '<i></i>' ).text( def.empty ) );
+		}
 		return;
 	}
 
@@ -4685,10 +4750,15 @@ function quickPlan( revs, user ) {
  * Plano com o escopo do que está na tela (todos os links rápidos menos "reverter todas", que
  * pega todas as edições seguidas do autor). Num diff (baseId = a versão da
  * esquerda), desfaz o que o diff mostra: volta à versão da esquerda. Nas listas, só a
- * edição da linha (a versão atual). `others`: outras pessoas no intervalo do diff.
+ * edição da linha. `others`: outras pessoas no intervalo.
+ * shownId: a versão que a tela mostra (a da linha, ou a nova do diff). Se já houver edições
+ * mais novas, elas também são desfeitas, e `newer` diz quantas, para confirmar antes: quem
+ * clicou não as viu.
  */
-function scopedPlan( revs, user, baseId ) {
+function scopedPlan( revs, user, baseId, shownId ) {
 	var top = quickPlan( revs, user ),
+		// Quantas edições há acima da que está na tela (0: a tela está em dia)
+		newer = 0,
 		i, others;
 
 	// A última edição precisa ser sua (mesmas mensagens do reverter, ex.: "já revertido")
@@ -4698,11 +4768,29 @@ function scopedPlan( revs, user, baseId ) {
 	if ( !revs.length ) {
 		return top;
 	}
+	if ( shownId ) {
+		while ( newer < revs.length && Number( revs[ newer ].revid ) !== Number( shownId ) ) {
+			newer++;
+		}
+		if ( newer >= revs.length ) {
+			// A versão da tela não está entre as lidas: numa linha, não há como saber o que desfazer
+			if ( !baseId ) {
+				return { ok: false, reason: ronda.msg( 'patrulha-pagina-mudou-muito' ) };
+			}
+			newer = 0;
+		}
+	}
+	if ( !baseId && newer ) {
+		if ( newer + 1 >= revs.length ) {
+			return { ok: false, reason: ronda.msg( 'patrulha-desfazer-criacao' ) };
+		}
+		baseId = revs[ newer + 1 ].revid;
+	}
 	if ( !baseId ) {
 		if ( revs.length < 2 ) {
 			return { ok: false, reason: ronda.msg( 'patrulha-desfazer-criacao' ) };
 		}
-		return { ok: true, count: 1, good: revs[ 1 ], latest: revs[ 0 ], others: [] };
+		return { ok: true, count: 1, good: revs[ 1 ], latest: revs[ 0 ], others: [], newer: 0 };
 	}
 	for ( i = 0; i < revs.length && Number( revs[ i ].revid ) !== Number( baseId ); i++ ) {
 		// procura a versão da esquerda
@@ -4721,18 +4809,27 @@ function scopedPlan( revs, user, baseId ) {
 			others.push( name );
 		}
 	} );
-	return { ok: true, count: i, good: revs[ i ], latest: revs[ 0 ], others: others };
+	return { ok: true, count: i, good: revs[ i ], latest: revs[ 0 ], others: others, newer: newer };
 }
 
 function fillSummary( tpl, restoredUser, user, revid, reason ) {
 	return ronda.revertSummary( tpl, { restored: restoredUser, target: user, revid: revid, reason: reason } );
 }
 
-/** Domínio de um título, pelos prefixos do wiki */
+/**
+ * Domínio de um título. wgNamespaceIds traz também os nomes no gênero ("Usuária", como a
+ * API devolve os títulos) e os atalhos ("WP"); wgFormattedNamespaces, só o nome neutro.
+ */
 function nsOf( title ) {
 	var names = mw.config.get( 'wgFormattedNamespaces' ) || {},
-		prefix = title.indexOf( ':' ) > 0 ? title.slice( 0, title.indexOf( ':' ) ) : '',
+		ids = mw.config.get( 'wgNamespaceIds' ) || {},
+		prefix = title.indexOf( ':' ) > 0 ? title.slice( 0, title.indexOf( ':' ) ).trim() : '',
+		key = prefix.toLowerCase().replace( /\s+/g, '_' ),
 		found = 0;
+
+	if ( key && Object.prototype.hasOwnProperty.call( ids, key ) ) {
+		return ids[ key ];
+	}
 
 	Object.keys( names ).forEach( function ( n ) {
 		if ( prefix && names[ n ] === prefix ) {
@@ -4767,9 +4864,17 @@ function titleOfRevision( revid, fallback ) {
 	} );
 }
 
-/** Título (pela revisão, nas contribuições) e as últimas 50 revisões: { title, data } */
-function fetchRevisions( title, revid ) {
+/**
+ * Título (pela revisão, nas contribuições) e as revisões: { title, data }. Sem base, as
+ * últimas 50; com base (a versão da esquerda do diff), todas até ela.
+ */
+function fetchRevisions( title, revid, base ) {
 	return titleOfRevision( revid, title ).then( function ( t ) {
+		if ( base ) {
+			return ronda.revisionsDownTo( t, base, 'ids|user|timestamp|tags|size' ).then( function ( data ) {
+				return { title: t, data: data };
+			} );
+		}
 		return ronda.api.get( {
 			action: 'query',
 			titles: t,
@@ -4819,7 +4924,8 @@ function prefetch( title, user, revid ) {
 
 /**
  * scope: null = todas as edições seguidas do autor (reverter, vandalismo, Reverter várias);
- * { base } = o escopo da tela (scopedPlan), com base = a versão da esquerda do diff ou null.
+ * { base, shown } = o escopo da tela (scopedPlan): base = a versão da esquerda do diff ou null;
+ * shown = a versão que a tela mostra.
  */
 function revertNow( title, user, mode, reason, revid, pre, scope ) {
 	// "all" = "reverter todas" (links rápidos); "vandal" = Reverter várias com o tipo Vandalismo
@@ -4829,7 +4935,18 @@ function revertNow( title, user, mode, reason, revid, pre, scope ) {
 	if ( pre ) {
 		delete prefetched[ pre.key ];
 	}
-	return ( usePre ? pre.revisions : fetchRevisions( title, revid ) ).then( function ( got ) {
+	return ( usePre ? pre.revisions : fetchRevisions( title, revid, scope && scope.base ) ).then( function ( got ) {
+		var base = scope && scope.base,
+			loaded = ( ( got.data.query.pages[ 0 ] || {} ).revisions || [] );
+
+		// As pré-carregadas são só as últimas 50: num diff mais longo, busca até a versão da esquerda
+		if ( usePre && base && !loaded.some( function ( r ) {
+			return Number( r.revid ) === Number( base );
+		} ) ) {
+			return fetchRevisions( got.title, revid, base );
+		}
+		return got;
+	} ).then( function ( got ) {
 		var data = got.data,
 			page, revs, plan, tpl, summary;
 
@@ -4837,7 +4954,7 @@ function revertNow( title, user, mode, reason, revid, pre, scope ) {
 		page = data.query.pages[ 0 ] || {};
 		revs = page.revisions || [];
 		plan = page.missing ? { ok: false, reason: ronda.msg( 'patrulha-pagina-nao-encontrada', title ) }
-			: scope ? scopedPlan( revs, user, scope.base ) : quickPlan( revs, user );
+			: scope ? scopedPlan( revs, user, scope.base, scope.shown ) : quickPlan( revs, user );
 		tpl = mode === 'agf' ? cfg().agfSummary : mode === 'vandal' ? cfg().vandalSummary
 			: mode === 'all' ? cfg().allSummary || cfg().vandalSummary
 			: mode === 'self' || mode === 'selfComment' ? cfg().selfSummary || cfg().summary : cfg().summary;
@@ -4846,8 +4963,11 @@ function revertNow( title, user, mode, reason, revid, pre, scope ) {
 			return $.Deferred().reject( 'ronda-quick', plan.reason ).promise();
 		}
 		// Desfazer o diff inteiro quando há edições de outras pessoas no meio: confirma antes
-		if ( plan.others && plan.others.length ) {
-			return ronda.ui.confirm( ronda.msg( 'patrulha-desfazer-outros', plan.count, plan.others.join( ', ' ) ),
+		// ou edições feitas depois do que está na tela
+		if ( ( plan.others && plan.others.length ) || plan.newer ) {
+			return ronda.ui.confirm( plan.others.length
+				? ronda.msg( 'patrulha-desfazer-outros', plan.count, plan.others.join( ', ' ) )
+				: ronda.msg( 'patrulha-desfazer-mais-novas', user, plan.newer, plan.count ),
 				ronda.msg( 'patrulha-desfazer-mesmo-assim' ) ).then( function () {
 				plan.others = [];
 				return execute();
@@ -5043,15 +5163,30 @@ function status( $box, type, text, href ) {
 }
 
 /** Executa a reversão rápida a partir de um conjunto de links */
-function quick( $box, title, user, mode, revid, baseId ) {
+function quick( $box, title, user, mode, revid, baseId, shownId ) {
 	var self = mode === 'self' || mode === 'selfComment',
 		// Todos os links desfazem o que está na tela (o diff exibido ou a edição da linha);
 		// só "reverter todas" (modo all) pega todas as edições seguidas do autor.
-		scope = mode === 'all' ? null : { base: baseId || null },
+		scope = mode === 'all' ? null : { base: baseId || null, shown: shownId || null },
 		// Revisões, conta experiente e chave em paralelo (ou o que já foi pré-carregado)
 		pre = self ? null : prefetch( title, user, revid );
 
 	function go( reason ) {
+		// Diff trocado sem o aviso do MediaWiki: estes links são do diff anterior. Não age;
+		// refaz os links com o diff da tela
+		var shown = $box.data( 'rondaDiff' );
+
+		if ( shown && ( ronda.syncDiffContext() || Number( shown.oldId ) !== Number( ronda.ctx.oldId ) ||
+			Number( shown.newId ) !== Number( ronda.ctx.newId ) ) ) {
+			mw.notify( ronda.msg( 'patrulha-diff-mudou' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+			mw.hook( 'ronda.diffChanged' ).fire( ronda.ctx );
+			return;
+		}
+		// Clique ou atalho repetido enquanto a primeira ainda conferia a conta: grava uma vez só
+		if ( $box.data( 'rondaEnviado' ) ) {
+			return;
+		}
+		$box.data( 'rondaEnviado', true );
 		status( $box, '', self ? ronda.msg( 'patrulha-desfazendo' ) : ronda.msg( 'patrulha-link-revertendo' ) );
 		revertNow( title, user, mode, reason, revid, pre, scope ).then( function ( plan ) {
 			title = plan.title || title;
@@ -5237,9 +5372,9 @@ function openRevertMany( ctx, list ) {
 						return ronda.msg( 'patrulha-revertido-edicao-oes', plan.count );
 					} );
 				} };
-			} ), function ( ok ) {
+			} ), function ( ok, logger, info ) {
 				ronda.ui.finishButtons( $dlg, ok );
-				mw.notify( ronda.msg( ok ? 'patrulha-varias-feito' : 'patrulha-varias-com-falhas' ), { type: ok ? 'success' : 'warn', title: ronda.msg( 'core-nome' ) } );
+				ronda.ui.notifyFinish( ok, info, ronda.msg( 'patrulha-varias-feito' ), ronda.msg( 'patrulha-varias-com-falhas' ) );
 			} );
 		}, function () {} );
 	}
@@ -5317,8 +5452,11 @@ ronda.registerModule( {
 /** Restaura uma versão antiga (pede um motivo opcional) */
 function restore( title, revid, $box ) {
 	ask( 'Restaurar a versão ' + revid, 'Motivo (opcional)', 'Acrescentado ao resumo', false, function ( reason ) {
+		var undone = [],
+			// A versão atual quando a página abriu: o que veio depois a pessoa não viu
+			known = Number( mw.config.get( 'wgCurRevisionId' ) ) || 0;
+
 		status( $box, '', ronda.msg( 'patrulha-link-restaurando' ) );
-		var undone = [];
 
 		ronda.api.get( {
 			action: 'query',
@@ -5333,17 +5471,36 @@ function restore( title, revid, $box ) {
 			if ( !rev || rev.slots.main.texthidden || rev.slots.main.content === undefined ) {
 				return $.Deferred().reject( 'ronda-hidden' ).promise();
 			}
+			// A página da versão, com o título de agora (se foi movida, o antigo é o redirecionamento)
+			title = page.title || title;
 
 			// As edições depois desta versão, que a restauração desfaz (para patrulhar)
-			return ronda.api.get( { action: 'query', titles: title, prop: 'revisions', rvprop: 'ids', rvlimit: 50, rvendid: revid } ).then( function ( d ) {
-				undone = ( ( d.query.pages[ 0 ] || {} ).revisions || [] ).map( function ( r ) {
-					return r.revid;
-				} ).filter( function ( id ) {
-					return id !== Number( revid );
+			return ronda.revisionsDownTo( title, revid, 'ids|user' ).then( function ( d ) {
+				var unseen, names = [];
+
+				undone = ( ( d.query.pages[ 0 ] || {} ).revisions || [] ).filter( function ( r ) {
+					return r.revid !== Number( revid );
 				} );
-				return rev;
-			}, function () {
-				return rev;
+				unseen = undone.filter( function ( r ) {
+					return known && r.revid > known;
+				} );
+				undone = undone.map( function ( r ) {
+					return r.revid;
+				} );
+				if ( !unseen.length ) {
+					return rev;
+				}
+				unseen.forEach( function ( r ) {
+					var name = r.user || ronda.msg( 'patrulha-nome-oculto' );
+
+					if ( names.indexOf( name ) === -1 ) {
+						names.push( name );
+					}
+				} );
+				return ronda.ui.confirm( ronda.msg( 'patrulha-restaurar-nao-vistas', unseen.length, names.join( ', ' ) ),
+					ronda.msg( 'patrulha-restaurar-mesmo-assim' ) ).then( function () {
+					return rev;
+				} );
 			} );
 		} ).then( function ( rev ) {
 			return ronda.api.edit( title, function () {
@@ -5363,7 +5520,8 @@ function restore( title, revid, $box ) {
 			status( $box, 'ok', ronda.msg( 'patrulha-versao-restaurada-log' ) );
 			mw.notify( ronda.msg( 'patrulha-versao-restaurada', revid ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 		}, function ( code, info ) {
-			var msg = code === 'ronda-hidden' ? ronda.msg( 'patrulha-o-conteudo-da-versao-esta-oculto' )
+			var msg = code === 'ronda-cancelled' ? ronda.msg( 'patrulha-desfazer-cancelado' )
+				: code === 'ronda-hidden' ? ronda.msg( 'patrulha-o-conteudo-da-versao-esta-oculto' )
 				: ( info && typeof info === 'object' && ronda.api.getErrorMessage ) ? ronda.api.getErrorMessage( info ).text() : code;
 
 			status( $box, 'error', ronda.msg( 'patrulha-nao-restaurada', msg ) );
@@ -5388,9 +5546,12 @@ function link( text, title, fn, cls ) {
  * [reverter | +comentário | reverter todas]; numa edição sua, [desfazer | +comentário].
  * baseId (só no diff): a versão da esquerda, à qual todos voltam, menos "reverter todas".
  * Sem baseId, desfazem só a edição da linha.
+ * shownId: a versão que a tela mostra (padrão: revid); com uma mais nova, pergunta antes.
  */
-function revertLinks( title, user, revid, baseId ) {
+function revertLinks( title, user, revid, baseId, shownId ) {
 	var $box = $( '<span class="ronda-quick"></span>' );
+
+	shownId = shownId || revid;
 
 	if ( !user || !ronda.can( 'edit' ) ) {
 		return $();
@@ -5399,10 +5560,10 @@ function revertLinks( title, user, revid, baseId ) {
 	if ( user === ronda.me ) {
 		return $box.append( '[',
 			link( ronda.msg( 'patrulha-desfazer-propria' ), ronda.msg( baseId ? 'patrulha-desfazer-propria-diff-dica' : 'patrulha-desfazer-propria-dica' ), function () {
-				quick( $box, title, user, 'self', revid, baseId );
+				quick( $box, title, user, 'self', revid, baseId, shownId );
 			}, 'ronda-quick-self' ), ' | ',
 			link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( 'patrulha-desfazer-propria-comentario-dica' ), function () {
-				quick( $box, title, user, 'selfComment', revid, baseId );
+				quick( $box, title, user, 'selfComment', revid, baseId, shownId );
 			}, 'ronda-quick-comment' ), ']' );
 	}
 	// Nas listas, pré-carrega quando o mouse (ou o foco) chega aos links
@@ -5411,10 +5572,10 @@ function revertLinks( title, user, revid, baseId ) {
 	} );
 	$box.append( '[',
 		link( ronda.msg( 'patrulha-fila-acao-reverter' ), ronda.msg( baseId ? 'patrulha-reverter-diff-dica' : 'patrulha-reverter-linha-dica', user ), function () {
-			quick( $box, title, user, 'normal', revid, baseId );
+			quick( $box, title, user, 'normal', revid, baseId, shownId );
 		} ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-comentario' ), ronda.msg( baseId ? 'patrulha-reverter-comentario-diff-dica' : 'patrulha-reverter-comentario-dica' ), function () {
-			quick( $box, title, user, 'comment', revid, baseId );
+			quick( $box, title, user, 'comment', revid, baseId, shownId );
 		}, 'ronda-quick-comment' ), ' | ',
 		link( ronda.msg( 'patrulha-reverter-vandalismo' ), ronda.msg( 'patrulha-reverter-como-vandalismo-e-abrir-o', user ), function () {
 			quick( $box, title, user, 'all', revid );
@@ -5462,7 +5623,9 @@ function decorate( $root ) {
 	// Diff: links na versão nova (se for a atual) e "restaurar" na antiga
 	if ( ctx.type === 'diff' && links.diff ) {
 		if ( ctx.newId && ( !cur || Number( ctx.newId ) === Number( cur ) ) && !$( '#mw-diff-ntitle2 .ronda-quick' ).length ) {
-			$( '#mw-diff-ntitle2' ).append( ' ', revertLinks( ctx.page, ctx.targetUser, null, ctx.oldId ) );
+			// O diff destes links (todos, inclusive "reverter todas"): se a tela mudar, eles não agem
+			$( '#mw-diff-ntitle2' ).append( ' ', revertLinks( ctx.page, ctx.targetUser, null, ctx.oldId, ctx.newId )
+				.data( 'rondaDiff', { oldId: ctx.oldId, newId: ctx.newId } ) );
 			// No diff da versão atual, a reversão é provável: pré-carrega já
 			if ( $( '#mw-diff-ntitle2 .ronda-quick-vandal' ).length ) {
 				annotate( $( '#mw-diff-ntitle2 .ronda-quick' ).last(), prefetch( ctx.page, ctx.targetUser ), ctx.targetUser );
@@ -5487,7 +5650,7 @@ function decorate( $root ) {
 				revid = $li.attr( 'data-mw-revid' );
 
 			$li.append( ' ', cur && Number( revid ) === Number( cur )
-				? revertLinks( ctx.page, userOf( $li ) )
+				? revertLinks( ctx.page, userOf( $li ), null, null, revid )
 				: restoreLink( ctx.page, revid ) );
 		} );
 	}
@@ -5529,18 +5692,28 @@ function decorate( $root ) {
 				var $row = $( this ),
 					title = $row.find( 'a.mw-changeslist-title' ).first().text(),
 					user = userOf( $row ),
-					// Com os filtros (RCFilters), a linha é uma tabela (display: table) e
-					// prefixo/conteúdo são células: um irmão solto delas vira outra linha,
-					// embaixo e à esquerda. Os links vão dentro do conteúdo.
-					$inner = $row.children( '.mw-changeslist-line-inner' ).first(),
-					$target = $row.is( 'tr' ) ? $row.children( 'td' ).last() : ( $inner.length ? $inner : $row );
+					// Os links vão dentro do conteúdo da linha. Com os filtros (RCFilters), a linha
+					// é display: table e prefixo/conteúdo são células; nas mudanças agrupadas,
+					// a linha é uma <table> (tbody > tr > td.mw-changeslist-line-inner, e num
+					// grupo o primeiro conteúdo é o do resumo). Um filho solto da linha ou da
+					// tabela vira outra linha, embaixo e à esquerda.
+					$inner = $row.find( '.mw-changeslist-line-inner' ).first(),
+					$target = $inner.length ? $inner
+						: $row.is( 'tr' ) ? $row.children( 'td' ).last()
+							: $row.is( 'table' ) ? $row.find( 'td' ).last() : $row;
 
 				if ( title && user ) {
-					$target.append( ' ', revertLinks( title, user ) );
+					$target.append( ' ', revertLinks( title, user, null, null, $row.attr( 'data-mw-revid' ) ) );
 				}
 			} );
 	}
 }
+
+// Diff trocado sem recarregar: os links do cabeçalho tinham a versão da esquerda antiga
+mw.hook( 'ronda.diffChanged' ).add( function () {
+	$( '#mw-diff-ntitle2 .ronda-quick, #mw-diff-otitle1 .ronda-quick' ).remove();
+	decorate( $( document ) );
+} );
 
 mw.hook( 'ronda.ready' ).add( function () {
 	decorate( $( document ) );

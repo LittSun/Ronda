@@ -33,6 +33,7 @@
 
 const fs = require( 'fs' );
 const path = require( 'path' );
+const crypto = require( 'crypto' );
 let acorn;
 
 try {
@@ -110,6 +111,20 @@ const target = BASE + 'Ronda-loader.js';
 
 fs.mkdirSync( out, { recursive: true } );
 
+// Código de cada arquivo (// @ronda-codigo) e, no núcleo, os códigos que ele espera dos demais
+// (// @ronda-arquivos): o carregador percebe arquivos de versões diferentes. O código vem do
+// conteúdo, para um arquivo que não mudou continuar igual (e não ser publicado de novo).
+const hashes = {};
+
+Object.keys( FILES ).filter( ( f ) => f.endsWith( '.js' ) && f !== 'Ronda-loader.js' && f !== 'Ronda-core.js' ).forEach( ( f ) => {
+	hashes[ f ] = crypto.createHash( 'sha1' ).update( stripJs( fs.readFileSync( path.join( dir, f ), 'utf8' ), f ) ).digest( 'hex' ).slice( 0, 10 );
+} );
+
+function stamp( f ) {
+	return f === 'Ronda-core.js' ? '// @ronda-arquivos ' + Object.keys( hashes ).map( ( h ) => h + '=' + hashes[ h ] ).join( ' ' ) + '\n'
+		: hashes[ f ] ? '// @ronda-codigo ' + hashes[ f ] + '\n' : '';
+}
+
 Object.keys( FILES ).forEach( ( f ) => {
 	const src = path.join( dir, f );
 	let code, text;
@@ -123,7 +138,7 @@ Object.keys( FILES ).forEach( ( f ) => {
 		text = '/* @target ' + target + ' */\n/* ' + FILES[ f ] + ' */\n' + cssLinks + '/* <nowiki> */\n'
 			+ stripCss( code ) + '\n/* </nowiki> */\n';
 	} else {
-		text = '// @target ' + target + '\n// ' + FILES[ f ] + '\n' + links
+		text = '// @target ' + target + '\n// ' + FILES[ f ] + '\n' + stamp( f ) + links
 			+ '//<nowiki>\n' + stripJs( code, f ) + '\n//</nowiki>\n';
 		acorn.parse( text, PARSE );
 	}
@@ -192,6 +207,37 @@ const GADGET_DOC = process.env.RONDA_GADGET_DOC || 'Wikipédia:Ronda';
 	fs.writeFileSync( path.join( gout, 'Gadget-Ronda.txt' ),
 		'[[' + GADGET_DOC + '|Ronda]]: patrulha, avisos, eliminação, manutenção e administração numa barra acima do título das páginas.\n' );
 	console.log( 'gadget/: ' + all.length + ' arquivos, Gadgets-definition.txt e Gadget-Ronda.txt' );
+}() );
+
+// Lista de temas: temas/temas.json → Ronda-temas.json (lida pelo Ronda para oferecer os temas;
+// incluir um tema é só pôr o CSS em temas/ e uma linha aqui, sem mudar o código)
+( function () {
+	const src = path.join( root, 'temas', 'temas.json' );
+
+	if ( fs.existsSync( src ) ) {
+		const list = JSON.parse( fs.readFileSync( src, 'utf8' ) );
+
+		list.forEach( ( t ) => {
+			if ( !/^[a-z0-9][a-z0-9-]{0,40}$/.test( t.id ) || !t.nome ) {
+				throw new Error( 'temas/temas.json: item inválido ' + JSON.stringify( t ) );
+			}
+			if ( !t.pagina && !fs.existsSync( path.join( root, 'temas', t.id + '.css' ) ) ) {
+				throw new Error( 'temas/temas.json: falta temas/' + t.id + '.css' );
+			}
+		} );
+		fs.writeFileSync( path.join( out, 'Ronda-temas.json' ), JSON.stringify( list, null, '\t' ) + '\n' );
+		console.log( 'Ronda-temas.json'.padEnd( 28 ) + String( list.length ).padStart( 7 ) + ' temas' );
+	}
+}() );
+
+// Modelo de tema: docs/modelo-tema.css → Ronda-modelo-de-tema.css (para copiar; ninguém o carrega)
+( function () {
+	const src = path.join( root, 'docs', 'modelo-tema.css' );
+
+	if ( fs.existsSync( src ) ) {
+		fs.writeFileSync( path.join( out, 'Ronda-modelo-de-tema.css' ), fs.readFileSync( src, 'utf8' ) );
+		console.log( 'Ronda-modelo-de-tema.css' );
+	}
 }() );
 
 // Temas: temas/<id>.css → Ronda-tema-<id>.css (carregado só por quem escolhe o tema)

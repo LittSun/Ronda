@@ -3,6 +3,57 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.21.2 — 22/12/2026
+Correções dos achados P2 da auditoria estrutural ([AUDITORIA.md](AUDITORIA.md)).
+- **"Concluído" só quando tudo deu certo:** se uma etapa falhar, a notificação diz quantas. Avisar, Consenso e Mover oferecem **Tentar de novo**, como a ER e a ESR. No Mover, não se a eliminação do destino falhou: é preciso conferi-lo de novo (B-01).
+- **Lote:** carrega até 500 páginas criadas por um usuário ou digitadas (eram 50, sem dizer) e avisa quando a lista é parcial (B-02).
+- **Reversão enviada uma vez só:** "Reverter agora" desativa o botão principal enquanto reverte, e a tecla mantida ou o clique repetido em "reverter todas" não enviam outros pedidos (B-03, B-04).
+- **Aviso só para "único editor":** com o histórico longo demais para ler inteiro, o Ronda não supõe mais que só o criador editou (B-05).
+- **Impugnar e Recusar ER** dizem quais mensagens não foram enviadas (B-06).
+- **Filas ESR vencidas e Desbloqueio** dizem quando a lista está incompleta (B-07).
+- **Eliminar:** relê os redirecionamentos antes de eliminá-los; os que mudaram ficam (B-08).
+- **Lote › Proteger:** mantém as proteções que a janela não altera (ex.: carregamento) e a cascata; a API removia as que não vinham no pedido (B-09).
+- **Investigação e histórico de ações** são separados por conta. A lista de investigação some 7 dias depois da última mudança, e a guardada até a 0.21.1 é apagada, porque não dizia de que conta era. O histórico continua sem prazo, e o atual passa para a conta que abrir o Ronda primeiro (B-10).
+- **Carregador:** percebe arquivos de versões diferentes (publicação em andamento ou cache), baixa de novo os que não batem e, se continuar, avisa e mostra no diagnóstico (B-11).
+
+## 0.21.1 — 22/12/2026
+Correções da auditoria estrutural (detalhes em [AUDITORIA.md](AUDITORIA.md)). Sem funções novas.
+- **Diálogo aberto age no que mostrou:** se o diff da tela mudasse com um diálogo aberto, Ocultar e Reverter agiam no diff novo, não no mostrado. Cada módulo abre agora com uma cópia do contexto (A-01). Num diff novo com o autor oculto, o alvo não é mais o autor do diff anterior (A-02).
+- **Links rápidos:** se houver edições mais novas que a da tela, "reverter", "+comentário" e "desfazer" perguntam antes; antes desfaziam a mais nova, que a pessoa não tinha visto, e deixavam a da linha (A-03).
+- **Restaurar versão:** pergunta antes, com os nomes, se houve edições depois de a página abrir; numa página movida, grava no título atual, não no redirecionamento (A-04).
+- **Desfazer a criação de uma página:** só elimina se ninguém mais editou (A-05).
+- **Lote:** a discussão principal de uma conta existente fica protegida também com o domínio no gênero ("Usuária Discussão:"), acima de 50 discussões e ao eliminar a página de usuário com a discussão. O prefixo aceita esses nomes e os atalhos de domínio (A-06).
+- **Ocultar:** quando a API recusa a ocultação, o Ronda mostra a falha; antes dizia "ocultada" (A-07).
+- **Edições recusadas sem erro** (captcha) contam como falha, e as etapas seguintes não rodam como se a edição existisse (A-08).
+- **Resposta perdida** (tempo esgotado, conexão): confere no histórico se a edição foi gravada, também ao tentar de novo, para não duplicar avisos e pedidos (A-09).
+- **Bloquear:** se só a notificação falhar, o diálogo fecha e avisa; antes ficava pronto para bloquear de novo (A-10).
+- **Avisos guardados para depois de publicar:** descartados se a edição não foi publicada; não se perdem mais ao passar pela prévia (A-11).
+- **Consenso conjunto:** sem a discussão, a página não é marcada; sem a marcação, o criador não é avisado (A-12).
+- **Tema com endereço inválido** não impede mais a barra de aparecer (A-13).
+
+## 0.21.0 — 22/12/2026
+Temas sem lista fixa no código, e para qualquer estilo de página.
+- **Automático (pelas cores da página):** lê o fundo e a cor do texto que a página mostra e pinta o Ronda com eles, claro ou escuro como a página. Resolve quem usa um CSS próprio ou um gadget de modo escuro que não usam as cores do Codex: com o Padrão, o Ronda ficava claro numa página escura (e, nos painéis, com texto branco sobre branco). Lê de novo quando o skin troca de modo; numa página invertida por filtro, fica como o Padrão.
+- **Padrão claro e Padrão escuro:** o tema padrão com o modo fixo, qualquer que seja o da wiki.
+- **Outra folha de estilo:** qualquer folha, pelo nome de uma página desta wiki ou pelo endereço de uma página de qualquer site da Wikimedia (outros sites não são carregados, por privacidade). Por padrão vem por cima do estilo do Ronda; desmarcando a opção, fica só a folha. Classe `ronda-tema-personalizado` em `<html>`.
+- **A lista de temas vem da wiki** (`Ronda-temas.json`, gerado de `temas/temas.json`): um tema novo entra sem versão nova do Ronda, e pode morar em qualquer página.
+- O Padrão continua seguindo o modo do skin (as cores do Codex). Os embutidos não carregam arquivo.
+
+## 0.20.1 — 22/12/2026
+- **Mudanças recentes e páginas vigiadas agrupadas por página:** os links rápidos (reverter, +comentário, reverter todas, desfazer) apareciam numa linha à parte, embaixo e à esquerda de cada edição: com o agrupamento, cada linha é uma tabela, e os links eram postos soltos nela. Agora vão na célula do conteúdo da linha (num grupo, na do resumo).
+
+## 0.20.0 — 22/12/2026
+- **Avisar: boas-vindas no topo da discussão**, como no FastButtons e no Reversão e Avisos. Antes, entravam no fim, junto com o aviso. Os avisos continuam no fim.
+- **Boas-vindas nos avisos dos painéis** (Eliminação rápida, semirrápida, Consenso e Manutenção): quando a página de discussão de quem vai receber o aviso ainda não existe, o painel oferece "Mandar mensagem de boas-vindas" (já marcada). As boas-vindas entram no topo, antes do aviso; se a discussão for criada nesse meio-tempo, vai só o aviso.
+- **Avisar na própria discussão do usuário:** ao terminar, o botão é "Recarregar a página" (para ver o aviso), no lugar de "Abrir a discussão do usuário". Numa subpágina da discussão, continua abrindo a discussão.
+
+## 0.19.4 — 22/12/2026
+- **Diff trocado sem recarregar a página** (linha do tempo do histórico e outras navegações): o Ronda guardava o diff de quando a página carregou, e "reverter", "desfazer" e "+comentário" voltavam à versão da esquerda antiga (em vez da que estava na tela), ou recusavam por ela estar longe demais. Agora o contexto acompanha o diff (`wikipage.diff`), os links do cabeçalho e a barra são refeitos, e um link que ficou do diff anterior não age: avisa e se atualiza.
+
+## 0.19.3 — 22/12/2026
+- **Diff longo:** os links do diff (reverter, desfazer, +comentário) e o Reverter buscavam só as últimas 50 edições; com a versão da esquerda antes delas, não revertiam ("use o Reverter", que tinha o mesmo limite). Agora buscam as revisões até a versão da esquerda, seguindo a continuação da API (até 5000 edições, ou 50 000 com limites altos). A restauração de versão também marca como patrulhadas todas as edições que desfaz, não só as 50 últimas.
+- Se a versão da esquerda estiver além disso, a mensagem sugere "restaurar" na versão da esquerda.
+
 ## 0.19.2 — 22/12/2026
 - **Religar**: uma ligação cujo texto já era o título novo, como `[[Antigo|Novo]]`, virava `[[Novo|Novo]]`. Agora vira `[[Novo]]`, que mostra o mesmo texto, também com âncora (`[[Novo#Seção]]`) e com o ":" inicial (`[[:Novo]]`). Um texto diferente, mesmo só na maiúscula ou num sublinhado, é mantido.
 - **Faixa de novidades** (a que se abre depois de uma atualização): os links "histórico de versões", "fechar" e "não mostrar mais" estavam quase pretos, pela cor que o jQuery UI dá aos links de `.ui-state-highlight` (#777620). Agora são azuis como os links da wiki, também no modo escuro.

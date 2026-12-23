@@ -67,7 +67,7 @@ Substitui os avisos do Reversão e Avisos e o menu "Aviso" do FastButtons, com u
   
   A ficha mostra o último nível recebido (ex.: "Vandalismo · 2") e o menu já vem no nível seguinte. Depois do terceiro aviso, o Ronda sugere o bloqueio: abre o módulo Bloquear para quem pode bloquear ou leva aos pedidos de notificação de vandalismo.
 - Os resumos seguem o padrão do Reversão e Avisos ("Segundo aviso sobre vandalismo"), para que o histórico continue legível pelas duas ferramentas durante a transição.
-- Boas-vindas opcionais junto do aviso (o "bv+1" do Reversão e Avisos); a opção vem marcada quando a discussão ainda não existe.
+- Boas-vindas opcionais junto do aviso (o "bv+1" do Reversão e Avisos), no topo da discussão; a opção vem marcada quando a discussão ainda não existe. Ao terminar, na própria discussão do usuário, o botão é "Recarregar a página".
 - Avisos só para IPs ou só para contas aparecem conforme o caso.
 - **Favoritos**: a estrela ao lado de cada aviso o põe no grupo **Favoritos**, no topo da lista, no Avisar e no Reverter. A lista fica salva na conta (opção `userjs-ronda-favoritos`, separada das preferências) e vale em qualquer navegador.
 - **Nome impróprio**: aviso, com observação opcional (parâmetro 1 da predefinição, como no FastButtons), e, opcionalmente, pedido em WP:Pedidos/Revisão de nomes de usuário (marcado por padrão no caso ofensivo/difamatório).
@@ -194,14 +194,18 @@ As faixas (Usuário, Busca, PetScan, Informações, Listar) ficam dentro da barr
 ### Reversão rápida (como no Twinkle)
 Ao lado da edição atual, em diffs, no histórico, nas contribuições, nas mudanças recentes e nas páginas vigiadas:
 - **reverter**: reverte direto (`revert.summary`);
-- **+comentário**: pede um comentário (obrigatório) e desfaz o que está na tela: num diff, volta à versão da esquerda; nas listas, só a edição da linha (`ronda.quick.scopedPlan`; com edições de outras pessoas no intervalo do diff, pergunta antes). Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
+- **+comentário**: pede um comentário (obrigatório) e desfaz o que está na tela: num diff, volta à versão da esquerda; nas listas, só a edição da linha (`ronda.quick.scopedPlan`; com edições de outras pessoas no intervalo do diff, ou feitas depois do que está na tela, pergunta antes). Com **Edição de boa-fé** marcado (o padrão; a escolha fica em `mw.storage`, chave `ronda-comentario-bf`), usa `revert.agfSummary`, com o comentário no `$4`; desmarcado, usa `revert.summary` com o comentário entre parênteses;
 - **reverter todas** (em vermelho; antes "vandalismo"): reverte todas as edições seguidas do autor e abre o Avisar com "Vandalismo" marcado, a página preenchida e o nível sugerido. O resumo é neutro (`revert.allSummary`, com `$5` = número de edições e `{{PLURAL:$5|…|…}}`); o juízo fica no aviso. Com as revisões pré-carregadas (ao passar o mouse; no diff da versão atual, ao abrir), o rótulo mostra a contagem — **reverter todas (3)** — e a dica, o efeito em bytes. Em tela de toque, sem passar o mouse, o alcance aparece numa confirmação curta antes de gravar.
 
 Numa edição sua, os links são `[desfazer | +comentário]`: desfazem na hora, num diff, o que o diff mostra (`undo` = versão nova, `undoafter` = a da esquerda) e, nas listas, só a edição da linha (`ronda.quick.scopedPlan`); com edições de outras pessoas no intervalo do diff, pergunta antes (`revert.selfSummary`; o comentário, obrigatório no **+comentário**, vai entre parênteses ou no `$4`), sem a confirmação de conta experiente, sem `revert.confirm` e sem abrir o Avisar. Depois, a notificação traz **Refazer** por 10 segundos, que desfaz o desfazimento (`revert.redoSummary`).
 
 Só **reverter todas** pega todas as edições seguidas do autor, até a última versão de outra pessoa: pela reversão rápida da API para quem tem o direito `rollback`, pelo desfazimento comum para os demais. **reverter**, **+comentário** e **desfazer** desfazem o que está na tela (`ronda.quick.scopedPlan`): num diff, voltam à versão da esquerda; nas listas, só a edição da linha. Se a última edição não for do usuário (outra pessoa editou depois), não reverte. A confirmação antes de reverter é opcional (`revert.confirm`). As mudanças recentes e as páginas vigiadas recarregam a lista sozinhas; os links são acrescentados de novo a cada atualização.
 
-**Restaurar esta versão**: `[restaurar]` na versão da esquerda do diff, na página de uma versão antiga e em cada linha do histórico. Pede um motivo opcional e grava o texto daquela versão (`revert.restoreSummary`), com detecção de conflito.
+**Restaurar esta versão**: `[restaurar]` na versão da esquerda do diff, na página de uma versão antiga e em cada linha do histórico. Pede um motivo opcional e grava o texto daquela versão (`revert.restoreSummary`), com detecção de conflito. Se houve edições depois de a página abrir, pergunta antes.
+
+**O contexto num módulo:** `open( ctx )` recebe uma cópia de `ronda.ctx`. O diff da tela pode mudar com um diálogo aberto; o diálogo continua no alvo que mostrou.
+
+**Resultado das edições:** `ronda.post` e `ronda.api.edit` rejeitam com `captcha` ou `ronda-edicao-recusada` se a API não gravou, e com `ronda-resultado-desconhecido` se a resposta se perdeu e não deu para conferir o histórico. Repetir a mesma edição confere antes de gravar.
 
 ### Confirmações e prévia no Avisar
 - Antes de enviar, como no Twinkle, o Ronda pede confirmação se o mesmo aviso já foi deixado nas últimas 24 horas ou se a discussão foi editada há menos de um minuto (`warnings.confirm`).
@@ -457,7 +461,7 @@ O [Atalaia](https://github.com/eduardogott/Atalaia) (patrulha de mudanças recen
 
 | API | Para quê |
 |---|---|
-| `ronda.contextFor( { page, ns, oldId, newId, user } )` | Contexto de diff para uma edição de qualquer página |
+| `ronda.contextFor( { page, ns, oldId, newId, user } )` | Contexto de diff para uma edição de qualquer página. Vem com `hosted: true`: não acompanha o diff da página aberta |
 | `ronda.mountToolbar( $container, ctx )` | Monta a barra dentro de outra ferramenta, para esse contexto. Só existe uma barra por página: montar de novo substitui a anterior (e fecha os painéis) |
 | `ronda.useContext( ctx )` | Troca o contexto usado pelos módulos (mantém os direitos) |
 | `ronda.refreshToolbar()` | Remonta os botões, sem tocar no nome, nos selos e nos painéis. `registerModule` chama sozinho quando a barra já está pronta (`ronda.barReady`), como no botão **Atalaia**, registrado pelo carregador do Atalaia no hook `ronda.ready` |
@@ -508,6 +512,10 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.source` | De onde o Ronda veio: `carregador` (script de usuário), `gadget` ou `outro` (console, testes) |
 | `ronda.applyUserConfig()`, `ronda.userConfigReady()` | Aplicam o `window.rondaConfig` do `common.js`; no gadget, depois de o `common.js` rodar |
 | `ronda.bootGadget( módulos )` | Partida do gadget: carrega os assistentes (gadgets ocultos), cada um à parte, e monta a barra |
+| `ronda.applyTheme( id, [folha], [base] )` | Aplica um tema: `''`, um embutido (`auto`, `claro`, `escuro`, `personalizado`) ou um da lista; põe `ronda-tema-<id>` em `<html>` e carrega a folha |
+| `ronda.themes()`, `ronda.loadThemeList()` | Temas oferecidos: os embutidos e os da lista publicada (`Ronda-temas.json`) |
+| `ronda.themeSheetUrl( folha )` | Endereço `action=raw` de uma página desta wiki ou de um site da Wikimedia; outro site: `null` |
+| `ronda.autoTheme` | Tema Automático: `detect()` (fundo, texto, escuro?) e `palette()` (as variáveis do Codex) |
 | `ronda.reasons( mensagem, ctx, [atualizar] )` | Grupos de motivos expandidos e em cache |
 | `ronda.notifyUser( usuário, título, texto, sumário )` | Nova seção na discussão do usuário |
 | `ronda.sequence( itens, fn, [aoAvançar] )` | Executa operações uma a uma, sem parar nos erros |
@@ -520,7 +528,8 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.warnings.build / previous / suggest / summaryFor` | Funções puras do Avisar (montagem, nível anterior, sugestão) |
 | `ronda.revert.analyze / summary` | Funções puras do Reverter (plano e resumo) |
 | `ronda.editPage( título, transform )` | Edita via `mw.Api#edit`; na página atual em modo de edição, altera a caixa de texto e o resumo |
-| `ronda.warnCreator( título, código, [resumo] )` / `ronda.eligibleCreator( título )` | Aviso ao criador com os critérios do FastButtons |
+| `ronda.warnCreator( título, código, [resumo], [extra], [{ welcome }] )` / `ronda.eligibleCreator( título )` | Aviso ao criador com os critérios do FastButtons; com `welcome`, boas-vindas no topo se a discussão dele não existir |
+| `ronda.welcomeUser.option( destinatário )`, `.prepend( parâmetros, usuário )`, `.talkMissing( usuário )` | Caixa "Mandar mensagem de boas-vindas" (só aparece se a discussão de quem recebe o aviso não existir) e as boas-vindas no topo da edição |
 | `ronda.hasEliminationTag`, `ronda.useNoinclude`, `ronda.patrolRcid` | Ajudantes comuns de marcação |
 | `ronda.ui.runner`, `ronda.ui.finishButtons`, `ronda.ui.togglePanel`, `ronda.ui.onSave` | Etapas com registro, faixas da barra e ações ao publicar. O `runner` guarda as etapas que falharam (e, depois de uma crítica, as que não rodaram) em `$dlg.data( 'ronda-retry' )`; o `onFinish` recebe `( ok, log, { failed } )`. O `finishButtons` oferece "Tentar de novo (n)", que roda só essas etapas com o mesmo `onFinish`; sem falhas e sem botões extras, fecha o diálogo e chama `ronda.ui.afterSuccess` |
 | `ronda.ui.afterSuccess()` | Depois de uma ação sem falhas: com fila em curso (`ronda.trail`), notifica com "Próxima da fila" e não recarrega; fora dela, recarrega; no formulário de edição, nada |

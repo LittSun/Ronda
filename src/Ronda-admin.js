@@ -274,7 +274,8 @@ function showForm( ctx, page, groups ) {
 	}
 
 	function submit() {
-		var reason = reasonFields.value();
+		var reason = reasonFields.value(),
+			current = [];
 
 		if ( !ronda.ui.require( reasonFields.$extra, !!reason ) ) {
 			return;
@@ -283,8 +284,16 @@ function showForm( ctx, page, groups ) {
 		ronda.ui.setBusy( $dlg, true );
 
 		// A página mudou desde que o diálogo abriu (ex.: marcação removida, texto reescrito)? Pergunta antes
-		ronda.api.get( { action: 'query', titles: ctx.page, prop: 'info' } ).then( function ( d ) {
-			var now = ( d.query.pages || [] )[ 0 ] || {};
+		// Os redirecionamentos também são lidos de novo: um deles pode ter virado artigo ou mudado de destino
+		ronda.api.get( { action: 'query', titles: ctx.page, prop: 'info|redirects', rdprop: 'title', rdlimit: 'max' } ).then( function ( d ) {
+			var now = ( d.query.pages || [] )[ 0 ] || {},
+				still = ( now.redirects || [] ).map( function ( r ) {
+					return r.title;
+				} );
+
+			current = redirects.filter( function ( r ) {
+				return still.indexOf( r.title ) !== -1;
+			} );
 
 			var go = function () {
 				return ronda.post( {
@@ -306,7 +315,7 @@ function showForm( ctx, page, groups ) {
 				return;
 			}
 
-			return ronda.sequence( redirects, function ( r ) {
+			return ronda.sequence( current, function ( r ) {
 				return ronda.post( {
 					action: 'delete',
 					title: r.title,
@@ -2029,6 +2038,11 @@ function showForm( ctx, user, isIP, blocks, reasonGroups, blockLog ) {
 
 			return notifyBlock( user, tpl, expiryLabel, reason, !!params.partial ).then( function () {
 				mw.notify( ronda.msg( 'admin-usuario-notificado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
+			}, function ( code, data ) {
+				// O bloqueio já foi feito: o diálogo fecha (repetir criaria outro bloqueio)
+				mw.notify( ronda.msg( 'admin-bloqueado-sem-notificacao', user, ronda.errorText( code, data ) ),
+					{ type: 'warn', autoHide: false, title: ronda.msg( 'core-nome' ) } );
+				return $.Deferred().resolve().promise();
 			} );
 		} ).then( function () {
 			ronda.ui.close( $dlg );
@@ -2400,25 +2414,63 @@ function sources( ctx ) {
 	return list;
 }
 
-/** Carrega { title, exists } de uma fonte */
+// Máximo de páginas de uma lista de títulos (criadas por um usuário ou digitada): dez consultas
+var LOAD_MAX = 500;
+
+/** Carrega { title, exists } de uma fonte; a lista vem com partial: true se há mais páginas */
 function loadPages( ctx, source, extra ) {
 	var gen;
 
 	function info( params ) {
 		return ronda.api.get( $.extend( { action: 'query', prop: 'info' }, params ) ).then( function ( d ) {
-			return ( d.query && d.query.pages || [] ).filter( function ( p ) {
+			return sorted( ( d.query && d.query.pages || [] ).filter( function ( p ) {
 				return !p.invalid;
 			} ).map( function ( p ) {
 				return { title: p.title, ns: p.ns, exists: !p.missing };
-			} ).sort( function ( a, b ) {
-				return a.title.localeCompare( b.title, 'pt' );
-			} );
+			} ), !!d[ 'continue' ] );
 		} );
+	}
+
+	/** Em ordem alfabética; list.partial = há mais páginas do que as da lista */
+	function sorted( list, partial ) {
+		list.sort( function ( a, b ) {
+			return a.title.localeCompare( b.title, 'pt' );
+		} );
+		list.partial = partial;
+		return list;
+	}
+
+	/** Uma lista de títulos, em consultas de 50, até LOAD_MAX */
+	function byTitles( titles, more ) {
+		var out = [],
+			seen = {},
+			take;
+
+		titles = titles.filter( function ( t ) {
+			return seen[ t ] ? false : ( seen[ t ] = true );
+		} );
+		take = titles.slice( 0, LOAD_MAX );
+
+		function step( i ) {
+			if ( i >= take.length ) {
+				return $.Deferred().resolve( sorted( out, more || titles.length > take.length ) ).promise();
+			}
+			return info( { titles: take.slice( i, i + 50 ).join( '|' ) } ).then( function ( list ) {
+				// "wikipédia:X" e "Wikipédia:X" são a mesma página
+				out = out.concat( list.filter( function ( p ) {
+					return !out.some( function ( o ) {
+						return o.title === p.title;
+					} );
+				} ) );
+				return step( i + 50 );
+			} );
+		}
+		return step( 0 );
 	}
 
 	if ( source === 'manual' ) {
 		gen = parseTitles( extra );
-		return gen.length ? info( { titles: gen.slice( 0, 50 ).join( '|' ) } ) : $.Deferred().resolve( [] ).promise();
+		return byTitles( gen );
 	}
 	if ( source === 'links' ) {
 		return info( { generator: 'links', titles: ctx.page, gpllimit: 'max' } );
@@ -2430,7 +2482,8 @@ function loadPages( ctx, source, extra ) {
 		gen = String( extra || '' ).trim();
 		return gen ? info( {
 			generator: 'allpages',
-			gapprefix: gen.replace( /^[^:]+:/, '' ),
+			// Sem domínio reconhecido, o ":" é do próprio título ("Star Wars: …")
+			gapprefix: ronda.quick && ronda.quick.nsOf( gen ) ? gen.replace( /^[^:]+:\s*/, '' ) : gen,
 			gapnamespace: ronda.quick ? ronda.quick.nsOf( gen ) : 0,
 			gaplimit: 'max'
 		} ) : $.Deferred().resolve( [] ).promise();
@@ -2442,7 +2495,7 @@ function loadPages( ctx, source, extra ) {
 				return c.title;
 			} );
 
-			return titles.length ? info( { titles: titles.slice( 0, 50 ).join( '|' ) } ) : [];
+			return byTitles( titles, !!d[ 'continue' ] );
 		} );
 }
 
@@ -2627,6 +2680,7 @@ function openBatch( ctx, options ) {
 			$extraRow = ronda.ui.row( ronda.msg( 'admin-paginas' ), $extra ),
 			$load = $( '<button type="button"></button>' ).text( ronda.msg( 'admin-carregar-paginas' ) ),
 			$list = $( '<div class="ui-widget-content ui-corner-all ronda-list"></div>' ).hide(),
+			$partial = $( '<div class="ronda-lote-parcial"></div>' ),
 			// Filtros: aparecem depois de carregar as páginas
 			filters = filtersPanel( function () {
 				renderList();
@@ -2750,6 +2804,7 @@ function openBatch( ctx, options ) {
 			$load.button( 'disable' );
 			loadPages( ctx, $source.val(), $extra.val() ).then( function ( list ) {
 				pages = list;
+				$partial.empty().append( list.partial ? ronda.ui.message( 'highlight', ronda.msg( 'admin-lote-lista-parcial', list.length ) ) : null );
 				filters.setPages( pages );
 				refreshUserTalk();
 				renderList();
@@ -2821,36 +2876,59 @@ function openBatch( ctx, options ) {
 		}
 
 		/** Das páginas escolhidas, as PDUs principais de contas existentes ou de IPs */
+		// As páginas de usuário principais (domínio 2) dessas contas ficam com keepTalk: saem
+		// sem levar a discussão junto (deletetalk), que seria a mesma PDU por outro caminho.
+		// Pelo número do domínio, não pelo nome: a API devolve "Usuária Discussão:…"
 		function keptUserTalks( list ) {
-			var talk = mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':',
+			var exists = {},
 				roots = list.filter( function ( p ) {
-					return p.title.indexOf( talk ) === 0 && p.title.indexOf( '/' ) === -1;
+					return ( p.ns === 2 || p.ns === 3 ) && p.title.indexOf( '/' ) === -1;
 				} ),
-				names = roots.map( function ( p ) {
-					return p.title.slice( talk.length );
-				} ).filter( function ( n ) {
-					return !mw.util.isIPAddress( n, true );
-				} );
+				names = [],
+				reqs = [];
 
-			if ( !roots.length ) {
-				return $.Deferred().resolve( [] ).promise();
+			function owner( p ) {
+				return p.title.slice( p.title.indexOf( ':' ) + 1 );
 			}
-			return ( names.length ? ronda.api.get( { action: 'query', list: 'users', ususers: names.slice( 0, 50 ).join( '|' ) } ) : $.Deferred().resolve( {} ).promise() ).then( function ( d ) {
-				var exists = {};
 
-				( ( d.query || {} ).users || [] ).forEach( function ( u ) {
-					if ( !u.missing && !u.invalid ) {
-						exists[ u.name ] = true;
-					}
+			roots.forEach( function ( p ) {
+				var n = owner( p );
+
+				p.keepTalk = false;
+				if ( mw.util.isIPAddress( n, true ) ) {
+					exists[ n ] = true;
+				} else if ( names.indexOf( n ) === -1 ) {
+					names.push( n );
+				}
+			} );
+			while ( names.length ) {
+				reqs.push( names.splice( 0, 50 ) );
+			}
+			return $.when.apply( $, reqs.map( function ( group ) {
+				return ronda.api.get( { action: 'query', list: 'users', ususers: group.join( '|' ) } ).then( function ( d ) {
+					var known = {};
+
+					( ( d.query || {} ).users || [] ).forEach( function ( u ) {
+						known[ u.name ] = u;
+					} );
+					// Só conta como inexistente quem a API disse que não existe
+					group.forEach( function ( n ) {
+						exists[ n ] = !( known[ n ] && ( known[ n ].missing || known[ n ].invalid ) );
+					} );
+				}, function () {
+					// Sem a consulta, por segurança, nenhuma PDU principal é eliminada
+					group.forEach( function ( n ) {
+						exists[ n ] = true;
+					} );
+					return $.Deferred().resolve().promise();
+				} );
+			} ) ).then( function () {
+				roots.forEach( function ( p ) {
+					p.keepTalk = p.ns === 2 && exists[ owner( p ) ];
 				} );
 				return roots.filter( function ( p ) {
-					var n = p.title.slice( talk.length );
-
-					return mw.util.isIPAddress( n, true ) || exists[ n ];
+					return p.ns === 3 && exists[ owner( p ) ];
 				} );
-			}, function () {
-				// Sem a consulta, por segurança, nenhuma PDU principal é eliminada
-				return roots;
 			} );
 		}
 
@@ -2866,6 +2944,32 @@ function openBatch( ctx, options ) {
 			}, function () {} );
 		}
 
+		/**
+		 * A API remove toda proteção que não vier no pedido (ex.: carregamento de um ficheiro) e
+		 * a cascata. Lê as atuais e acrescenta as que esta janela não altera, com o prazo delas.
+		 * Se a leitura falhar, a página não é protegida e aparece como falha.
+		 */
+		function keepOthers( title, list ) {
+			return ronda.api.get( { action: 'query', titles: title, prop: 'info', inprop: 'protection' } ).then( function ( d ) {
+				var cascade = false,
+					types = list.map( function ( x ) {
+						return x[ 0 ];
+					} );
+
+				list = list.slice();
+				( ( ( d.query.pages || [] )[ 0 ] || {} ).protection || [] ).forEach( function ( x ) {
+					if ( x.source ) {
+						return; // herdada em cascata de outra página
+					}
+					cascade = cascade || !!x.cascade;
+					if ( types.indexOf( x.type ) === -1 ) {
+						list.push( [ x.type, x.level, x.expiry ] );
+					}
+				} );
+				return { list: list, cascade: cascade };
+			} );
+		}
+
 		function runBatch( a, chosen, reason, expiry, rest ) {
 			ronda.ui.runner( $dlg, $progress, $log, apiError )( chosen.map( function ( p ) {
 				return { label: ( a === 'delete' ? ronda.msg( 'admin-eliminando' ) : a === 'undelete' ? ronda.msg( 'admin-restaurando' ) : ronda.msg( 'admin-protegendo' ) ) + p.title, fn: function () {
@@ -2873,18 +2977,27 @@ function openBatch( ctx, options ) {
 
 					if ( a === 'delete' ) {
 						return ronda.post( { action: 'delete', title: p.title, reason: reason,
-							deletetalk: p.ns === 2 ? cbUserTalk.isChecked() : cbTalk.isChecked() } );
+							deletetalk: p.ns === 2 ? cbUserTalk.isChecked() && !p.keepTalk : cbTalk.isChecked() } );
 					}
 					if ( a === 'undelete' ) {
 						return ronda.post( { action: 'undelete', title: p.title, reason: reason } );
 					}
 					protections = p.exists
-						? 'edit=' + $editLevel.val() + '|move=' + $moveLevel.val()
-						: 'create=' + $editLevel.val();
-					return ronda.post( { action: 'protect', title: p.title, protections: protections, expiry: expiry, reason: reason } );
+						? [ [ 'edit', $editLevel.val(), expiry ], [ 'move', $moveLevel.val(), expiry ] ]
+						: [ [ 'create', $editLevel.val(), expiry ] ];
+					return keepOthers( p.title, protections ).then( function ( all ) {
+						return ronda.post( { action: 'protect', title: p.title,
+							protections: all.list.map( function ( x ) {
+								return x[ 0 ] + '=' + x[ 1 ];
+							} ).join( '|' ),
+							expiry: all.list.map( function ( x ) {
+								return x[ 2 ];
+							} ).join( '|' ),
+							cascade: all.cascade, reason: reason } );
+					} );
 				} };
-			} ), function ( done ) {
-				mw.notify( done ? ronda.msg( 'admin-lote-concluido' ) : ronda.msg( 'admin-lote-interrompido-veja-o-registro' ), { type: done ? 'success' : 'error', title: ronda.msg( 'core-nome' ) } );
+			} ), function ( done, logger, info ) {
+				ronda.ui.notifyFinish( done, info, ronda.msg( 'admin-lote-concluido' ), ronda.msg( 'admin-lote-interrompido-veja-o-registro' ) );
 				ronda.batchRest( ( rest || [] ).map( function ( p ) {
 					return p.title;
 				} ) );
@@ -2898,6 +3011,7 @@ function openBatch( ctx, options ) {
 			content: $( '<div></div>' ).append(
 				ronda.ui.row( ronda.msg( 'admin-origem' ), $source ), $extraRow,
 				$( '<div class="ronda-refresh"></div>' ).append( $load ),
+				$partial,
 				$filters,
 				$list,
 				ronda.ui.row( ronda.msg( 'admin-acao' ), $action ), cbTalk.$element, cbUserTalk.$element, $protectBox,
@@ -2988,6 +3102,32 @@ function revdelParams( o ) {
 	} : null;
 }
 
+/**
+ * action=revisiondelete não devolve erro quando não consegue ocultar: a resposta traz
+ * status "Fail", no todo ou por item. Rejeita com 'ronda-revdel' e os motivos.
+ */
+function revdelResult( res ) {
+	var r = ( res && res.revisiondelete ) || {},
+		all = [ r ].concat( r.items || [] ),
+		why = [];
+
+	if ( !all.some( function ( x ) {
+		return x.status === 'Fail';
+	} ) ) {
+		return res;
+	}
+	all.forEach( function ( x ) {
+		( x.errors || [] ).forEach( function ( e ) {
+			var text = e.text || e.html || e.code || e.message;
+
+			if ( text && why.indexOf( text ) === -1 ) {
+				why.push( text );
+			}
+		} );
+	} );
+	return $.Deferred().reject( 'ronda-revdel', why.join( ', ' ) || '?' ).promise();
+}
+
 function openRevdel( ctx ) {
 	var canSuppress = ronda.can( 'suppressrevision' ),
 		cbContent = ronda.ui.checkbox( ronda.msg( 'admin-ocultar-conteudo' ), true ),
@@ -3018,14 +3158,18 @@ function openRevdel( ctx ) {
 				return;
 			}
 			ronda.ui.setBusy( $dlg, true );
-			ronda.post( params ).then( function () {
+			ronda.post( params ).then( revdelResult ).then( function () {
 				mw.notify( ronda.msg( params.suppress === 'yes' ? 'admin-ocultar-suprimida' : 'admin-ocultar-feito', ctx.newId ),
 					{ type: 'success', title: ronda.msg( 'core-nome' ) } );
 				ronda.ui.close( $dlg );
 				location.reload();
 			}, function ( code, data ) {
 				ronda.ui.setBusy( $dlg, false );
-				ronda.fail( code, data );
+				if ( code === 'ronda-revdel' ) {
+					mw.notify( ronda.msg( 'admin-ocultar-falhou', ctx.newId, data ), { type: 'error', autoHide: false, title: ronda.msg( 'core-nome' ) } );
+				} else {
+					ronda.fail( code, data );
+				}
 			} );
 		}
 

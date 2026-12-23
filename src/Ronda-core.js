@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.19.2',
+		version: '0.21.2',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -72,9 +72,14 @@ var uid = 0,
 			summarySuffix: '',
 
 			icon: 'UserScript Ronda Icon.svg',
-			// Tema visual (ronda.THEMES); '' = padrão. O CSS do tema vem de
-			// themePath + 'Ronda-tema-<id>.css' e só é carregado quando escolhido.
+			// Tema visual: '' = padrão; os embutidos (ronda.THEMES) ou um da lista publicada
+			// (themePath + 'Ronda-temas.json'). O CSS de um tema da lista vem de themeSheet ou,
+			// sem ela, de themePath + 'Ronda-tema-<id>.css', e só é carregado quando escolhido.
+			// Com theme 'personalizado', themeSheet é a página ou o endereço da folha (qualquer
+			// site da Wikimedia); themeBase: false desliga o estilo do Ronda por baixo dela.
 			theme: '',
+			themeSheet: '',
+			themeBase: true,
 			themePath: 'Usuário:Little Sunshine/Scripts/',
 			// Vigilância das páginas editadas; 'preferences' segue "Adicionar à lista de
 			// páginas vigiadas as páginas que eu editar" das preferências do MediaWiki
@@ -290,6 +295,48 @@ function getTargetUser( type ) {
 	return mw.config.get( 'wgRelevantUserName' ) || null;
 }
 
+/**
+ * Diff trocado sem recarregar a página (linha do tempo do histórico, navegação entre
+ * edições de outros scripts): o MediaWiki atualiza wgDiffOldId/wgDiffNewId e o cabeçalho,
+ * mas o ronda.ctx continuava com o diff de quando a página carregou, e os links desfaziam
+ * até a versão da esquerda antiga. Atualiza ctx.oldId, ctx.newId e o autor.
+ * @return {boolean} true se o diff mudou
+ */
+ronda.syncDiffContext = function () {
+	var ctx = ronda.ctx,
+		oldId = mw.config.get( 'wgDiffOldId' ) || null,
+		newId = mw.config.get( 'wgDiffNewId' ) || null;
+
+	// ctx.hosted: diff de outra página, mostrado por outra ferramenta (ronda.contextFor); o
+	// diff do mw.config é o da página aberta, não o dele
+	if ( !ctx || ctx.type !== 'diff' || ctx.hosted || ctx.special === 'MobileDiff' || !newId ) {
+		return false;
+	}
+	if ( Number( oldId ) === Number( ctx.oldId ) && Number( newId ) === Number( ctx.newId ) ) {
+		return false;
+	}
+	ctx.oldId = oldId;
+	ctx.newId = newId;
+	// Autor oculto (ou cabeçalho sem autor): fica sem alvo. O do diff anterior levaria o
+	// Avisar e o Bloquear a outra pessoa
+	ctx.targetUser = getTargetUser( 'diff' );
+	return true;
+};
+
+/** Depois de o diff mudar: avisa os assistentes (links rápidos) e refaz a barra */
+ronda.onDiffChanged = function () {
+	if ( !ronda.started || !ronda.syncDiffContext() ) {
+		return false;
+	}
+	mw.hook( 'ronda.diffChanged' ).fire( ronda.ctx );
+	ronda.refreshToolbar();
+	return true;
+};
+
+mw.hook( 'wikipage.diff' ).add( function () {
+	ronda.onDiffChanged();
+} );
+
 ronda.buildContext = function ( rights ) {
 	var type,
 		ns = mw.config.get( 'wgNamespaceNumber' ),
@@ -434,12 +481,23 @@ ronda.registerModule = function ( mod ) {
 	if ( typeof mod.open === 'function' && !mod.open.rondaLocked ) {
 		mod.open = ( function ( open ) {
 			var f = function ( ctx ) {
+				var args = [].slice.call( arguments );
+
+				if ( ctx && ctx === ronda.ctx ) {
+					// Diff trocado sem o aviso do MediaWiki: abre com o que está na tela
+					ronda.onDiffChanged();
+				}
 				if ( ronda.lockedFor( mod, ctx ) ) {
 					mw.notify( ronda.msg( ronda.keptUserTalk( ctx ) && ronda.DELETION_MODULES.indexOf( mod.id ) !== -1 ? 'core-pdu-nao-elimina' : 'core-blindada',
 						ctx.page || ctx.title ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
 					return;
 				}
-				return open.apply( this, arguments );
+				// Uma cópia: syncDiffContext muda o ronda.ctx quando o diff da tela muda, e um
+				// diálogo já aberto tem de agir no alvo que mostrou à pessoa
+				if ( ctx ) {
+					args[ 0 ] = $.extend( {}, ctx );
+				}
+				return open.apply( this, args );
 			};
 
 			f.rondaLocked = true;
@@ -826,6 +884,104 @@ ronda.keepWatch = function ( current, requested, now ) {
 		}, function () {
 			return send( params );
 		} );
+	};
+}() );
+
+/*
+ * Resultado das edições. Dois casos que a API não entrega como erro comum:
+ * - result "Failure" (ex.: captcha) chega como sucesso do pedido, sem nada gravado: vira erro;
+ * - resposta perdida (código "http": tempo esgotado, conexão): a edição pode ter sido gravada.
+ *   Confere no histórico da página se ela está lá; se não der para conferir, o erro é
+ *   "ronda-resultado-desconhecido". Repetir a mesma edição confere de novo antes de gravar,
+ *   para uma nova tentativa não duplicar avisos e pedidos.
+ */
+( function () {
+	var post = api.postWithToken,
+		TTL = 10 * 60 * 1000,
+		pending = {};
+
+	function failure( code, info ) {
+		return $.Deferred().reject( code, { error: { code: code, info: info } } ).promise();
+	}
+
+	function keyOf( p ) {
+		return JSON.stringify( [ p.title, p.section, p.sectiontitle, p.text, p.appendtext, p.prependtext, p.undo, p.undoafter, p.summary ] );
+	}
+
+	function plain( text ) {
+		return String( text || '' ).replace( /\s+/g, ' ' ).trim();
+	}
+
+	/** A edição está no histórico? Resolve com a resposta equivalente da API, ou null */
+	function find( p, started ) {
+		return api.get( { action: 'query', titles: p.title, prop: 'revisions', rvprop: 'ids|user|timestamp|comment',
+			rvlimit: 20, curtimestamp: true } ).then( function ( d ) {
+			var page = ( ( d.query || {} ).pages || [] )[ 0 ] || {},
+				// O início do pedido no relógio do servidor (o do computador pode estar errado)
+				since = Date.parse( d.curtimestamp ) - ( Date.now() - started ) - 2000,
+				summary = plain( p.summary ).slice( 0, 60 ),
+				rev = ( page.revisions || [] ).filter( function ( r ) {
+					return r.user === ronda.me && Date.parse( r.timestamp ) >= since && plain( r.comment ).indexOf( summary ) !== -1;
+				} )[ 0 ];
+
+			return rev ? { edit: { result: 'Success', title: page.title, newrevid: rev.revid, oldrevid: rev.parentid || 0, 'new': !rev.parentid } } : null;
+		} );
+	}
+
+	function unknown() {
+		return failure( 'ronda-resultado-desconhecido', ronda.msg( 'core-resultado-desconhecido' ) );
+	}
+
+	api.postWithToken = function ( type, params ) {
+		var self = this,
+			args = arguments,
+			key;
+
+		function send() {
+			var started = Date.now(),
+				req = post.apply( self, args );
+
+			return req.then( function ( res ) {
+				var e = res && res.edit;
+
+				delete pending[ key ];
+				if ( e && e.result === 'Failure' ) {
+					return failure( e.captcha ? 'captcha' : e.code || 'ronda-edicao-recusada',
+						ronda.msg( e.captcha ? 'core-edicao-captcha' : 'core-edicao-recusada', e.info || e.code || '' ) );
+				}
+				return req;
+			}, function ( code, data ) {
+				if ( code !== 'http' || ( data && data.textStatus === 'abort' ) ) {
+					delete pending[ key ];
+					return req;
+				}
+				// Fica anotada mesmo que não apareça agora: o servidor pode terminar de gravar depois
+				pending[ key ] = pending[ key ] || started;
+				return find( params, started ).then( function ( found ) {
+					if ( found ) {
+						delete pending[ key ];
+						return found;
+					}
+					return req;
+				}, unknown );
+			} );
+		}
+
+		if ( !params || params.action !== 'edit' || !params.title ) {
+			return post.apply( self, args );
+		}
+		key = keyOf( params );
+		if ( pending[ key ] && Date.now() - pending[ key ] < TTL ) {
+			return find( params, pending[ key ] ).then( function ( found ) {
+				if ( found ) {
+					delete pending[ key ];
+					return found;
+				}
+				return send();
+			}, unknown );
+		}
+		delete pending[ key ];
+		return send();
 	};
 }() );
 
@@ -1532,7 +1688,7 @@ ronda.creatorInfo = function ( title ) {
 		titles: title,
 		prop: 'revisions',
 		rvprop: 'user|timestamp|comment',
-		rvlimit: 50,
+		rvlimit: 'max',
 		rvdir: 'newer'
 	} ).then( function ( data ) {
 		var revs = data.query.pages[ 0 ].revisions || [],
@@ -1548,7 +1704,8 @@ ronda.creatorInfo = function ( title ) {
 		}
 		return {
 			creator: creator,
-			onlyCreator: revs.every( function ( r ) {
+			// Com o histórico cortado, não dá para afirmar que ninguém mais editou
+			onlyCreator: !data[ 'continue' ] && revs.every( function ( r ) {
 				return r.user === creator || r.user === me || MOVE.test( r.comment || '' );
 			} )
 		};
@@ -1574,7 +1731,80 @@ ronda.eligibleCreator = function ( title ) {
  * @param {Function} [extra] function( criador ) → { text, summary } ou promessa disso:
  *  um aviso a mais (ex.: vandalismo), enviado na mesma edição
  */
-ronda.warnCreator = function ( title, code, summary, extra ) {
+/**
+ * Boas-vindas a quem recebe um aviso e ainda não tem página de discussão (marcações de
+ * eliminação e de manutenção), no topo da discussão, como no Avisar.
+ */
+ronda.welcomeUser = {
+	/** {{subst:bem-vindo…}} ~~~~ (a de IP para IPs) */
+	text: function ( user ) {
+		var w = ronda.catalog.welcome;
+
+		return '{{subst:' + ( mw.util.isIPAddress( user, true ) ? w.ip : w.user ) + '}} ~~' + '~~';
+	},
+
+	/** Resolve com true se a discussão do usuário não existe (falha na consulta: false) */
+	talkMissing: function ( user ) {
+		return api.get( { action: 'query', titles: mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + user, prop: 'info' } )
+			.then( function ( d ) {
+				return !!( ( d.query.pages || [] )[ 0 ] || {} ).missing;
+			}, function () {
+				return false;
+			} );
+	},
+
+	/**
+	 * Caixa "Mandar mensagem de boas-vindas" para um diálogo que avisa alguém. Começa
+	 * escondida; aparece, marcada, só se quem vai receber o aviso não tiver discussão.
+	 * @param {string|jQuery.Promise} recipient nome, ou promessa dele (null: ninguém a avisar)
+	 * @return {Object} { $element, wanted() }
+	 */
+	option: function ( recipient ) {
+		var cb = ronda.ui.checkbox( '', true ),
+			shown = false;
+
+		cb.$element.addClass( 'ronda-welcome-option' ).hide();
+		$.when( recipient ).then( function ( user ) {
+			return user ? ronda.welcomeUser.talkMissing( user ).then( function ( missing ) {
+				if ( missing ) {
+					shown = true;
+					cb.$element.find( 'label' ).text( ronda.msg( 'core-boas-vindas-opcao', user ) );
+					cb.$element.show();
+				}
+			} ) : null;
+		} );
+		return {
+			$element: cb.$element,
+			wanted: function () {
+				return shown && cb.isChecked();
+			}
+		};
+	},
+
+	/**
+	 * Acrescenta as boas-vindas a uma edição da discussão de user (appendtext), se ela
+	 * ainda não existir na hora de gravar: prependtext e o resumo "Bem vindo + …".
+	 * @return {jQuery.Promise} os parâmetros, com ou sem as boas-vindas
+	 */
+	prepend: function ( params, user ) {
+		return ronda.welcomeUser.talkMissing( user ).then( function ( missing ) {
+			if ( !missing ) {
+				return params;
+			}
+			return $.extend( {}, params, {
+				prependtext: ronda.welcomeUser.text( user ) + '\n\n',
+				appendtext: String( params.appendtext || '' ).replace( /^\n+/, '' ),
+				summary: 'Bem vindo + ' + ( params.summary || '' )
+			} );
+		} );
+	}
+};
+
+/**
+ * Aviso ao criador da página.
+ * @param {Object} [opts] { welcome: true } = boas-vindas, se a discussão dele não existir
+ */
+ronda.warnCreator = function ( title, code, summary, extra, opts ) {
 	return ronda.eligibleCreator( title ).then( function ( creator ) {
 		if ( !creator ) {
 			return ronda.msg( 'core-sem-aviso-criador-nao-elegivel' );
@@ -1596,16 +1826,21 @@ ronda.warnCreator = function ( title, code, summary, extra ) {
 				return ronda.msg( 'core-sem-aviso-criador-nao-elegivel' );
 			}
 
-			return ronda.post( {
+			var params = {
 				action: 'edit',
 				title: mw.config.get( 'wgFormattedNamespaces' )[ 3 ] + ':' + creator,
 				appendtext: '\n\n' + parts.join( '\n\n' ),
 				summary: summaries.join( '; ' ),
 				watchlist: ronda.config.watchlist,
 				watchlistexpiry: ronda.watchExpiry( 'warn' )
-			} ).then( function () {
-				return ronda.msg( 'core-aviso-enviado-a', creator );
-			} );
+			};
+
+			return ( opts && opts.welcome ? ronda.welcomeUser.prepend( params, creator ) : $.Deferred().resolve( params ).promise() )
+				.then( function ( p ) {
+					return ronda.post( p );
+				} ).then( function () {
+					return ronda.msg( 'core-aviso-enviado-a', creator );
+				} );
 		} );
 	} );
 };
@@ -1699,6 +1934,18 @@ ronda.pending = ( function () {
 		return String( mw.config.get( 'wgPageName' ) || '' ).replace( /_/g, ' ' );
 	}
 
+	/** Passa a fila desta página para a sessão, com a hora de agora */
+	function persist() {
+		var now = Date.now();
+
+		keep( list().filter( function ( x ) {
+			return now - x.t < TTL;
+		} ).concat( queue.map( function ( x ) {
+			return $.extend( { title: pageName(), t: now }, x );
+		} ) ) );
+		queue = [];
+	}
+
 	return {
 		register: function ( type, fn ) {
 			handlers[ type ] = fn;
@@ -1710,16 +1957,33 @@ ronda.pending = ( function () {
 				return;
 			}
 			bound = true;
-			$( '#wpSave' ).on( 'click.rondaPendente', function () {
-				var now = Date.now();
+			$( '#wpSave' ).on( 'click.rondaPendente', persist );
+			// Também na prévia e nas alterações, que recarregam o formulário
+			$( '#editform' ).on( 'submit.rondaPendente', persist );
+		},
+		/**
+		 * Ao abrir a página: publicada agora (wgPostEdit), roda o que foi guardado; no
+		 * formulário reenviado (prévia, conflito, captcha: action=submit), continua guardado.
+		 * Em qualquer outro caso a edição não foi publicada: descarta, para o aviso não sair
+		 * com uma edição posterior que não tem nada a ver com ele.
+		 */
+		settle: function () {
+			var title = pageName(),
+				now = Date.now();
 
+			if ( mw.config.get( 'wgPostEdit' ) ) {
+				return ronda.pending.run( title );
+			}
+			if ( mw.config.get( 'wgAction' ) === 'submit' ) {
+				keep( list().map( function ( x ) {
+					return x.title === title ? $.extend( {}, x, { t: now } ) : x;
+				} ) );
+			} else {
 				keep( list().filter( function ( x ) {
-					return now - x.t < TTL;
-				} ).concat( queue.map( function ( x ) {
-					return $.extend( { title: pageName(), t: now }, x );
-				} ) ) );
-				queue = [];
-			} );
+					return x.title !== title;
+				} ) );
+			}
+			return $.Deferred().resolve( [] ).promise();
 		},
 		/** Depois do salvamento: roda o que foi guardado para esta página */
 		run: function ( title ) {
@@ -2297,6 +2561,29 @@ ronda.ui.confirm = function ( content, okLabel, opts ) {
 	return d.promise();
 };
 
+/** "Tentar de novo" para as etapas que falharam: [ botão ], ou [] se nenhuma falhou */
+ronda.ui.retryButtons = function ( $dlg ) {
+	var retry = $dlg.data( 'ronda-retry' );
+
+	return retry ? [ { text: ronda.msg( 'core-tentar-de-novo', retry.count ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
+		ronda.ui.setBusy( $dlg, true );
+		retry.run();
+	} } ] : [];
+};
+
+/**
+ * Notificação do fim de um processo do ronda.ui.runner. Uma etapa não crítica que falhou
+ * não interrompe as outras (ok continua true), mas também não é "concluído": diz quantas.
+ * @param {boolean} ok
+ * @param {Object} [info] { failed } (terceiro argumento de onFinish)
+ */
+ronda.ui.notifyFinish = function ( ok, info, okText, failText ) {
+	var failed = ( info && info.failed ) || 0;
+
+	mw.notify( !ok ? failText : failed ? ronda.msg( 'core-concluido-com-falhas', failed ) : okText,
+		{ type: !ok ? 'error' : failed ? 'warn' : 'success', autoHide: ok && !failed, title: ronda.msg( 'core-nome' ) } );
+};
+
 /** Botões de fechamento depois de um processo: Fechar (recarrega se ok) e extras */
 ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
 	var retry = $dlg.data( 'ronda-retry' );
@@ -2307,13 +2594,7 @@ ronda.ui.finishButtons = function ( $dlg, ok, extra ) {
 		ronda.ui.afterSuccess();
 		return;
 	}
-	extra = ( extra || [] ).slice();
-	if ( retry ) {
-		extra.unshift( { text: ronda.msg( 'core-tentar-de-novo', retry.count ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
-			ronda.ui.setBusy( $dlg, true );
-			retry.run();
-		} } );
-	}
+	extra = ronda.ui.retryButtons( $dlg ).concat( extra || [] );
 	$dlg.dialog( 'option', 'buttons', extra.concat( [ {
 		text: ronda.msg( 'core-fechar' ),
 		'class': extra.length ? '' : 'ui-priority-primary ui-button-blue',
@@ -2917,6 +3198,7 @@ ronda.contextFor = function ( o ) {
 
 	return {
 		type: 'diff',
+		hosted: true,
 		isRevision: false,
 		ns: ns,
 		action: 'view',
@@ -3147,63 +3429,406 @@ ronda.refreshToolbar = function () {
  * ------------------------------------------------------------------ */
 
 /** Temas visuais: [ id, nome ]; cada um é um CSS próprio (temas/ no repositório) */
+/**
+ * Temas embutidos: [ id, rótulo, embutido ]. Embutido = as regras estão no CSS principal
+ * ou no código (não carrega arquivo). Os demais temas vêm da lista publicada na wiki
+ * (ronda.loadThemeList), e qualquer folha pode ser usada com "personalizado".
+ */
 ronda.THEMES = [
-	[ '', 'Padrão (cartão com título)' ],
-	[ 'original', 'Ronda original (jQuery UI)' ],
-	[ 'codex', 'Codex (wiki moderna)' ],
-	[ 'previsao', 'Previsão do tempo' ],
-	[ 'prova', 'Prova (preto e branco)' ],
-	[ 'passaporte', 'Passaporte' ],
-	[ 'volante', 'Volante de aposta' ],
-	[ 'bula', 'Bula' ],
-	[ 'bauhaus', 'Bauhaus' ],
-	[ 'planta', 'Planta baixa' ],
-	[ 'synthwave', 's y n t h w a v e' ],
-	[ 'brutalismo', 'Brutalismo' ],
-	[ 'relevo', 'Clássico em relevo' ],
-	[ 'listrado', 'Retrô listrado' ],
-	[ 'terminal', 'Terminal' ],
-	[ 'metro', 'Metrô' ],
-	[ 'ocorrencia', 'Boletim de ocorrência' ],
-	[ 'onibus', 'Ônibus' ],
-	[ 'web1', 'Web 1.0' ],
-	[ 'azulejo', 'Azulejo português' ],
-	[ 'newton', 'Newton' ],
-	[ 'pregao', 'Pregão' ]
+	[ '', 'Padrão (cartão com título; claro ou escuro como o skin)' ],
+	[ 'auto', 'Automático (pelas cores da página)', true ],
+	[ 'claro', 'Padrão claro', true ],
+	[ 'escuro', 'Padrão escuro', true ],
+	[ 'personalizado', 'Outra folha de estilo (página ou endereço)…', true ]
 ];
 
-/**
- * Aplica o tema escolhido: a classe ronda-tema-<id> em <html> e o CSS do tema.
- * Tema desconhecido ou vazio = padrão (nada é carregado).
- */
-ronda.applyTheme = function ( id ) {
-	var known = ronda.THEMES.some( function ( t ) {
-			return t[ 0 ] === id;
-		} ),
-		root = document.documentElement;
+/** Temas da lista publicada: [ id, rótulo, página ou '' ] (ronda.loadThemeList) */
+ronda.themeList = [];
 
-	ronda.THEMES.forEach( function ( t ) {
-		if ( t[ 0 ] ) {
-			root.classList.remove( 'ronda-tema-' + t[ 0 ] );
-		}
+/** Embutidos, os da lista e, por último, a folha própria */
+ronda.themes = function () {
+	var builtin = ronda.THEMES.filter( function ( t ) {
+		return t[ 0 ] !== 'personalizado';
 	} );
-	if ( !id || !known ) {
+
+	return builtin.concat( ronda.themeList.filter( function ( t ) {
+		return !builtin.some( function ( b ) {
+			return b[ 0 ] === t[ 0 ];
+		} );
+	} ), ronda.THEMES.filter( function ( t ) {
+		return t[ 0 ] === 'personalizado';
+	} ) );
+};
+
+var THEME_ID = /^[a-z0-9][a-z0-9-]{0,40}$/,
+	THEME_LIST_KEY = 'ronda-temas',
+	// Folhas de estilo só de sites da Wikimedia (privacidade: nada de terceiros)
+	WMF_HOST = /(^|\.)(wikipedia|wikimedia|wiktionary|wikibooks|wikinews|wikiquote|wikisource|wikiversity|wikivoyage|wikidata|wikifunctions|mediawiki)\.org$/;
+
+/**
+ * Lista de temas publicada na wiki (themePath + 'Ronda-temas.json'): uma lista de
+ * { id, nome, pagina? }. Guardada por um dia; uma falha deixa só os embutidos.
+ * @return {jQuery.Promise} a lista ( [ id, rótulo, página ] )
+ */
+ronda.loadThemeList = function () {
+	return ronda.memo( 'lista-de-temas', function () {
+		var cached = mw.storage && mw.storage.getObject( THEME_LIST_KEY );
+
+		function use( raw ) {
+			ronda.themeList = ( Array.isArray( raw ) ? raw : [] ).filter( function ( t ) {
+				return t && THEME_ID.test( t.id ) && t.nome;
+			} ).map( function ( t ) {
+				return [ t.id, String( t.nome ), t.pagina ? String( t.pagina ) : '' ];
+			} );
+			return ronda.themeList;
+		}
+
+		if ( cached && cached.t && Date.now() - cached.t < 864e5 && Array.isArray( cached.list ) ) {
+			return $.Deferred().resolve( use( cached.list ) ).promise();
+		}
+		return api.get( { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main',
+			titles: ronda.config.themePath + 'Ronda-temas.json' } ).then( function ( d ) {
+			var p = ( ( d.query && d.query.pages ) || [] )[ 0 ] || {},
+				rev = ( p.revisions || [] )[ 0 ],
+				text = rev && ( rev.slots ? rev.slots.main.content : rev.content ),
+				list = [];
+
+			try {
+				list = JSON.parse( text || '[]' );
+			} catch ( e ) {
+				// eslint-disable-next-line no-console
+				console.warn( '[Ronda] lista de temas inválida', e );
+			}
+			if ( mw.storage ) {
+				mw.storage.setObject( THEME_LIST_KEY, { t: Date.now(), list: list } );
+			}
+			return use( list );
+		}, function ( code ) {
+			// eslint-disable-next-line no-console
+			console.warn( '[Ronda] lista de temas: a consulta falhou', code );
+			return use( [] );
+		} );
+	} );
+};
+
+/**
+ * Endereço para carregar uma folha de estilo: o nome de uma página desta wiki, ou um
+ * endereço de um site da Wikimedia (uma página em /wiki/… vira action=raw). Outro site,
+ * ou algo que não se entende: null.
+ * @param {string} sheet
+ * @return {string|null}
+ */
+ronda.themeSheetUrl = function ( sheet ) {
+	var s = String( sheet || '' ).trim(),
+		u, m;
+
+	if ( !s ) {
 		return null;
 	}
-	root.classList.add( 'ronda-tema-' + id );
+	if ( /^(https?:)?\/\//i.test( s ) ) {
+		try {
+			u = new URL( s, location.href );
+		} catch ( e ) {
+			return null;
+		}
+		if ( !WMF_HOST.test( u.hostname ) ) {
+			return null;
+		}
+		u.protocol = 'https:';
+		m = /^\/wiki\/(.+)$/.exec( u.pathname );
+		if ( m ) {
+			try {
+				m = decodeURIComponent( m[ 1 ] );
+			} catch ( e ) {
+				return null; // "%" fora de lugar no endereço
+			}
+			return 'https://' + u.host + '/w/index.php?' + $.param( { title: m, action: 'raw', ctype: 'text/css' } );
+		}
+		if ( /\/index\.php$/.test( u.pathname ) && u.searchParams.get( 'title' ) ) {
+			u.searchParams.set( 'action', 'raw' );
+			u.searchParams.set( 'ctype', 'text/css' );
+		}
+		return u.href;
+	}
+	if ( /[<>[\]{}|#]/.test( s ) ) {
+		return null;
+	}
+	return mw.config.get( 'wgScript' ) + '?' + $.param( { title: s, action: 'raw', ctype: 'text/css' } );
+};
+
+function loadSheet( url ) {
 	if ( !ronda.themesLoaded ) {
 		ronda.themesLoaded = {};
 	}
-	if ( !ronda.themesLoaded[ id ] ) {
-		ronda.themesLoaded[ id ] = true;
-		mw.loader.load( mw.config.get( 'wgScript' ) + '?' + $.param( {
-			title: ronda.config.themePath + 'Ronda-tema-' + id + '.css',
-			action: 'raw',
-			ctype: 'text/css'
-		} ), 'text/css' );
+	if ( !ronda.themesLoaded[ url ] ) {
+		ronda.themesLoaded[ url ] = true;
+		mw.loader.load( url, 'text/css' );
 	}
+}
+
+/**
+ * Aplica o tema: a classe ronda-tema-<id> em <html> e o CSS do tema.
+ * @param {string} id '' (padrão), um embutido, um da lista ou 'personalizado'
+ * @param {string} [sheet] a folha (padrão: ronda.config.themeSheet)
+ * @param {boolean} [base] com o estilo do Ronda por baixo (padrão: ronda.config.themeBase)
+ * @return {string|null} o tema aplicado (null: padrão)
+ */
+ronda.applyTheme = function ( id, sheet, base ) {
+	var root = document.documentElement,
+		url;
+
+	sheet = sheet === undefined ? ronda.config.themeSheet : sheet;
+	base = base === undefined ? ronda.config.themeBase !== false : base;
+	Array.prototype.slice.call( root.classList ).forEach( function ( c ) {
+		if ( /^ronda-tema-/.test( c ) ) {
+			root.classList.remove( c );
+		}
+	} );
+	ronda.autoTheme.stop();
+	if ( !id || !THEME_ID.test( id ) ) {
+		return null;
+	}
+	if ( id === 'auto' ) {
+		root.classList.add( 'ronda-tema-auto' );
+		ronda.autoTheme.start();
+		return id;
+	}
+	if ( id === 'claro' || id === 'escuro' ) {
+		root.classList.add( 'ronda-tema-' + id );
+		return id;
+	}
+	if ( id === 'personalizado' ) {
+		url = ronda.themeSheetUrl( sheet );
+		if ( !url ) {
+			return null;
+		}
+		root.classList.add( 'ronda-tema-personalizado' );
+		if ( !base ) {
+			// A mesma classe do Ronda original: desliga o estilo do cartão
+			root.classList.add( 'ronda-tema-original' );
+		}
+		loadSheet( url );
+		return id;
+	}
+	url = sheet ? ronda.themeSheetUrl( sheet ) : mw.config.get( 'wgScript' ) + '?' + $.param( {
+		title: ronda.config.themePath + 'Ronda-tema-' + id + '.css',
+		action: 'raw',
+		ctype: 'text/css'
+	} );
+	if ( !url ) {
+		return null;
+	}
+	root.classList.add( 'ronda-tema-' + id );
+	loadSheet( url );
 	return id;
 };
+
+/**
+ * Tema Automático: lê as cores que a página mostra (o primeiro fundo opaco, subindo do
+ * conteúdo, e a cor do texto) e define com elas as variáveis do Codex nos elementos do
+ * Ronda. Com fundo escuro, usa também as correções do Padrão escuro (classe
+ * ronda-tema-escuro); com claro, as do Padrão claro. Lê de novo quando o skin troca o
+ * modo (classes de <html> e <body>). Página invertida por filtro: não mexe (o Ronda já
+ * é invertido junto).
+ */
+ronda.autoTheme = ( function () {
+	var STYLE_ID = 'ronda-tema-auto-cores',
+		observer = null,
+		lastKey = null,
+		CONTAINERS = [ '#ronda-toolbar', '.ronda-dialog', '.ronda-tooltip', '.ronda-menu', '.ronda-hover-preview', '.ronda-overlay' ];
+
+	function parse( s ) {
+		var m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?/.exec( s || '' ),
+			a;
+
+		if ( !m ) {
+			return null;
+		}
+		a = m[ 4 ] === undefined ? 1 : /%$/.test( m[ 4 ] ) ? parseFloat( m[ 4 ] ) / 100 : +m[ 4 ];
+		return { r: +m[ 1 ], g: +m[ 2 ], b: +m[ 3 ], a: a };
+	}
+
+	function lum( c ) {
+		function ch( v ) {
+			v /= 255;
+			return v <= 0.03928 ? v / 12.92 : Math.pow( ( v + 0.055 ) / 1.055, 2.4 );
+		}
+		return 0.2126 * ch( c.r ) + 0.7152 * ch( c.g ) + 0.0722 * ch( c.b );
+	}
+
+	function hex( c ) {
+		return '#' + [ c.r, c.g, c.b ].map( function ( v ) {
+			return ( '0' + Math.round( Math.max( 0, Math.min( 255, v ) ) ).toString( 16 ) ).slice( -2 );
+		} ).join( '' );
+	}
+
+	/** a + (b − a) × t */
+	function mix( a, b, t ) {
+		return { r: a.r + ( b.r - a.r ) * t, g: a.g + ( b.g - a.g ) * t, b: a.b + ( b.b - a.b ) * t };
+	}
+
+	function color( h ) {
+		return { r: parseInt( h.slice( 1, 3 ), 16 ), g: parseInt( h.slice( 3, 5 ), 16 ), b: parseInt( h.slice( 5, 7 ), 16 ) };
+	}
+
+	/** { bg, fg, dark } da página, ou null (filtro de inversão) */
+	function detect() {
+		var start = document.getElementById( 'bodyContent' ) || document.getElementById( 'mw-content-text' ) ||
+				document.getElementById( 'content' ) || document.body,
+			el, c, fg, bg = null;
+
+		if ( [ document.documentElement, document.body, document.getElementById( 'content' ) ].some( function ( e ) {
+			return e && /invert/.test( getComputedStyle( e ).filter || '' );
+		} ) ) {
+			return null;
+		}
+		for ( el = start; el; el = el.parentElement ) {
+			c = parse( getComputedStyle( el ).backgroundColor );
+			if ( c && c.a > 0.5 ) {
+				bg = c;
+				break;
+			}
+		}
+		bg = bg || { r: 255, g: 255, b: 255 };
+		fg = parse( getComputedStyle( start ).color );
+		if ( !fg || Math.abs( lum( fg ) - lum( bg ) ) < 0.2 ) {
+			fg = lum( bg ) < 0.35 ? { r: 234, g: 236, b: 240 } : { r: 32, g: 33, b: 34 };
+		}
+		return { bg: bg, fg: fg, dark: lum( bg ) < 0.35 };
+	}
+
+	/** As variáveis do Codex a partir do fundo e do texto */
+	function palette( d ) {
+		var B = d.bg,
+			T = d.fg,
+			dark = d.dark,
+			v = {};
+
+		v[ '--color-base' ] = hex( T );
+		v[ '--color-emphasized' ] = hex( mix( T, dark ? { r: 255, g: 255, b: 255 } : { r: 0, g: 0, b: 0 }, 0.3 ) );
+		v[ '--color-subtle' ] = hex( mix( T, B, 0.3 ) );
+		v[ '--color-inverted' ] = hex( B );
+		v[ '--color-inverted-fixed' ] = '#ffffff';
+		v[ '--color-progressive' ] = dark ? '#88a3e8' : '#3366cc';
+		v[ '--color-destructive' ] = dark ? '#fd7865' : '#d73333';
+		v[ '--color-error' ] = v[ '--color-destructive' ];
+		v[ '--color-success' ] = dark ? '#2cb491' : '#14866d';
+		v[ '--color-warning' ] = dark ? '#e0b555' : '#886425';
+		v[ '--color-visited' ] = dark ? '#a799cd' : '#6a60b0';
+		v[ '--background-color-base' ] = hex( B );
+		v[ '--background-color-neutral-subtle' ] = hex( mix( B, T, 0.04 ) );
+		v[ '--background-color-neutral' ] = hex( mix( B, T, 0.1 ) );
+		v[ '--background-color-interactive-subtle--hover' ] = hex( mix( B, T, 0.12 ) );
+		v[ '--background-color-inverted' ] = hex( T );
+		v[ '--background-color-progressive' ] = '#3366cc';
+		v[ '--background-color-progressive-subtle' ] = hex( mix( B, color( '#3366cc' ), 0.15 ) );
+		v[ '--background-color-destructive' ] = '#d73333';
+		v[ '--background-color-error' ] = '#d73333';
+		v[ '--background-color-error-subtle' ] = hex( mix( B, color( '#d73333' ), 0.18 ) );
+		v[ '--background-color-warning-subtle' ] = hex( mix( B, color( '#ab7f2a' ), 0.18 ) );
+		v[ '--border-color-base' ] = hex( mix( B, T, 0.45 ) );
+		v[ '--border-color-subtle' ] = hex( mix( B, T, 0.25 ) );
+		v[ '--border-color-muted' ] = hex( mix( B, T, 0.12 ) );
+		v[ '--border-color-interactive' ] = hex( mix( B, T, 0.5 ) );
+		v[ '--border-color-progressive' ] = v[ '--color-progressive' ];
+		v[ '--border-color-warning' ] = '#ab7f2a';
+		v[ '--border-color-error' ] = v[ '--color-destructive' ];
+		return v;
+	}
+
+	function setClass( name, on ) {
+		var root = document.documentElement;
+
+		// Só mexe se mudar: mexer na classe dispara o observador
+		if ( root.classList.contains( name ) !== on ) {
+			root.classList.toggle( name, on );
+		}
+	}
+
+	function css( vars, dark ) {
+		// Seletor reforçado (html.ronda-tema-auto duas vezes): vale sobre as cores fixas do
+		// Padrão claro/escuro, cujas correções o Automático reaproveita
+		return CONTAINERS.map( function ( c ) {
+			return 'html.ronda-tema-auto.ronda-tema-auto ' + c;
+		} ).join( ',\n' ) + ' {\n' + Object.keys( vars ).map( function ( k ) {
+			return '\t' + k + ': ' + vars[ k ] + ';';
+		} ).join( '\n' ) + '\n\tcolor-scheme: ' + ( dark ? 'dark' : 'light' ) + ';\n}\n';
+	}
+
+	function apply() {
+		var d = detect(),
+			style = document.getElementById( STYLE_ID ),
+			text;
+
+		if ( !document.documentElement.classList.contains( 'ronda-tema-auto' ) ) {
+			return null;
+		}
+		if ( !d ) {
+			if ( style ) {
+				style.parentNode.removeChild( style );
+			}
+			setClass( 'ronda-tema-escuro', false );
+			setClass( 'ronda-tema-claro', false );
+			return null;
+		}
+		text = css( palette( d ), d.dark );
+		if ( !style ) {
+			style = document.createElement( 'style' );
+			style.id = STYLE_ID;
+			document.head.appendChild( style );
+		}
+		if ( style.textContent !== text ) {
+			style.textContent = text;
+		}
+		setClass( 'ronda-tema-escuro', d.dark );
+		setClass( 'ronda-tema-claro', !d.dark );
+		return d;
+	}
+
+	/** Classes de <html> e <body> sem as do próprio Ronda */
+	function key() {
+		return [ document.documentElement.className, document.body ? document.body.className : '' ].join( '|' )
+			.replace( /\bronda-\S+/g, '' );
+	}
+
+	return {
+		detect: detect,
+		palette: palette,
+		apply: apply,
+		start: function () {
+			apply();
+			if ( !observer && window.MutationObserver ) {
+				lastKey = key();
+				observer = new MutationObserver( function () {
+					var k = key();
+
+					if ( k !== lastKey ) {
+						lastKey = k;
+						apply();
+					}
+				} );
+				observer.observe( document.documentElement, { attributes: true, attributeFilter: [ 'class', 'style' ] } );
+				if ( document.body ) {
+					observer.observe( document.body, { attributes: true, attributeFilter: [ 'class', 'style' ] } );
+				}
+				// Estilos que chegam depois (gadgets, CSS do usuário carregado à parte)
+				$( window ).on( 'load.rondaAuto', apply );
+			}
+		},
+		stop: function () {
+			var style = document.getElementById( STYLE_ID );
+
+			if ( observer ) {
+				observer.disconnect();
+				observer = null;
+				$( window ).off( 'load.rondaAuto' );
+			}
+			if ( style ) {
+				style.parentNode.removeChild( style );
+			}
+		}
+	};
+}() );
 
 /** Opções dos prazos de vigilância: [ valor, rótulo ] */
 function watchExpiryOptions() {
@@ -3215,7 +3840,9 @@ function watchExpiryOptions() {
 /** Campos do diálogo: [ caminho, rótulo, tipo, opções ]; { section } abre um grupo e { note }, uma explicação */
 ronda.PREFS = [
 	{ section: 'Geral' },
-	[ 'theme', ronda.msg( 'core-tema' ), 'select', ronda.THEMES ],
+	[ 'theme', ronda.msg( 'core-tema' ), 'select', ronda.themes ],
+	[ 'themeSheet', ronda.msg( 'core-tema-folha' ), 'text' ],
+	[ 'themeBase', ronda.msg( 'core-tema-base' ), 'check' ],
 	[ 'icon', ronda.msg( 'core-mostrar-o-icone-na-barra' ), 'icon' ],
 	[ 'dryRun', ronda.msg( 'core-modo-de-simulacao-nada-e-gravado' ), 'check' ],
 	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'select', [ [ 'hover', ronda.msg( 'core-pre-carregar-hover' ) ],
@@ -3450,6 +4077,8 @@ ronda.openPreferences = function () {
 		stripsStart = !stripsOff(),
 		saved = false,
 		startTheme = ronda.config.theme || '',
+		startSheet = ronda.config.themeSheet || '',
+		startBase = ronda.config.themeBase !== false,
 		stripsBox = null,
 		initial, $dlg;
 
@@ -3478,6 +4107,7 @@ ronda.openPreferences = function () {
 		}
 		if ( type === 'check' || type === 'icon' ) {
 			cb = ronda.ui.checkbox( label, type === 'icon' ? !!cur : !!cur );
+			cb.$input.attr( 'data-pref', path );
 			$fs.append( cb.$element );
 			fields.push( { path: path, type: type, read: cb.isChecked } );
 			return;
@@ -3509,14 +4139,14 @@ ronda.openPreferences = function () {
 		}
 		if ( type === 'select' ) {
 			$input = $( '<select></select>' );
-			f[ 3 ].forEach( function ( o ) {
+			( typeof f[ 3 ] === 'function' ? f[ 3 ]() : f[ 3 ] ).forEach( function ( o ) {
 				$( '<option></option>' ).val( o[ 0 ] ).text( o[ 1 ] ).appendTo( $input );
 			} );
 			$input.val( cur );
 			// Tema: prévia ao vivo; volta ao anterior se o diálogo for fechado sem salvar
 			if ( path === 'theme' ) {
 				$input.val( cur || '' ).on( 'change', function () {
-					ronda.applyTheme( $( this ).val() );
+					themePreview( true );
 				} );
 			}
 		} else {
@@ -3530,6 +4160,66 @@ ronda.openPreferences = function () {
 			return $input.val();
 		} } );
 	} );
+
+	/*
+	 * Tema: a folha própria (página ou endereço) e "com o estilo do Ronda por baixo" só
+	 * aparecem com "Outra folha de estilo"; um tema da lista com página própria guarda a
+	 * página na folha. Os temas da lista entram quando a lista chega.
+	 */
+	function themeFields() {
+		// Antes das abas, os grupos ainda não estão em $content
+		var $all = Object.keys( sections ).reduce( function ( $a, k ) {
+				return $a.add( sections[ k ] );
+			}, $() ),
+			$sel = $all.find( 'select[data-pref="theme"]' ),
+			$sheet = $all.find( '[data-pref="themeSheet"]' ),
+			$base = $all.find( 'input[data-pref="themeBase"]' );
+
+		return { $sel: $sel, $sheet: $sheet, $base: $base };
+	}
+
+	function themePreview( fromSelect ) {
+		var t = themeFields(),
+			id = t.$sel.val(),
+			own = id === 'personalizado',
+			listed = ronda.themeList.filter( function ( x ) {
+				return x[ 0 ] === id;
+			} )[ 0 ],
+			ok;
+
+		if ( fromSelect && !own ) {
+			t.$sheet.val( listed ? listed[ 2 ] : '' );
+		}
+		t.$sheet.closest( '.ronda-row' ).toggle( own );
+		t.$base.closest( '.ronda-check' ).toggle( own );
+		ok = !own || !!ronda.themeSheetUrl( t.$sheet.val() );
+		t.$sheet.toggleClass( 'ui-state-error', own && !!t.$sheet.val() && !ok );
+		t.$sheet.closest( '.ronda-row' ).find( '.ronda-tema-folha-erro' ).toggle( own && !!t.$sheet.val() && !ok );
+		ronda.applyTheme( id, t.$sheet.val(), t.$base.length ? t.$base.prop( 'checked' ) : true );
+	}
+
+	( function () {
+		var t = themeFields();
+
+		t.$sheet.attr( 'placeholder', ronda.msg( 'core-tema-folha-dica' ) ).on( 'change', function () {
+			themePreview( false );
+		} ).closest( '.ronda-row' ).append( $( '<div class="ronda-tema-folha-erro ui-state-error-text"></div>' )
+			.text( ronda.msg( 'core-tema-folha-invalida' ) ).hide() );
+		t.$base.on( 'change', function () {
+			themePreview( false );
+		} );
+		t.$sheet.closest( '.ronda-row' ).toggle( t.$sel.val() === 'personalizado' );
+		t.$base.closest( '.ronda-check' ).toggle( t.$sel.val() === 'personalizado' );
+		ronda.loadThemeList().then( function () {
+			var cur = t.$sel.val();
+
+			t.$sel.empty();
+			ronda.themes().forEach( function ( o ) {
+				$( '<option></option>' ).val( o[ 0 ] ).text( o[ 1 ] ).appendTo( t.$sel );
+			} );
+			t.$sel.val( cur );
+		} );
+	}() );
 
 	/*
 	 * Abas (jQuery UI tabs), cada uma com uma frase de ajuda, e uma busca que mostra,
@@ -3604,7 +4294,8 @@ ronda.openPreferences = function () {
 	function save() {
 		var prefs = collect(),
 			strips = stripsBox ? stripsBox.isChecked() : stripsStart,
-			onlyTheme = JSON.stringify( $.extend( {}, prefs, { theme: '' } ) ) === JSON.stringify( $.extend( {}, initial, { theme: '' } ) );
+			noTheme = { theme: '', themeSheet: '', themeBase: true },
+			onlyTheme = JSON.stringify( $.extend( {}, prefs, noTheme ) ) === JSON.stringify( $.extend( {}, initial, noTheme ) );
 
 		ronda.ui.setBusy( $dlg, true );
 		// Sem o modo de simulação: preferências são sempre salvas de verdade
@@ -3617,6 +4308,8 @@ ronda.openPreferences = function () {
 			if ( onlyTheme ) {
 				ronda.savedPrefs = prefs;
 				ronda.config.theme = prefs.theme || '';
+				ronda.config.themeSheet = prefs.themeSheet || '';
+				ronda.config.themeBase = prefs.themeBase !== false;
 				ronda.applyTheme( ronda.config.theme );
 				mw.notify( ronda.msg( 'core-tema-aplicado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 				ronda.ui.close( $dlg );
@@ -3663,7 +4356,7 @@ ronda.openPreferences = function () {
 	// Fechou sem salvar: volta o tema que estava antes da prévia
 	$dlg.on( 'dialogclose', function () {
 		if ( !saved ) {
-			ronda.applyTheme( startTheme );
+			ronda.applyTheme( startTheme, startSheet, startBase );
 		}
 	} );
 };
@@ -3957,6 +4650,7 @@ ronda.undo = {
 	run: function ( g ) {
 		var done = 0,
 			manual = [],
+			others = [],
 			failed = [];
 
 		undoPaused = true;
@@ -3971,15 +4665,25 @@ ronda.undo = {
 					manual.push( e.title );
 					return $.Deferred().resolve().promise();
 				}
-				req = ronda.post( { action: 'delete', title: e.title, reason: ronda.msg( 'core-desfazer-motivo-criacao' ) } );
+				// Só se ninguém mais editou: eliminar levaria junto o que outra pessoa escreveu
+				req = ronda.api.get( { action: 'query', titles: e.title, prop: 'revisions', rvprop: 'user', rvlimit: 'max' } ).then( function ( d ) {
+					var revs = ( ( ( d.query || {} ).pages || [] )[ 0 ] || {} ).revisions || [];
+
+					if ( d[ 'continue' ] || !revs.length || revs.some( function ( r ) {
+						return r.user !== ronda.me;
+					} ) ) {
+						return $.Deferred().reject( 'ronda-outros-editaram' ).promise();
+					}
+					return ronda.post( { action: 'delete', title: e.title, reason: ronda.msg( 'core-desfazer-motivo-criacao' ) } );
+				} );
 			} else {
 				req = ronda.post( { action: 'edit', title: e.title, undo: e.newrevid, undoafter: e.oldrevid,
 					nocreate: true, summary: ronda.msg( 'core-desfazer-resumo' ) } );
 			}
 			return req.then( function () {
 				done++;
-			}, function () {
-				failed.push( e.title );
+			}, function ( code ) {
+				( code === 'ronda-outros-editaram' ? others : failed ).push( e.title );
 				return $.Deferred().resolve().promise();
 			} );
 		} ).always( function () {
@@ -3993,8 +4697,11 @@ ronda.undo = {
 			if ( manual.length ) {
 				$m.append( $( '<p></p>' ).text( ronda.msg( 'core-desfazer-criadas', manual.join( ', ' ) ) ) );
 			}
-			mw.notify( $m, { title: ronda.msg( 'core-nome' ), type: failed.length || manual.length ? 'warn' : 'success',
-				autoHide: !( failed.length || manual.length ), tag: 'ronda-undo' } );
+			if ( others.length ) {
+				$m.append( $( '<p></p>' ).text( ronda.msg( 'core-desfazer-outros-editaram', others.join( ', ' ) ) ) );
+			}
+			mw.notify( $m, { title: ronda.msg( 'core-nome' ), type: failed.length || manual.length || others.length ? 'warn' : 'success',
+				autoHide: !( failed.length || manual.length || others.length ), tag: 'ronda-undo' } );
 			if ( done && cur && g.edits.some( function ( e ) {
 				return e.title === cur;
 			} ) ) {
@@ -4082,9 +4789,23 @@ ronda.undo = {
  * ------------------------------------------------------------------ */
 
 ronda.history = ( function () {
-	var KEY = 'ronda-historico',
+	// Por conta, para um navegador compartilhado; não expira (só com "Limpar o histórico")
+	var OLD_KEY = 'ronda-historico',
+		KEY = OLD_KEY + ':' + ( ronda.me || '' ),
 		MAX_ITEMS = 50,
 		ACTIONS = [ 'edit', 'rollback', 'delete', 'undelete', 'protect', 'block', 'unblock', 'move', 'patrol' ];
+
+	// Até a 0.21.1, uma lista só para o navegador: passa para a conta que a encontrar primeiro
+	( function () {
+		var old = mw.storage.get( OLD_KEY );
+
+		if ( old ) {
+			if ( !mw.storage.get( KEY ) ) {
+				mw.storage.set( KEY, old );
+			}
+			mw.storage.remove( OLD_KEY );
+		}
+	}() );
 
 	function list() {
 		try {
@@ -4308,6 +5029,21 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.21.2', 'Avisar, Lote e outros: se uma etapa falhar, o Ronda diz quantas e oferece "Tentar de novo", em vez de "Concluído"' ],
+		[ '0.21.2', 'Lote: até 500 páginas criadas por um usuário ou digitadas, com aviso quando há mais' ],
+		[ '0.21.2', 'Lote › Proteger mantém as outras proteções da página, como a de carregamento de ficheiros' ],
+		[ '0.21.1', 'Reverter, desfazer e restaurar perguntam antes se houve edições depois do que está na tela' ],
+		[ '0.21.1', 'Resposta perdida do servidor: o Ronda confere o histórico antes de repetir, para não duplicar avisos e pedidos' ],
+		[ '0.21.1', 'Lote: a discussão principal de uma conta existente não é eliminada por nenhum caminho' ],
+		[ '0.21.0', 'Tema Automático: o Ronda pega as cores da página, inclusive com CSS próprio ou gadget de modo escuro' ],
+		[ '0.21.0', 'Temas Padrão claro e Padrão escuro: o tema padrão com o modo fixo, qualquer que seja o da wiki' ],
+		[ '0.21.0', 'Outra folha de estilo: use qualquer página de CSS desta wiki ou de um site da Wikimedia como tema' ],
+		[ '0.20.1', 'Mudanças recentes e páginas vigiadas agrupadas por página: os links rápidos ficam na linha da edição' ],
+		[ '0.20.0', 'Avisar: as boas-vindas vão para o topo da discussão do usuário' ],
+		[ '0.20.0', 'Eliminação e Manutenção: "Mandar mensagem de boas-vindas" a quem recebe o aviso e ainda não tem página de discussão' ],
+		[ '0.20.0', 'Avisar na própria discussão do usuário: o botão final é "Recarregar a página"' ],
+		[ '0.19.4', 'Diff trocado pela linha do tempo do histórico: os links rápidos acompanham o diff da tela' ],
+		[ '0.19.3', 'Reverter e desfazer num diff longo (mais de 50 edições) voltam à versão da esquerda, em vez de desistir' ],
 		[ '0.19.2', 'Religar: uma ligação cujo texto já é o título novo vira [[Novo]], sem repetir o texto ([[Novo|Novo]])' ],
 		[ '0.19.1', 'Painel de informações: usuários com permissões avançadas agora poderão alterar os próprios estatutos' ],
 		[ '0.19.0', 'Página já marcada para eliminação ou já eliminada: o aviso traz o botão Recarregar' ],
@@ -4536,10 +5272,14 @@ function savePrefs( changes, opts ) {
 			return;
 		}
 		// O tema muda na hora; as demais opções precisam recarregar a página
-		if ( Object.keys( changes ).join() === 'theme' ) {
+		if ( Object.keys( changes ).every( function ( k ) {
+			return /^theme(Sheet|Base)?$/.test( k );
+		} ) ) {
 			ronda.savedPrefs = prefs;
-			ronda.config.theme = changes.theme;
-			ronda.applyTheme( changes.theme );
+			Object.keys( changes ).forEach( function ( k ) {
+				ronda.config[ k ] = changes[ k ];
+			} );
+			ronda.applyTheme( ronda.config.theme );
 			mw.notify( ronda.msg( 'core-tema-aplicado' ), { type: 'success', title: ronda.msg( 'core-nome' ) } );
 			return;
 		}
@@ -4593,6 +5333,9 @@ function loadState() {
 		rows.push( [ ronda.msg( 'core-diag-falhas' ), failed.map( function ( f ) {
 			return f + ': ' + L.failed[ f ];
 		} ).join( ' / ' ), false ] );
+	}
+	if ( L && L.mixed && L.mixed.length ) {
+		rows.push( [ ronda.msg( 'core-diag-versoes-misturadas' ), L.mixed.join( ', ' ), false ] );
 	}
 	rows.push( [ ronda.msg( 'core-diag-modulos' ), ronda.msg( 'core-diag-modulos-valor', ronda.modules.length, ronda.modules.filter( function ( m ) {
 		return !!ronda.ctx && ronda.moduleAvailable( m, ronda.ctx );
@@ -4898,12 +5641,27 @@ ronda.openMeta = function () {
 		( function () {
 			var $sel = $( '<select class="ronda-meta-theme"></select>' );
 
-			ronda.THEMES.forEach( function ( t ) {
-				$( '<option></option>' ).val( t[ 0 ] ).text( t[ 1 ] ).appendTo( $sel );
-			} );
-			$sel.val( ronda.config.theme || '' ).on( 'change', function () {
-				ronda.applyTheme( $sel.val() );
-				savePrefs( { theme: $sel.val() } );
+			function fill() {
+				$sel.empty();
+				ronda.themes().forEach( function ( t ) {
+					// A folha própria se escolhe nas Preferências (precisa do campo)
+					if ( t[ 0 ] !== 'personalizado' || ronda.config.theme === 'personalizado' ) {
+						$( '<option></option>' ).val( t[ 0 ] ).text( t[ 1 ] ).appendTo( $sel );
+					}
+				} );
+				$sel.val( ronda.config.theme || '' );
+			}
+			fill();
+			ronda.loadThemeList().then( fill );
+			$sel.on( 'change', function () {
+				var id = $sel.val(),
+					listed = ronda.themeList.filter( function ( x ) {
+						return x[ 0 ] === id;
+					} )[ 0 ],
+					sheet = id === 'personalizado' ? ronda.config.themeSheet : listed ? listed[ 2 ] : '';
+
+				ronda.applyTheme( id, sheet );
+				savePrefs( { theme: id, themeSheet: sheet } );
 			} );
 			$quick.append( $( '<label class="ronda-meta-quick"></label>' ).append(
 				document.createTextNode( ronda.msg( 'core-meta-tema' ) + ' ' ), $sel ) );
@@ -5170,7 +5928,13 @@ ronda.start = function () {
 			return;
 		}
 
-		ronda.applyTheme( ronda.config.theme );
+		// Um tema com erro não impede a barra de aparecer
+		try {
+			ronda.applyTheme( ronda.config.theme );
+		} catch ( e ) {
+			// eslint-disable-next-line no-console
+			console.error( '[Ronda] tema', e );
+		}
 
 		// Numa página hospedeira (ex.: Especial:Página em branco/Atalaia), a barra é
 		// montada pela ferramenta, com ronda.mountToolbar
@@ -5186,10 +5950,8 @@ ronda.start = function () {
 		// Depois de uma ação que recarregou a página, o Desfazer continua disponível
 		ronda.undo.offer( true );
 		refreshResult();
-		// Edição publicada agora: as ações guardadas para depois do salvamento
-		if ( mw.config.get( 'wgPostEdit' ) ) {
-			ronda.pending.run( ronda.pending.pageName() );
-		}
+		// Ações guardadas para depois do salvamento: rodam se a edição foi publicada agora
+		ronda.pending.settle();
 		if ( $bar ) {
 			schedulePrefetch( ctx );
 		}
@@ -5312,11 +6074,11 @@ ronda.palette = ( function () {
 		if ( ronda.canRefresh() ) {
 			list.push( { id: 'atualizar', label: ronda.msg( 'core-atualizar' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.refresh } );
 		}
-		ronda.THEMES.forEach( function ( t ) {
-			if ( t[ 0 ] !== ( ronda.config.theme || '' ) ) {
+		ronda.themes().forEach( function ( t ) {
+			if ( t[ 0 ] !== ( ronda.config.theme || '' ) && t[ 0 ] !== 'personalizado' ) {
 				list.push( { id: 'tema:' + t[ 0 ], label: ronda.msg( 'core-paleta-tema', t[ 1 ] ), group: ronda.msg( 'core-paleta-grupo-temas' ), run: function () {
-					ronda.applyTheme( t[ 0 ] );
-					savePrefs( { theme: t[ 0 ] } );
+					ronda.applyTheme( t[ 0 ], t[ 2 ] || '' );
+					savePrefs( { theme: t[ 0 ], themeSheet: t[ 2 ] || '' } );
 				} } );
 			}
 		} );
@@ -5648,6 +6410,11 @@ ronda.shortcuts = ( function () {
 			return;
 		}
 		id = actionFor( e );
+		// Tecla mantida apertada: uma ação só
+		if ( id && ( e.originalEvent || e ).repeat ) {
+			e.preventDefault();
+			return;
+		}
 		if ( id && run( id ) ) {
 			e.preventDefault();
 			e.stopImmediatePropagation();

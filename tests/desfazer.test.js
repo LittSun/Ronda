@@ -9,6 +9,9 @@ function ambiente( rights ) {
 	let rev = 100;
 	return criar( {
 		rights: rights || [ 'edit' ],
+		// A página criada, só com a edição de quem criou (o Desfazer confere antes de eliminar)
+		responder: ( p ) => ( p.titles === 'Nova' && p.prop === 'revisions'
+			? { query: { pages: [ { title: 'Nova', revisions: [ { revid: 101, user: 'Eu' } ] } ] } } : undefined ),
 		onPost: ( p ) => {
 			if ( p.action === 'edit' && !p.undo ) {
 				rev++;
