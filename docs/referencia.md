@@ -185,7 +185,7 @@ Substitui o botão "Usuário" do FastButtons. Em páginas e discussões de usuá
 - **histórico**: bloqueios anteriores (quantos e o último), edições revertidas entre as 100 mais recentes, páginas criadas e quantas não existem mais, contribuições eliminadas (com `deletedhistory`);
 - **atividade**: última edição, edições em 24 h e 7 dias e os domínios mais editados;
 - **avisos** em série recebidos na janela de `warnings.window` dias (nível 3 em destaque);
-- **ligações**: contribuições, registros, bloqueios e conta global; CheckUser (verificar, investigar, registro de verificações) para quem tem o direito;
+- **ligações**: contribuições, registros, bloqueios e conta global; contador de edições e páginas criadas (XTools); direito ao voto (contas, na pt.wiki); CheckUser (verificar, investigar, registro de verificações) para quem tem o direito;
 - **IPs**: faixa /24 ou /64 (contribuições, bloqueios locais e globais), WHOIS, localização, proxy, Spur, contribuições globais e, com o direito `ipinfo`, as informações de IP da wiki (só ao clicar, porque o acesso fica registrado);
 - **atalhos**: enviar aviso, bloquear/alterar bloqueio, **reverter todas no topo** (reversão rápida, com lista para conferir) e **eliminar as criadas** (abre o Lote já carregado).
 

@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.21.2',
+		version: '0.21.3',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -5001,6 +5001,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.21.3', 'Painel do usuário: contador de edições e páginas criadas (XTools) e direito ao voto' ],
 		[ '0.21.2', 'Avisar, Lote e outros: se uma etapa falhar, o Ronda diz quantas e oferece "Tentar de novo", em vez de "Concluído"' ],
 		[ '0.21.2', 'Lote: até 500 páginas criadas por um usuário ou digitadas, com aviso quando há mais' ],
 		[ '0.21.2', 'Lote › Proteger mantém as outras proteções da página, como a de carregamento de ficheiros' ],
