@@ -74,3 +74,16 @@ test( 'O básico é pré-carregado e reaproveitado pelo painel', async () => {
 	assert.strictEqual( antes, 1 );
 	assert.strictEqual( a.consultas.filter( ( p ) => /\busers\b/.test( p.list || '' ) ).length, 1, 'sem consultar de novo' );
 } );
+
+test( 'Ligações do FastButtons: contador de edições e páginas criadas (XTools); direito ao voto só para contas', async () => {
+	const { a } = montar();
+	const $el = a.$( '<div></div>' ).appendTo( 'body' );
+
+	a.ronda.userPanel.fill( $el, CTX );
+	await a.ate( () => /1\.234/.test( $el.text() ) );
+	const href = ( t ) => $el.find( 'a' ).filter( ( _i, e ) => a.$( e ).text() === t ).attr( 'href' );
+
+	assert.strictEqual( href( 'contador de edições' ), 'https://xtools.wmcloud.org/ec/pt.wikipedia.org/Fulano' );
+	assert.strictEqual( href( 'páginas criadas (XTools)' ), 'https://xtools.wmcloud.org/pages/pt.wikipedia.org/Fulano' );
+	assert.strictEqual( href( 'direito ao voto' ), 'https://alberobot.toolforge.org/voto.php?user=Fulano' );
+} );
