@@ -5,7 +5,7 @@
 |logo               = Ronda word logo.svg
 |tamanho-logo       = 150px
 |captura            = Userscript Ronda Information Panel screenshot.png
-|legenda-captura    = Captura de tela do painel de Informações do Ronda, visto por alguém com direitos avançados
+|legenda-captura    = Captura de tela do painel de Informações do Ronda,<br/>visto por uma conta com direitos avançados
 |autor              = [[User:Little Sunshine|Little Sunshine]]
 |estado             = beta
 |temas              = Todos
