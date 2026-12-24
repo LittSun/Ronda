@@ -5641,9 +5641,10 @@ ronda.openMeta = function () {
 		}() );
 
 		item( ronda.msg( 'core-meta-preferencias' ), ronda.openPreferences, true );
-		item( ronda.msg( 'core-config-titulo' ), function () {
+		// Pendente (quem já usava o Ronda e ainda não fez): em destaque, com "novo"
+		item( ronda.msg( 'core-config-titulo' ) + ( setupPending() ? ' · ' + ronda.msg( 'core-novidades-selo' ) : '' ), function () {
 			ronda.setup.open();
-		} );
+		}, setupPending() );
 		item( ronda.msg( 'core-paleta-meta', ronda.palette.keyLabel() ), ronda.palette.open );
 		item( ronda.msg( 'core-hist-titulo' ), ronda.history.open );
 		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
@@ -5699,6 +5700,7 @@ function showNews( $bar ) {
 		$bar.hasClass( 'ronda-collapsed' ) || $bar.css( 'display' ) === 'none' ) {
 		return;
 	}
+	markSetupPending( seen );
 	saveOption( ronda.NEWS_OPTION, ronda.version );
 	// Só as versões que a pessoa ainda não viu (todas, se nunca viu nenhuma)
 	groups = newsGroups( seen && compareVersions( seen, ronda.version ) < 0 ? seen : null );
@@ -5712,6 +5714,7 @@ function showNews( $bar ) {
 				? ronda.msg( 'core-novidades-desde', groups[ groups.length - 1 ].version, ronda.version )
 				: ronda.msg( 'core-novidades-da-versao', ronda.version ) ),
 			newsList( groups ),
+			setupOffer(),
 			$( '<div class="ronda-news-actions"></div>' ).append(
 				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version )
 					.text( ronda.msg( 'core-novidades-historico' ) )
@@ -5728,6 +5731,52 @@ function showNews( $bar ) {
 			)
 		);
 	} );
+}
+
+/*
+ * Quem já usava o Ronda antes da configuração inicial (viu novidades de uma versão
+ * anterior a SETUP_SINCE) ganha a opção SETUP_OPTION = 'pendente' quando as novidades
+ * chegam. Enquanto ela existe, a faixa de novidades e o meta-painel oferecem a
+ * configuração; salvar ou "Usar os padrões" apagam a opção (fechar a janela, não).
+ * Quem é novo passa pelas boas-vindas, que já têm o botão, e nunca a recebe.
+ */
+ronda.SETUP_OPTION = 'userjs-ronda-configuracao';
+ronda.SETUP_SINCE = '0.22.0';
+
+function setupPending() {
+	return mw.user.options.get( ronda.SETUP_OPTION ) === 'pendente';
+}
+
+/** Chamada quando a faixa de novidades vai aparecer, com a última versão vista antes */
+function markSetupPending( seen ) {
+	if ( seen && compareVersions( seen, ronda.SETUP_SINCE ) < 0 && !mw.user.options.get( ronda.SETUP_OPTION ) ) {
+		saveOption( ronda.SETUP_OPTION, 'pendente' );
+	}
+}
+
+/** Feita ou descartada: a opção sai da conta */
+function setupDone() {
+	return mw.user.options.get( ronda.SETUP_OPTION ) ? saveOption( ronda.SETUP_OPTION, null ) : $.Deferred().resolve().promise();
+}
+
+function setupOffer() {
+	var $offer;
+
+	if ( !setupPending() ) {
+		return null;
+	}
+	$offer = $( '<div class="ronda-news-config"></div>' ).append(
+		$( '<span></span>' ).text( ronda.msg( 'core-config-oferta' ) + ' ' ),
+		$( '<button type="button" class="ui-priority-primary ui-button-blue"></button>' )
+			.text( ronda.msg( 'core-config-oferta-botao' ) )
+			.button()
+			.on( 'click', function () {
+				ronda.setup.open().then( function () {
+					$offer.remove();
+				} );
+			} )
+	);
+	return $offer;
 }
 
 ronda.meta = { environment: environment, showNews: showNews };
@@ -5966,7 +6015,7 @@ function openSetup() {
 				ronda.ui.close( $dlg );
 				done.resolve( c );
 				// A faixa sai antes; as preferências gravadas recarregam a página
-				welcomeDone().always( function () {
+				$.when( welcomeDone(), setupDone() ).always( function () {
 					savePrefs( c );
 				} );
 			}
@@ -5977,6 +6026,7 @@ function openSetup() {
 				restoreTheme();
 				ronda.ui.close( $dlg );
 				done.resolve( null );
+				setupDone();
 				welcomeDone();
 			}
 		} ]

@@ -305,6 +305,8 @@ window.rondaMessages = {
 	'core-boasvindas-onde-movel': 'Elas ficam depois no link "$1", nesta barra.',
 	'core-boasvindas-configurar': 'Configurar em 1 minuto',
 	'core-config-titulo': 'Configuração inicial',
+	'core-config-oferta': 'Novo: a configuração inicial reúne numa janela as principais escolhas do Ronda (tema, links de reversão, vigilância, filas e simulação), já com a sua configuração atual. Ela fica também no menu "Ronda".',
+	'core-config-oferta-botao': 'Revisar a configuração',
 	'core-config-intro': 'Algumas escolhas que mudam o que você vê logo de saída. Os valores marcados são os padrões; tudo pode ser mudado depois nas preferências.',
 	'core-config-aparencia': 'Aparência',
 	'core-config-reversao': 'Reversão',

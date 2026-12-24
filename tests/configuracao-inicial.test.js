@@ -86,3 +86,65 @@ test( 'Configuração inicial: "Usar os padrões" não grava preferências; fech
 	assert.ok( !html.classList.contains( 'ronda-tema-escuro' ) );
 	assert.strictEqual( f.a.escritas( 'options' ).length, 0 );
 } );
+
+test( 'Configuração inicial: quem já configurou o Ronda vê a configuração atual', () => {
+	const salvas = { revert: { links: { history: false, watchlist: false }, confirm: true }, watchlist: 'watch', dryRun: true, adminQueues: { esr: false } };
+	const a = criar( { rights: [ 'edit', 'delete' ], options: { 'userjs-ronda': JSON.stringify( salvas ) },
+		ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true } } );
+
+	a.ronda.setup.open();
+	const $d = a.$( '.ronda-setup' );
+	const marcada = ( p ) => $d.find( `[data-pref="${ p }"]` ).prop( 'checked' );
+
+	assert.strictEqual( marcada( 'revert.links.history' ), false );
+	assert.strictEqual( marcada( 'revert.links.watchlist' ), false );
+	assert.strictEqual( marcada( 'revert.links.diff' ), true, 'o que não foi salvo fica no padrão' );
+	assert.strictEqual( marcada( 'revert.confirm' ), true );
+	assert.strictEqual( marcada( 'dryRun' ), true );
+	assert.strictEqual( marcada( 'adminQueues.esr' ), false );
+	assert.strictEqual( marcada( 'adminQueues.er' ), true );
+	assert.strictEqual( $d.find( '[data-pref="watchlist"]' ).val(), 'watch' );
+} );
+
+test( 'Configuração inicial: quem já usava fica com a oferta pendente até salvar ou descartar; fechar não conta', async () => {
+	const comBarra = ( options ) => {
+		const a = criar( { rights: [ 'edit' ], options, ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true } } );
+
+		a.$( 'body' ).append( '<div id="ronda-toolbar"><span class="ronda-brand"><span class="ronda-brand-caret"> ▾</span></span></div>' );
+		return a;
+	};
+	const fechar = ( a ) => a.$( '.ronda-setup' ).closest( '.ui-dialog' ).find( '.ui-dialog-titlebar-close' ).trigger( 'click' );
+	const botao = ( a, t ) => a.$( '.ronda-setup' ).closest( '.ui-dialog' ).find( '.ui-dialog-buttonpane button' ).filter( ( _i, b ) => a.$( b ).text() === t );
+
+	// Viu as novidades de uma versão anterior: a opção fica "pendente" e a faixa traz o botão
+	const antigo = comBarra( { 'userjs-ronda-novidades': '0.20.0' } );
+
+	antigo.ronda.meta.showNews( antigo.$( '#ronda-toolbar' ) );
+	assert.strictEqual( antigo.opcoes[ antigo.ronda.SETUP_OPTION ], 'pendente' );
+	assert.strictEqual( antigo.$( '.ronda-news-config button' ).text(), 'Revisar a configuração' );
+
+	// Fechar a janela é ignorar: continua pendente
+	antigo.$( '.ronda-news-config button' ).trigger( 'click' );
+	fechar( antigo );
+	assert.strictEqual( antigo.opcoes[ antigo.ronda.SETUP_OPTION ], 'pendente' );
+	assert.strictEqual( antigo.$( '.ronda-news-config' ).length, 1 );
+
+	// "Usar os padrões" é descartar: a opção sai da conta (reset), e a oferta some
+	antigo.$( '.ronda-news-config button' ).trigger( 'click' );
+	botao( antigo, 'Usar os padrões' ).trigger( 'click' );
+	await antigo.ate( () => antigo.escritas( 'options' ).some( ( c ) => c.optionname === antigo.ronda.SETUP_OPTION && c.optionvalue === undefined ) );
+	await antigo.ate( () => antigo.$( '.ronda-news-config' ).length === 0 );
+
+	// Novo (as boas-vindas marcam a versão atual) ou sem novidades vistas: nunca recebe a opção
+	const novo = comBarra( { 'userjs-ronda-novidades': antigo.ronda.version, 'userjs-ronda-boasvindas': '1' } );
+
+	novo.ronda.meta.showNews( novo.$( '#ronda-toolbar' ) );
+	assert.strictEqual( novo.opcoes[ novo.ronda.SETUP_OPTION ], undefined );
+
+	// Já está na versão da configuração: as novidades de uma correção não criam a opção de novo
+	const depois = comBarra( { 'userjs-ronda-novidades': antigo.ronda.SETUP_SINCE } );
+
+	depois.ronda.meta.showNews( depois.$( '#ronda-toolbar' ) );
+	assert.strictEqual( depois.opcoes[ depois.ronda.SETUP_OPTION ], undefined );
+	assert.strictEqual( depois.$( '.ronda-news-config' ).length, 0 );
+} );

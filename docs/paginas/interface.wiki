@@ -102,6 +102,8 @@ Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) f
 * '''Experimentar:''' o modo de simulação.
 '''Salvar''' grava as escolhas como preferências e recarrega a página; '''Usar os padrões''' fecha sem mudar nada. Nos dois casos, a faixa de boas-vindas não volta. Fechar a janela (× ou Esc) desfaz a prévia do tema e mantém a faixa. O resto fica em '''Ver todas as preferências'''.
 
+A janela sempre abre com a configuração atual: quem já ajustou o Ronda vê as próprias escolhas, não os padrões. Para quem já usava o Ronda antes dela, a faixa de novidades oferece '''Revisar a configuração''', e o item fica em destaque no meta-painel, com o selo '''novo''', até que a configuração seja salva ou dispensada com '''Usar os padrões'''. Fechar a janela não conta.
+
 == Preferências ==
 '''Preferências…''', no meta-painel, abre as opções em abas, cada uma com uma frase sobre o que ajusta. O campo de busca no topo procura em todas as abas de uma vez e mostra só as opções com o texto digitado (por exemplo, "vigiar", "filtro" ou "atalho"). As preferências ficam salvas na conta e valem em qualquer navegador.
 {| class="wikitable"

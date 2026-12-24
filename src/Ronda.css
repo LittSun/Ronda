@@ -786,6 +786,19 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel.ronda-news {
 
 /* Links da faixa (histórico de versões, fechar, não mostrar mais) azuis como os da wiki: o
    ".ui-state-highlight a" do jQuery UI os deixava quase pretos (#777620). A variável segue o modo escuro. */
+#ronda-toolbar .ronda-news-config {
+	margin: 0.4em 0;
+}
+
+#ronda-toolbar .ronda-news-config .ui-button {
+	margin: 0;
+	font-size: 1em;
+}
+
+#ronda-toolbar .ronda-news-config .ui-button-text {
+	padding: 0.2em 0.7em;
+}
+
 #ronda-toolbar .ronda-news a {
 	color: var( --color-progressive, #36c );
 }
