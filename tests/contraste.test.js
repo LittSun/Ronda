@@ -1,7 +1,8 @@
 /**
  * Contraste (achados do Impeccable, dez/2026): nos três fundos escuros (modo noite da wiki,
  * modo do sistema e tema escuro) os links das faixas da barra e o texto de exemplo dos
- * campos seguem as cores do tema; as notas das preferências não usam opacidade.
+ * campos seguem as cores do tema; as notas das preferências não usam opacidade; a barra
+ * tem a própria cor de texto (o tema escuro numa wiki clara herdava o texto escuro da página).
  */
 'use strict';
 
@@ -44,4 +45,8 @@ test( 'Contraste: notas das preferências sem opacidade, com a cor sutil', () =>
 		assert.doesNotMatch( x.corpo, /opacity/ );
 	}
 	assert.match( corDe( '.ronda-form .ronda-pref-nota' ), /--color-subtle/ );
+} );
+
+test( 'Contraste: a barra define a própria cor de texto (tema escuro numa wiki clara)', () => {
+	assert.match( corDe( 'html:not( .ronda-tema-original ) #ronda-toolbar' ) || '', /--color-base/ );
 } );

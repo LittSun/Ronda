@@ -28,6 +28,8 @@ html:not( .ronda-tema-original ) #ronda-toolbar {
 	margin: 0.5em 0 0.8em;
 	padding: 0;
 	font-size: 0.875em;
+	/* Cor própria: o texto sem cor (rótulos, "·") herdava a da página, ilegível no tema escuro numa wiki clara */
+	color: var( --color-base, #202122 );
 	background: var( --background-color-neutral-subtle, #f8f9fa );
 	border: 1px solid var( --border-color-subtle, #c8ccd1 );
 	border-radius: 3px;
