@@ -129,6 +129,7 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-welcome {
 }
 
 #ronda-toolbar .ronda-welcome p {
+	max-width: 62ch;
 	margin: 0 0 0.4em;
 }
 
@@ -503,12 +504,12 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-welcome {
 	margin: 0.6em 0;
 }
 
-/* Explicações nas preferências (a cor segue a do tema) */
+/* Explicações nas preferências: a cor sutil do tema (opacidade derrubava o contraste abaixo de 4,5:1) */
 .ronda-form .ronda-pref-nota,
 .ronda-form .ronda-pref-barra-intro {
 	margin: 0.3em 0 0.5em;
 	font-size: 0.9em;
-	opacity: 0.8;
+	color: var( --color-subtle, #54595d );
 }
 
 /* Preferências › Barra: lista de botões com ▲ ▼ e o lugar de cada um */
@@ -784,8 +785,7 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel.ronda-news {
 	margin: 0.2em 0 0.3em 1.2em;
 }
 
-/* Links da faixa (histórico de versões, fechar, não mostrar mais) azuis como os da wiki: o
-   ".ui-state-highlight a" do jQuery UI os deixava quase pretos (#777620). A variável segue o modo escuro. */
+/* Oferta da configuração inicial, na faixa de novidades */
 #ronda-toolbar .ronda-news-config {
 	margin: 0.4em 0;
 }
@@ -799,6 +799,8 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel.ronda-news {
 	padding: 0.2em 0.7em;
 }
 
+/* Links da faixa (histórico de versões, fechar, não mostrar mais) azuis como os da wiki: o
+   ".ui-state-highlight a" do jQuery UI os deixava quase pretos (#777620). A variável segue o modo escuro. */
 #ronda-toolbar .ronda-news a {
 	color: var( --color-progressive, #36c );
 }
@@ -1124,8 +1126,16 @@ html.skin-theme-clientpref-night #ronda-toolbar .ui-state-highlight {
 }
 
 html.skin-theme-clientpref-night .ronda-form .ui-state-highlight a,
-html.skin-theme-clientpref-night .ronda-form .ui-state-error a {
+html.skin-theme-clientpref-night .ronda-form .ui-state-error a,
+html.skin-theme-clientpref-night #ronda-toolbar .ui-state-highlight a {
 	color: var( --color-progressive, #88a3e8 );
+}
+
+/* Texto de exemplo dos campos: o cinza do navegador some no fundo escuro */
+html.skin-theme-clientpref-night .ronda-dialog ::placeholder,
+html.skin-theme-clientpref-night #ronda-toolbar ::placeholder {
+	color: var( --color-subtle, #a2a9b1 );
+	opacity: 1;
 }
 
 html.skin-theme-clientpref-night .ronda-form .ronda-log .ui-state-error,
@@ -1214,8 +1224,16 @@ html.skin-theme-clientpref-night .ronda-menu.ui-menu .ui-menu-item a.ui-state-ho
 	}
 
 	html.skin-theme-clientpref-os .ronda-form .ui-state-highlight a,
-	html.skin-theme-clientpref-os .ronda-form .ui-state-error a {
+	html.skin-theme-clientpref-os .ronda-form .ui-state-error a,
+	html.skin-theme-clientpref-os #ronda-toolbar .ui-state-highlight a {
 		color: var( --color-progressive, #88a3e8 );
+	}
+
+	/* Texto de exemplo dos campos: o cinza do navegador some no fundo escuro */
+	html.skin-theme-clientpref-os .ronda-dialog ::placeholder,
+	html.skin-theme-clientpref-os #ronda-toolbar ::placeholder {
+		color: var( --color-subtle, #a2a9b1 );
+		opacity: 1;
 	}
 
 	html.skin-theme-clientpref-os .ronda-form .ronda-log .ui-state-error,
@@ -1390,8 +1408,16 @@ html.ronda-tema-escuro #ronda-toolbar .ui-state-highlight {
 }
 
 html.ronda-tema-escuro .ronda-form .ui-state-highlight a,
-html.ronda-tema-escuro .ronda-form .ui-state-error a {
+html.ronda-tema-escuro .ronda-form .ui-state-error a,
+html.ronda-tema-escuro #ronda-toolbar .ui-state-highlight a {
 	color: var( --color-progressive, #88a3e8 );
+}
+
+/* Texto de exemplo dos campos: o cinza do navegador some no fundo escuro */
+html.ronda-tema-escuro .ronda-dialog ::placeholder,
+html.ronda-tema-escuro #ronda-toolbar ::placeholder {
+	color: var( --color-subtle, #a2a9b1 );
+	opacity: 1;
 }
 
 html.ronda-tema-escuro .ronda-form .ronda-log .ui-state-error,
