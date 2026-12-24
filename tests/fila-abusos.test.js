@@ -152,7 +152,7 @@ test( 'Alerta: a primeira consulta só marca o ponto de partida; as seguintes av
 	await a.ate( () => novas );
 	assert.deepStrictEqual( Array.from( novas, ( e ) => e.id ), [ 12, 11 ] );
 	assert.ok( a.$( '.ronda-btn-listar' ).hasClass( 'ronda-btn-alert' ) );
-	assert.match( a.notificacoes.map( ( n ) => typeof n === 'string' ? n : a.$( n ).text() ).join( ' ' ), /3: Filtro 3 — Fulano em Gama/ );
+	assert.match( a.notificacoes.map( ( n ) => typeof n === 'string' ? n : a.$( n ).text() ).join( ' ' ), /3: Filtro 3 · Fulano em Gama/ );
 
 	a.ronda.abuse.clearBadge();
 	assert.ok( !a.$( '.ronda-btn-listar' ).hasClass( 'ronda-btn-alert' ) );

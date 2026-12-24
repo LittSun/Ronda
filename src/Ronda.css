@@ -28,7 +28,7 @@ html:not( .ronda-tema-original ) #ronda-toolbar {
 	margin: 0.5em 0 0.8em;
 	padding: 0;
 	font-size: 0.875em;
-	/* Cor própria: o texto sem cor (rótulos, "·") herdava a da página, ilegível no tema escuro numa wiki clara */
+	/* Cor própria: o texto sem cor (rótulos, "·") não herda a da página, que pode ser de outro modo */
 	color: var( --color-base, #202122 );
 	background: var( --background-color-neutral-subtle, #f8f9fa );
 	border: 1px solid var( --border-color-subtle, #c8ccd1 );
@@ -110,8 +110,7 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-dry {
 /* Faixas dentro da barra: Informações (página e usuário), Busca, PetScan, Filas */
 html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel {
 	flex-basis: 100%;
-	/* Sem isto, uma linha longa sem quebra (resultados das filas) alarga o painel além da
-	   barra, que corta o excesso: links e itens à direita ficavam inalcançáveis */
+	/* Uma linha longa sem quebra (resultados das filas) não alarga o painel além da barra */
 	min-width: 0;
 	box-sizing: border-box;
 	overflow-x: auto;
@@ -506,7 +505,7 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-welcome {
 	margin: 0.6em 0;
 }
 
-/* Explicações nas preferências: a cor sutil do tema (opacidade derrubava o contraste abaixo de 4,5:1) */
+/* Explicações nas preferências: a cor sutil do tema, sem opacidade (contraste de 4,5:1) */
 .ronda-form .ronda-pref-nota,
 .ronda-form .ronda-pref-barra-intro {
 	margin: 0.3em 0 0.5em;
@@ -801,8 +800,8 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel.ronda-news {
 	padding: 0.2em 0.7em;
 }
 
-/* Links da faixa (histórico de versões, fechar, não mostrar mais) azuis como os da wiki: o
-   ".ui-state-highlight a" do jQuery UI os deixava quase pretos (#777620). A variável segue o modo escuro. */
+/* Links da faixa (histórico de versões, fechar, não mostrar mais) azuis como os da wiki,
+   por cima do ".ui-state-highlight a" do jQuery UI. A variável segue o modo escuro. */
 #ronda-toolbar .ronda-news a {
 	color: var( --color-progressive, #36c );
 }

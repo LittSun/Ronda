@@ -274,9 +274,8 @@ function getTargetUser( type ) {
 
 /**
  * Diff trocado sem recarregar a página (linha do tempo do histórico, navegação entre
- * edições de outros scripts): o MediaWiki atualiza wgDiffOldId/wgDiffNewId e o cabeçalho,
- * mas o ronda.ctx continuava com o diff de quando a página carregou, e os links desfaziam
- * até a versão da esquerda antiga. Atualiza ctx.oldId, ctx.newId e o autor.
+ * edições de outros scripts): o MediaWiki atualiza wgDiffOldId/wgDiffNewId e o cabeçalho;
+ * aqui, ctx.oldId, ctx.newId e o autor acompanham, para os links desfazerem até a versão certa.
  * @return {boolean} true se o diff mudou
  */
 ronda.syncDiffContext = function () {
@@ -1019,7 +1018,7 @@ var REASONS_TTL = 7 * 24 * 60 * 60 * 1000, // 1 semana, como no FastButtonsElimi
 	EXPAND_REASONS = [ 'deletereason-dropdown' ];
 
 /*
- * Utilitários comuns — uma implementação só para os módulos (antes copiados em cada um).
+ * Utilitários comuns aos módulos.
  */
 ronda.util = {
 	/** [[a|b]] → b, [[a]] → a */
@@ -3030,7 +3029,7 @@ ronda.renderToolbar = function ( place ) {
 
 	/**
 	 * Rótulo do "Mais"/"Menos". A seta fica num <span> com altura de linha zero: o ▾ vem
-	 * de outra fonte, mais alta, e sozinho no texto deixava o botão mais alto que os outros.
+	 * de outra fonte, mais alta, e não pode aumentar a altura do botão.
 	 */
 	function moreLabel( open, text ) {
 		return [ document.createTextNode( ( text || ronda.msg( open ? 'core-barra-menos' : 'core-barra-mais' ) ) + ' ' ),
@@ -4473,7 +4472,7 @@ $.extend( true, ronda.config, ronda.savedPrefs, window.rondaConfig || {} );
 		// eslint-disable-next-line no-console
 		console.log( '[Ronda] SIMULAÇÃO — ' + p.action + ( p.title ? ' em "' + p.title + '"' : '' ), p );
 		mw.notify(
-			ronda.msg( 'core-simulacao-nada-foi-salvo', p.action, p.title || p.user ? ' — ' + ( p.title || p.user ) : '' ),
+			ronda.msg( 'core-simulacao-nada-foi-salvo', p.action, p.title || p.user ? ' · ' + ( p.title || p.user ) : '' ),
 			{ title: ronda.msg( 'core-nome' ), type: 'warn' }
 		);
 
@@ -4836,7 +4835,7 @@ ronda.history = ( function () {
 				$( '<b></b>' ).text( label( e.a ) ), ' ', target,
 				e.to ? [ ' → ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( e.to ) ).text( e.to ) ] : null,
 				e.rev ? [ ' · ', $( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:Diff/' + e.rev ) ).text( 'diff' ) ] : null,
-				e.summary ? $( '<span class="ronda-feed-comment"></span>' ).text( ' — ' + e.summary.replace( /\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1' ) ) : null
+				e.summary ? $( '<span class="ronda-feed-comment"></span>' ).text( ' · ' + e.summary.replace( /\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1' ) ) : null
 			) );
 		} );
 
@@ -5222,7 +5221,7 @@ window.addEventListener( 'error', function ( e ) {
 	var fail = ronda.fail;
 
 	ronda.fail = function ( code, data ) {
-		noteError( 'API: ' + ( code || '?' ) + ( data && data.error && data.error.info ? ' — ' + data.error.info : '' ) );
+		noteError( 'API: ' + ( code || '?' ) + ( data && data.error && data.error.info ? ' · ' + data.error.info : '' ) );
 		return fail.apply( this, arguments );
 	};
 }() );
@@ -5357,7 +5356,7 @@ ronda.openDiagnostics = function () {
 
 		$pub.replaceWith( line( ronda.msg( 'core-diag-publicada' ),
 			( p.version || '?' ) + ( p.timestamp ? ' (' + ronda.util.formatDate( p.timestamp ) + ')' : '' ) +
-			( behind ? ' — ' + ronda.msg( 'core-diag-desatualizado' ) : p.version ? ' — ' + ronda.msg( 'core-diag-em-dia' ) : '' ),
+			( behind ? ' · ' + ronda.msg( 'core-diag-desatualizado' ) : p.version ? ' · ' + ronda.msg( 'core-diag-em-dia' ) : '' ),
 			p.version ? !behind : null ) );
 		if ( behind && $dlg ) {
 			$dlg.parent().find( '.ronda-diag-atualizar' ).show();

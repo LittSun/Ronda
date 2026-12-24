@@ -84,7 +84,6 @@ ronda.catalog.maintenance = [
 		params: [ { name: '1', label: 'Página original, ex.: consulte [[:en:Título]] (inglês)' } ] },
 	{ id: 'criado-ia', group: 'Conteúdo', label: 'Criado por IA', template: 'Criado por IA', action: 'subst:criado-ia',
 		title: 'O conteúdo da página foi possivelmente criado por IA' },
-	// No FastButtons, templatename estava como "publicidade" (erro): corrigido
 	{ id: 'corrigir', group: 'Formatação e estilo', label: 'Corrigir', template: 'Corrigir', action: 'Corrigir',
 		title: 'O conteúdo possivelmente precisa de correção ortográfico-gramatical' },
 	{ id: 'revisao', group: 'Conteúdo', label: 'Revisão', template: 'Revisão', action: 'Revisão',
@@ -108,8 +107,7 @@ ronda.catalog.maintenance = [
 	{ id: 'ev-futuro', group: 'Estado da página', label: 'Evento futuro', template: 'Evento futuro', action: 'subst:ev-futuro', groupable: false,
 		title: 'Artigo sobre um evento futuro',
 		params: [ { name: '1', label: 'Tema do evento (ver Predefinição:Evento futuro#Uso)' } ] },
-	// O FastButtons acrescentava "|{{subst:DATA}}" sem nome depois de 1= e 2=, o que
-	// sobrescreve o parâmetro 1. Data omitida até confirmar a assinatura da predefinição.
+	// Sem data: um "|{{subst:DATA}}" sem nome depois de 1= e 2= sobrescreveria o parâmetro 1
 	{ id: 'renomear', group: 'Estado da página', label: 'Renomear página', template: 'Renomear página', action: 'Renomear página', groupable: false,
 		title: 'Proposta de renomeação da página',
 		params: [ { name: '1', label: 'Novo nome', required: true }, { name: '2', label: 'Motivo' } ] },

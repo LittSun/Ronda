@@ -168,7 +168,7 @@ test( 'Avisar: conta experiente ganha a indicação, com o limite das preferênc
 	const a = ambiente( { editcount: 12345 } );
 	const $dlg = await abrir( a );
 
-	assert.match( $dlg.find( '.ronda-warn-experienced' ).text(), /^Fulano tem 12\.345 edições \(mais de 5\.000\), uma conta experiente/ );
+	assert.match( $dlg.find( '.ronda-warn-experienced' ).text(), /^Fulano tem 12\.345 edições \(mais de 5\.000\): um aviso padronizado/ );
 
 	const b = ambiente( { editcount: 12345 }, { rondaConfig: { warnings: { experienced: 20000 } } } );
 
