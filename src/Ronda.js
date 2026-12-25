@@ -1,7 +1,7 @@
 /**
  * Ronda — partida do gadget
  *
- * Único arquivo do gadget visível "Ronda" (MediaWiki:Gadget-Ronda-gadget.js). Os demais
+ * Único arquivo do gadget visível "Ronda" (MediaWiki:Gadget-Ronda.js). Os demais
  * ficam em gadgets ocultos: Ronda-core (mensagens, núcleo e estilo) é dependência deste;
  * os assistentes (catálogo, patrulha, páginas, administração) são pedidos aqui, todos de
  * uma vez, cada um à parte: um com erro não impede os demais. Ver a definição gerada por

@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 1.0.1 — 25/12/2026
+- **Gadget:** a partida passa a ser `MediaWiki:Gadget-Ronda.js` (era `Gadget-Ronda-gadget.js`), ao lado do `Gadget-Ronda.css`. Na wiki, a linha do gadget "Ronda" em `MediaWiki:Gadgets-definition` termina em `|Ronda.js`.
+
 ## 1.0.0 — 25/12/2026
 Primeira versão estável, oferecida como **gadget** (Preferências › Gadgets › Ronda), desligado por padrão.
 - **Gadget:** só o gadget "Ronda" aparece nas preferências; o núcleo e os módulos vêm em gadgets ocultos, carregados juntos. Um módulo com erro fica de fora e aparece no diagnóstico, como no script.

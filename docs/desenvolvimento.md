@@ -7,7 +7,7 @@ Como o repositório está organizado e como gerar, testar e publicar o Ronda. Pa
 | Pasta ou arquivo | Conteúdo |
 |---|---|
 | `src/Ronda-loader.js` | Carregador para uso como script de usuário (não faz parte do gadget) |
-| `src/Ronda-gadget.js` | Partida do gadget: único arquivo do gadget visível "Ronda" (não faz parte do script de usuário) |
+| `src/Ronda.js` | Partida do gadget: único arquivo do gadget visível "Ronda" (não faz parte do script de usuário) |
 | `src/Ronda-mensagens.js` | Mensagens de interface: todos os textos que a interface mostra, por chave. Roda antes do núcleo |
 | `src/Ronda-core.js` | Contexto, API, componentes de interface, ajudantes comuns, preferências, barra e inicialização. Guarda a versão em `ronda.version` |
 | `src/Ronda-catalogo.js` | Catálogos: manutenção, avisos, motivos de eliminação, ER, ESR, pedidos, busca e PetScan |
@@ -152,7 +152,7 @@ O carregador pede todos os arquivos ao mesmo tempo, executa as mensagens, o núc
 2. Acrescente as linhas de `wiki/gadget/Gadgets-definition.txt` a `MediaWiki:Gadgets-definition`, numa seção:
 
    ```
-   * Ronda[ResourceLoader|dependencies=ext.gadget.Ronda-core]|Ronda-gadget.js
+   * Ronda[ResourceLoader|dependencies=ext.gadget.Ronda-core]|Ronda.js
    * Ronda-core[ResourceLoader|hidden|dependencies=jquery.ui,mediawiki.api,mediawiki.util,mediawiki.user,mediawiki.storage,mediawiki.notification]|Ronda-mensagens.js|Ronda-core.js|Ronda.css
    * Ronda-catalogo[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-core]|Ronda-catalogo.js
    * Ronda-patrulha[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-patrulha.js
@@ -164,7 +164,7 @@ O carregador pede todos os arquivos ao mesmo tempo, executa as mensagens, o núc
 
 Como funciona:
 
-- Só o gadget **Ronda** aparece nas preferências. Ele depende do oculto **Ronda-core** (mensagens, núcleo, estilo); a partida (`Ronda-gadget.js`) pede os assistentes, cada um num gadget oculto, todos de uma vez (`ronda.bootGadget`). Um assistente com erro fica de fora e aparece no diagnóstico, como pelo carregador.
+- Só o gadget **Ronda** aparece nas preferências. Ele depende do oculto **Ronda-core** (mensagens, núcleo, estilo); a partida (`Ronda.js`) pede os assistentes, cada um num gadget oculto, todos de uma vez (`ronda.bootGadget`). Um assistente com erro fica de fora e aparece no diagnóstico, como pelo carregador.
 - Os assistentes chegam em qualquer ordem; cada arquivo marca a origem dos módulos (`ronda.currentFile`), e a barra volta à ordem do carregador (`ronda.sortModulesByFile`).
 - O ResourceLoader roda os gadgets antes do `common.js`: o núcleo espera o módulo `user`, se a página o pediu, e aplica o `window.rondaConfig` (inclusive `dryRun`) antes de montar a barra (`ronda.userConfigReady`).
 - O núcleo sabe de onde veio (`ronda.source`: `carregador`, `gadget` ou `outro`). No gadget, "Atualizar o Ronda" some (o ResourceLoader cuida da versão), e o diagnóstico compara com `MediaWiki:Gadget-Ronda-core.js`. Os temas continuam vindo das páginas de usuário.
