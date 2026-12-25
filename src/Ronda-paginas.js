@@ -2865,8 +2865,10 @@ function showForm( ctx, page, groups ) {
 		checking = null,
 		$dlg;
 
+	// MediaWiki (8) só para quem edita a interface; o domínio da própria página sempre aparece
+	// (sem ele, a lista ficava sem seleção e o destino ia para outro domínio)
 	Object.keys( names ).map( Number ).filter( function ( n ) {
-		return n >= 0 && n !== 8;
+		return n >= 0 && ( n !== 8 || ctx.ns === 8 || ronda.can( 'editinterface' ) );
 	} ).sort( function ( a, b ) {
 		return a - b;
 	} ).forEach( function ( n ) {

@@ -66,3 +66,28 @@ test( 'diálogo: "suprimir da discussão" só aparece com o redirecionamento da 
 	caixa( /Mover também a página de discussão/ ).prop( 'checked', false ).trigger( 'change' );
 	assert.ok( !visivel(), 'sem mover a discussão' );
 } );
+
+test( 'diálogo: numa página do domínio MediaWiki, o domínio aparece e vem escolhido', async () => {
+	const NS = { '-1': 'Especial', 0: '', 1: 'Discussão', 2: 'Usuário(a)', 4: 'Wikipédia', 8: 'MediaWiki', 9: 'MediaWiki Discussão', 10: 'Predefinição' };
+	const abrir = async ( ns, page, title, rights ) => {
+		const a = criar( {
+			rights,
+			config: { wgFormattedNamespaces: NS, wgNamespaceNumber: ns, wgPageName: page },
+			ctx: { type: 'view', ns, page, title, exists: true },
+			responder: ( p ) => ( p.prop === 'info' ? { query: { pages: [ { title: page, ns, pageid: 5, lastrevid: 10 } ] } } : undefined )
+		} );
+
+		a.ronda.getModule( 'mover' ).open( a.ronda.ctx );
+		await a.ate( () => a.$( '.ronda-dialog select.ronda-level' ).length > 0 );
+		return a.$( '.ronda-dialog select.ronda-level' ).first();
+	};
+	const temMediaWiki = ( $s ) => $s.find( 'option[value="8"]' ).length === 1;
+
+	const $gadget = await abrir( 8, 'MediaWiki:Gadget-ronda.js', 'Gadget-ronda.js', [ 'edit', 'move', 'editinterface' ] );
+
+	assert.ok( temMediaWiki( $gadget ) );
+	assert.strictEqual( $gadget.val(), '8', 'o domínio da página vem escolhido' );
+
+	assert.ok( temMediaWiki( await abrir( 0, 'Teste', 'Teste', [ 'edit', 'move', 'editinterface' ] ) ), 'quem edita a interface pode mover para lá' );
+	assert.ok( !temMediaWiki( await abrir( 0, 'Teste', 'Teste', [ 'edit', 'move' ] ) ), 'os demais, não' );
+} );
