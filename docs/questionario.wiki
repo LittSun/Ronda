@@ -1,9 +1,9 @@
 {{Atalho|U:LS/RQ}}
-Esta página reúne a '''opinião de quem usa ou já experimentou o [[Wikipédia:Ronda|Ronda]]'''. As respostas vão orientar as próximas versões e a decisão de oferecê-lo como gadget.
+Esta página reúne a '''opinião de quem usa ou já experimentou o [[Wikipédia:Scripts/Ronda|Ronda]]'''. As respostas vão orientar as próximas versões e a decisão de oferecê-lo como gadget.
 
 '''Como responder:''' copie o modelo da seção [[#Modelo de resposta|Modelo de resposta]], cole-o no fim da seção [[#Respostas|Respostas]], preencha o que quiser e assine com <code><nowiki>~~~~</nowiki></code>. Todas as perguntas são opcionais: pode responder só algumas, e pode escrever "não sei" ou "não usei". Críticas são bem-vindas, inclusive de quem desistiu de usar.
 
-Para relatar um erro específico, use '''Informar erro''', no meta-painel do Ronda (clique em '''Ronda''', no início da barra): ele publica o relato em [[Wikipédia Discussão:Ronda]], com a página e as informações técnicas. Veja também [[Wikipédia:Ronda/Problemas|Problemas e dúvidas]].
+Para relatar um erro específico, use '''Informar erro''', no meta-painel do Ronda (clique em '''Ronda''', no início da barra): ele publica o relato em [[Wikipédia Discussão:Scripts/Ronda]], com a página e as informações técnicas. Veja também [[Wikipédia:Scripts/Ronda/Problemas|Problemas e dúvidas]].
 
 == Perguntas ==
 '''A. Sobre você'''

@@ -4,8 +4,8 @@
 # - dist/Ronda-console.js — o pacote único para colar no console;
 # - wiki/Ronda-Changelog.wiki, wiki/Ronda-Documentacao.wiki e wiki/Ronda-Doc-*.wiki —
 #   o histórico de versões, a documentação e as subpáginas dela (docs/paginas/),
-#   publicados em Wikipédia:Ronda/Changelog, Wikipédia:Ronda
-#   e Wikipédia:Ronda/<subpágina>.
+#   publicados em Wikipédia:Scripts/Ronda/Changelog, Wikipédia:Scripts/Ronda
+#   e Wikipédia:Scripts/Ronda/<subpágina>.
 # Em pull requests, só verifica e gera (os arquivos ficam na aba Actions).
 # Os testes (npm test) rodam antes de gerar; se falharem, nada é gravado nem publicado.
 # No main, grava wiki/ e dist/ no branch "gerados" (um único commit, refeito a cada

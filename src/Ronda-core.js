@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '1.0.2',
+		version: '1.0.3',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -5019,8 +5019,8 @@ function addControls( $bar ) {
 
 ronda.NEWS_OPTION = 'userjs-ronda-novidades';  // última versão cujas novidades foram vistas
 ronda.STRIPS_OPTION = 'userjs-ronda-faixas';   // 'off' = nunca mais abrir faixas sozinho
-ronda.REPORT_PAGE = 'Wikipédia Discussão:Ronda';
-ronda.CHANGELOG_PAGE = 'Wikipédia:Ronda/Changelog';
+ronda.REPORT_PAGE = 'Wikipédia Discussão:Scripts/Ronda';
+ronda.CHANGELOG_PAGE = 'Wikipédia:Scripts/Ronda/Changelog';
 ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 
 /*
@@ -5029,6 +5029,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '1.0.3', 'A documentação fica em Wikipédia:Scripts/Ronda' ],
 		[ '1.0.2', 'A documentação mudou para Wikipédia:Ronda' ],
 		[ '1.0.1', 'Gadget: a partida fica em MediaWiki:Gadget-Ronda.js' ],
 		[ '1.0.0', 'Ronda 1.0: primeira versão estável, também como gadget (Preferências › Gadgets › Ronda)' ],
@@ -5835,7 +5836,7 @@ ronda.meta = { environment: environment, showNews: showNews };
  * própria, gravada mesmo no modo de simulação). Quem já salvou preferências não a vê.
  */
 ronda.WELCOME_OPTION = 'userjs-ronda-boasvindas';
-ronda.DOC_PAGE = 'Wikipédia:Ronda';
+ronda.DOC_PAGE = 'Wikipédia:Scripts/Ronda';
 
 /** A faixa não volta; quem acabou de conhecer o Ronda não precisa das novidades desta versão */
 function welcomeDone() {

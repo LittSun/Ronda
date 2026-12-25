@@ -1,12 +1,12 @@
-{{Wikipédia:Ronda/Navegação}}
-Esta página descreve as ferramentas do Ronda para patrulhar edições: reverter, avisar, acompanhar as filas e consultar o histórico de um usuário. Para marcar ou propor a eliminação de páginas, veja [[Wikipédia:Ronda/Páginas|Páginas]].
+{{Wikipédia:Scripts/Ronda/Navegação}}
+Esta página descreve as ferramentas do Ronda para patrulhar edições: reverter, avisar, acompanhar as filas e consultar o histórico de um usuário. Para marcar ou propor a eliminação de páginas, veja [[Wikipédia:Scripts/Ronda/Páginas|Páginas]].
 
 == Reversão ==
 === Links rápidos ===
 Ao lado das edições, nas diferenças, nos históricos, nas contribuições, nas mudanças recentes e nas páginas vigiadas, aparecem três links:
 * '''reverter''': desfaz na hora, com o resumo padrão;
 * '''+comentário''': desfaz com um comentário seu no resumo. A opção '''Edição de boa-fé''', marcada por padrão, usa o resumo de boa-fé; desmarcada, o resumo padrão com o comentário entre parênteses. A escolha fica lembrada no navegador;
-* '''reverter todas''' (em vermelho): desfaz todas as edições seguidas do autor, com um resumo neutro ("Revertidas 3 edições de X, de volta à versão… de Y"), e abre o {{Wikipédia:Ronda/Botão|Avisar}}, com o aviso de vandalismo e a página já escolhidos e o nível sugerido. Ao passar o mouse, o link mostra quantas edições vai reverter, como '''reverter todas (3)''', e a dica mostra o efeito em bytes; no celular, isso aparece numa confirmação antes de gravar. O juízo (vandalismo, teste…) fica no aviso, escolhido no Avisar.
+* '''reverter todas''' (em vermelho): desfaz todas as edições seguidas do autor, com um resumo neutro ("Revertidas 3 edições de X, de volta à versão… de Y"), e abre o {{Wikipédia:Scripts/Ronda/Botão|Avisar}}, com o aviso de vandalismo e a página já escolhidos e o nível sugerido. Ao passar o mouse, o link mostra quantas edições vai reverter, como '''reverter todas (3)''', e a dica mostra o efeito em bytes; no celular, isso aparece numa confirmação antes de gravar. O juízo (vandalismo, teste…) fica no aviso, escolhido no Avisar.
 Depois de reverter pelos outros links, '''avisar''' aparece ao lado de '''revertido''' e abre o Avisar com a página já preenchida.
 
 Numa edição '''sua''', os links são '''desfazer''' e '''+comentário''': desfazem na hora: num diff, o que o diff mostra (volta à versão da esquerda); no histórico, nas contribuições e nas mudanças recentes, só aquela edição. Sem confirmação (a não ser que o diff inclua edições de outras pessoas), com o resumo "Desfeita(s) uma ou mais edições minhas" (e o comentário, se houver). Depois de desfazer, a notificação mostra '''Refazer''' por alguns segundos, para o caso de clique por engano.
@@ -19,52 +19,52 @@ Toda reversão ou desfazimento feito pelo Ronda (o diálogo Reverter, os links r
 
 * '''Conta experiente:''' antes de reverter pelos links rápidos uma conta com 1000 edições ou mais, ou com o direito de reverter, o Ronda pede confirmação.
 * '''Contribuições de IP e globais:''' os links aparecem também em [[Especial:IPContributions]], com o autor de cada linha (as contas temporárias daquele IP), e em [[Especial:GlobalContributions]], só nas linhas deste wiki.
-* Em quais páginas os links aparecem, a confirmação antes de cada reversão e o limite da conta experiente ficam em '''Preferências › Patrulha'''; veja [[Wikipédia:Ronda/Interface#Preferências|Preferências]].
+* Em quais páginas os links aparecem, a confirmação antes de cada reversão e o limite da conta experiente ficam em '''Preferências › Patrulha'''; veja [[Wikipédia:Scripts/Ronda/Interface#Preferências|Preferências]].
 
 === Reverter ===
-{{Wikipédia:Ronda/Botão|Reverter}} volta à versão da esquerda de uma diferença, partindo da versão atual. Se houver edições posteriores de outras pessoas, o diálogo as identifica e exige a opção '''Reverter mesmo assim'''. Se a mais recente for uma reversão feita por outra pessoa, o diálogo avisa: '''Já revertido por''' quem e há quanto tempo. Quando o resultado é equivalente, reversores usam a reversão rápida.
+{{Wikipédia:Scripts/Ronda/Botão|Reverter}} volta à versão da esquerda de uma diferença, partindo da versão atual. Se houver edições posteriores de outras pessoas, o diálogo as identifica e exige a opção '''Reverter mesmo assim'''. Se a mais recente for uma reversão feita por outra pessoa, o diálogo avisa: '''Já revertido por''' quem e há quanto tempo. Quando o resultado é equivalente, reversores usam a reversão rápida.
 
-No mesmo diálogo, é possível acrescentar um comentário e escolher avisos para o autor, que só são enviados depois de uma reversão bem-sucedida. {{Wikipédia:Ronda/Botão|Reverter agora}} faz a reversão na hora, enquanto os avisos ainda estão sendo escolhidos; depois, basta clicar em {{Wikipédia:Ronda/Botão|Enviar aviso|tipo=azul}}.
+No mesmo diálogo, é possível acrescentar um comentário e escolher avisos para o autor, que só são enviados depois de uma reversão bem-sucedida. {{Wikipédia:Scripts/Ronda/Botão|Reverter agora}} faz a reversão na hora, enquanto os avisos ainda estão sendo escolhidos; depois, basta clicar em {{Wikipédia:Scripts/Ronda/Botão|Enviar aviso|tipo=azul}}.
 
 === Atalhos de teclado ===
 Nas diferenças, como os atalhos do MediaWiki, com '''Alt+Shift''' (no Firefox e no Chrome; no Mac, Control+Option):
 {| class="wikitable"
 ! Tecla !! Ação
 |-
-| 1 || {{Wikipédia:Ronda/Botão|Reverter}}
+| 1 || {{Wikipédia:Scripts/Ronda/Botão|Reverter}}
 |-
 | 2 || reverter todas como vandalismo (o link rápido '''reverter todas''')
 |-
-| A || {{Wikipédia:Ronda/Botão|Avisar}}
+| A || {{Wikipédia:Scripts/Ronda/Botão|Avisar}}
 |-
-| B || {{Wikipédia:Ronda/Botão|Bloquear|tipo=admin}} (quem pode)
+| B || {{Wikipédia:Scripts/Ronda/Botão|Bloquear|tipo=admin}} (quem pode)
 |-
-| 3 || {{Wikipédia:Ronda/Botão|Informações}}
+| 3 || {{Wikipédia:Scripts/Ronda/Botão|Informações}}
 |-
-| 4 || {{Wikipédia:Ronda/Botão|Próxima (3/10) ›}}, numa fila em curso
+| 4 || {{Wikipédia:Scripts/Ronda/Botão|Próxima (3/10) ›}}, numa fila em curso
 |}
 As teclas A, B e os números não colidem com os atalhos do MediaWiki. Elas não valem dentro de campos de texto nem com uma janela aberta, e a dica de cada botão mostra o seu atalho. Para trocar ou desligar, veja '''Preferências › Barra'''.
 
 === Reverter várias ===
-Nas contribuições de um usuário, {{Wikipédia:Ronda/Botão|Reverter várias}} lista as páginas em que a edição dele ainda é a versão atual, todas marcadas. Escolha as páginas, o tipo (reverter ou vandalismo) e um comentário opcional: cada página volta à última versão de outra pessoa, uma por vez, com o progresso na janela. Se a conta for experiente, o aviso aparece no topo do diálogo. O link '''reverter todas no topo''' do [[#Informações do usuário|painel do usuário]] abre o mesmo diálogo, com as páginas em que o usuário está no topo.
+Nas contribuições de um usuário, {{Wikipédia:Scripts/Ronda/Botão|Reverter várias}} lista as páginas em que a edição dele ainda é a versão atual, todas marcadas. Escolha as páginas, o tipo (reverter ou vandalismo) e um comentário opcional: cada página volta à última versão de outra pessoa, uma por vez, com o progresso na janela. Se a conta for experiente, o aviso aparece no topo do diálogo. O link '''reverter todas no topo''' do [[#Informações do usuário|painel do usuário]] abre o mesmo diálogo, com as páginas em que o usuário está no topo.
 
 == Avisos ==
-{{Wikipédia:Ronda/Botão|Avisar}} envia um ou mais avisos numa única edição da discussão do usuário. Alguns avisos abrem campos adicionais, e {{Wikipédia:Ronda/Botão|Prévia}} mostra o resultado antes de publicar. As boas-vindas são opcionais, entram no topo da discussão e vêm marcadas quando a discussão ainda não existe. O foco começa em '''Filtrar''': digite parte do nome do aviso e pressione Enter para marcar o primeiro que aparecer; Esc limpa o filtro.
+{{Wikipédia:Scripts/Ronda/Botão|Avisar}} envia um ou mais avisos numa única edição da discussão do usuário. Alguns avisos abrem campos adicionais, e {{Wikipédia:Scripts/Ronda/Botão|Prévia}} mostra o resultado antes de publicar. As boas-vindas são opcionais, entram no topo da discussão e vêm marcadas quando a discussão ainda não existe. O foco começa em '''Filtrar''': digite parte do nome do aviso e pressione Enter para marcar o primeiro que aparecer; Esc limpa o filtro.
 
 * '''Nível sugerido:''' o Ronda consulta os avisos dos últimos 30 dias, inclusive os do Reversão e Avisos, para sugerir o próximo nível de cada série.
-* '''Depois do terceiro aviso:''' uma faixa no topo do diálogo lista as séries em que o usuário já recebeu o terceiro aviso, com {{Wikipédia:Ronda/Botão|Bloquear|tipo=admin}} para quem pode bloquear. Ao marcar o aviso dessa série, o Ronda sugere o bloqueio e prepara uma notificação em [[Wikipédia:Pedidos/Notificações de vandalismo]], com os diffs das edições do usuário revertidas nos últimos 7 dias (até 10).
+* '''Depois do terceiro aviso:''' uma faixa no topo do diálogo lista as séries em que o usuário já recebeu o terceiro aviso, com {{Wikipédia:Scripts/Ronda/Botão|Bloquear|tipo=admin}} para quem pode bloquear. Ao marcar o aviso dessa série, o Ronda sugere o bloqueio e prepara uma notificação em [[Wikipédia:Pedidos/Notificações de vandalismo]], com os diffs das edições do usuário revertidas nos últimos 7 dias (até 10).
 * '''Guerra de edições:''' se o usuário fez três reversões ou mais na página nas últimas 24 horas, o diálogo avisa e destaca o aviso '''Guerra de edições''' como sugerido.
 * '''Confirmações:''' há alerta se o mesmo aviso foi enviado nas últimas 24 horas ou se a discussão foi editada há menos de um minuto.
 * '''Usuário bloqueado:''' o topo do diálogo mostra o bloqueio (total ou parcial), até quando vale, quem bloqueou e o motivo. Ao enviar, o Ronda pede confirmação, com o prazo do bloqueio. As notificações de bloqueio não pedem essa confirmação.
 * '''Conta experiente:''' com mais de 5000 edições, uma nota lembra que um aviso padronizado provavelmente não surtirá efeito e que uma mensagem pessoal costuma funcionar melhor.
-* '''Favoritos:''' a estrela ao lado de um aviso o fixa no início da lista. Os favoritos ficam salvos na conta e aparecem também no {{Wikipédia:Ronda/Botão|Reverter}}.
+* '''Favoritos:''' a estrela ao lado de um aviso o fixa no início da lista. Os favoritos ficam salvos na conta e aparecem também no {{Wikipédia:Scripts/Ronda/Botão|Reverter}}.
 * '''Nome impróprio:''' há avisos para as categorias da [[Wikipédia:Política de nome de usuário]], com observação e pedido de revisão opcionais. Se o usuário já foi notificado (a discussão dele está na [[:Categoria:!Usuários com nomes impróprios notificados]]), esses avisos aparecem esmaecidos, com a nota "já notificado", mas continuam disponíveis.
 * '''Outros casos:''' quando o autor não puder ser identificado, o Ronda pergunta quem avisar. O aviso de vandalismo repetido vai para o topo da discussão. O aviso de '''assinatura não permitida''' traz uma caixa para cada ponto das [[Wikipédia:Regras para assinaturas|regras para assinaturas]]; os pontos marcados entram no aviso. Também há as notificações de bloqueio {{tl|bloqueado}}, {{tl|bloqueado-disc}}, {{tl|bloqueado-CPV}} e {{tl|proxy}}.
 
 A janela usada para sugerir os níveis, a marca oculta deixada depois de cada aviso, as confirmações e o limite da conta experiente ficam em '''Preferências › Patrulha'''.
 
 == Filas ==
-{{Wikipédia:Ronda/Botão|Filas}} abre, na própria barra, listas do que espera patrulha, com até dez entradas cada (autor, resumo e diferença de tamanho). Ao deixar o mouse sobre uma entrada, aparece uma prévia: o diff da edição ou, para páginas novas e marcadas, o começo do texto.
+{{Wikipédia:Scripts/Ronda/Botão|Filas}} abre, na própria barra, listas do que espera patrulha, com até dez entradas cada (autor, resumo e diferença de tamanho). Ao deixar o mouse sobre uma entrada, aparece uma prévia: o diff da edição ou, para páginas novas e marcadas, o começo do texto.
 
 {| class="wikitable"
 ! Fila !! O que mostra !! Quem vê
@@ -105,15 +105,15 @@ Nas filas de páginas novas, quem pode patrulhar vê só as ainda não patrulhad
 
 '''Novidade nas filas.''' As filas Eliminação rápida, ESR vencidas e Pedidos de desbloqueio ganham um '''!''' quando há página ou pedido novo desde a última vez que foram abertas. O que já foi visto, nessas filas e na fila Alertas, fica guardado na conta: aberto num dispositivo, não volta com '''!''' em outro.
 
-'''Próxima.''' Ao abrir um item de qualquer fila, a fila fica guardada nesta aba. Na página do item, o botão {{Wikipédia:Ronda/Botão|Próxima (3/10) ›}} leva ao seguinte, sem voltar à lista. Em outra página o botão some; a fila vale por 2 horas.
+'''Próxima.''' Ao abrir um item de qualquer fila, a fila fica guardada nesta aba. Na página do item, o botão {{Wikipédia:Scripts/Ronda/Botão|Próxima (3/10) ›}} leva ao seguinte, sem voltar à lista. Em outra página o botão some; a fila vale por 2 horas.
 
 === Alertas do filtro de abusos ===
-Em '''Preferências › Filas''', é possível escolher os filtros que entram na fila Filtro de abusos (vazio, entram todos) e os que geram '''alerta''', digitando os números ou pelo botão '''Escolher filtros pela descrição…'''. Esse botão lista todos os filtros com a descrição e as marcas (privado, protegido, suprimido, desativado), mostra o que a sua conta vê no registro e deixa esmaecidos, com o motivo na dica, os filtros cujo registro você não vê. Na página de um filtro (Especial:Filtro de abusos/número), {{Wikipédia:Ronda/Botão|Monitorar este filtro}} liga o alerta dele sem passar pelas preferências; clicado de novo, '''Deixar de monitorar''' desliga.
+Em '''Preferências › Filas''', é possível escolher os filtros que entram na fila Filtro de abusos (vazio, entram todos) e os que geram '''alerta''', digitando os números ou pelo botão '''Escolher filtros pela descrição…'''. Esse botão lista todos os filtros com a descrição e as marcas (privado, protegido, suprimido, desativado), mostra o que a sua conta vê no registro e deixa esmaecidos, com o motivo na dica, os filtros cujo registro você não vê. Na página de um filtro (Especial:Filtro de abusos/número), {{Wikipédia:Scripts/Ronda/Botão|Monitorar este filtro}} liga o alerta dele sem passar pelas preferências; clicado de novo, '''Deixar de monitorar''' desliga.
 
-Enquanto a wiki está aberta, o Ronda consulta a cada minuto, só com a aba visível, o registro dos filtros com alerta. Quando um deles dispara, uma notificação mostra a ocorrência (filtro, usuário e página), com '''ver na fila''', e {{Wikipédia:Ronda/Botão|Filas}} ganha um selo '''!'''. Na fila '''Alertas''', cada ocorrência traz o filtro, o resultado e a hora, e atalhos para agir sem sair da fila: '''diff''' e '''reverter''' (nas edições gravadas; o Reverter parte da versão anterior à ocorrência), '''avisar''' e, para quem pode bloquear, '''bloquear'''. Abrir a fila tira os selos. Ocorrências anteriores à primeira consulta não geram alerta, e cada ocorrência é avisada uma vez só, mesmo com várias abas abertas.
+Enquanto a wiki está aberta, o Ronda consulta a cada minuto, só com a aba visível, o registro dos filtros com alerta. Quando um deles dispara, uma notificação mostra a ocorrência (filtro, usuário e página), com '''ver na fila''', e {{Wikipédia:Scripts/Ronda/Botão|Filas}} ganha um selo '''!'''. Na fila '''Alertas''', cada ocorrência traz o filtro, o resultado e a hora, e atalhos para agir sem sair da fila: '''diff''' e '''reverter''' (nas edições gravadas; o Reverter parte da versão anterior à ocorrência), '''avisar''' e, para quem pode bloquear, '''bloquear'''. Abrir a fila tira os selos. Ocorrências anteriores à primeira consulta não geram alerta, e cada ocorrência é avisada uma vez só, mesmo com várias abas abertas.
 
 == Informações do usuário ==
-Nas contribuições, {{Wikipédia:Ronda/Botão|Informações}} mostra o usuário; nas páginas e discussões de usuário, mostra a página e, abaixo, o usuário. O painel reúne, numa tabela com um tema por linha e as ações à direita:
+Nas contribuições, {{Wikipédia:Scripts/Ronda/Botão|Informações}} mostra o usuário; nas páginas e discussões de usuário, mostra a página e, abaixo, o usuário. O painel reúne, numa tabela com um tema por linha e as ações à direita:
 * bloqueios locais e globais, a situação global da conta e os bloqueios em outras wikis;
 * registro, edições, grupos e as datas de atribuição de direitos;
 * bloqueios anteriores, o último com duração e motivo;
@@ -123,10 +123,10 @@ Nas contribuições, {{Wikipédia:Ronda/Botão|Informações}} mostra o usuário
 * reversões entre as cem contribuições mais recentes, páginas criadas ou eliminadas e a atividade recente;
 * avisos dos últimos 30 dias.
 
-Para IPs, o painel inclui as faixas /24 ou /64, WHOIS, localização, proxies, Spur e contribuições globais. As informações da ferramenta de IP da Wikipédia só são consultadas ao clicar, porque o acesso fica registrado. Há links para os registros e ferramentas pertinentes, inclusive verificações para quem tem a permissão, e atalhos para avisar, bloquear, '''reverter todas no topo''' (veja [[#Reverter várias|Reverter várias]]), '''eliminar as criadas''', que abre o [[Wikipédia:Ronda/Administração#Lote|Lote]], e '''estatutos''' (veja [[Wikipédia:Ronda/Administração#Estatutos|Estatutos]]).
+Para IPs, o painel inclui as faixas /24 ou /64, WHOIS, localização, proxies, Spur e contribuições globais. As informações da ferramenta de IP da Wikipédia só são consultadas ao clicar, porque o acesso fica registrado. Há links para os registros e ferramentas pertinentes, inclusive verificações para quem tem a permissão, e atalhos para avisar, bloquear, '''reverter todas no topo''' (veja [[#Reverter várias|Reverter várias]]), '''eliminar as criadas''', que abre o [[Wikipédia:Scripts/Ronda/Administração#Lote|Lote]], e '''estatutos''' (veja [[Wikipédia:Scripts/Ronda/Administração#Estatutos|Estatutos]]).
 
 '''Investigação''' (verificadores). Na linha CheckUser, '''adicionar à investigação''' guarda a conta neste navegador (até 10, só para a sua conta), de painel em painel. A lista some 7 dias depois da última mudança. Com contas guardadas, a linha mostra quantas são, '''abrir''' (a [[Especial:Investigate]] já com as contas, sem justificativa) e '''limpar'''.
 
 O nome e a faixa de IP têm um botão '''⧉''' para copiar.
 
-Os dados da página, no mesmo botão, estão descritos em [[Wikipédia:Ronda/Páginas#Informações da página|Informações da página]].
+Os dados da página, no mesmo botão, estão descritos em [[Wikipédia:Scripts/Ronda/Páginas#Informações da página|Informações da página]].

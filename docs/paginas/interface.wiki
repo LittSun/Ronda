@@ -1,53 +1,53 @@
-{{Wikipédia:Ronda/Navegação}}
+{{Wikipédia:Scripts/Ronda/Navegação}}
 Esta página descreve a interface do Ronda, os recursos que valem em todas as páginas e como personalizá-lo: barra, meta-painel, paleta de comandos, Desfazer, preferências, vigilância, simulação, temas e configuração pelo common.js.
 
 == A barra e os botões ==
 A barra fica acima do título da página. Os botões mudam conforme a página e as permissões:
 * os que alteram o texto aparecem nas páginas compatíveis, inclusive durante a edição e nas diferenças entre versões; os que agem sobre a página também podem aparecer no histórico;
-* {{Wikipédia:Ronda/Botão|Pedido}} e {{Wikipédia:Ronda/Botão|Filas}} estão em todas as páginas;
-* {{Wikipédia:Ronda/Botão|Informações}}, {{Wikipédia:Ronda/Botão|Busca}}, {{Wikipédia:Ronda/Botão|PetScan}} e {{Wikipédia:Ronda/Botão|Filas}} abrem uma faixa na própria barra, em vez de uma janela;
+* {{Wikipédia:Scripts/Ronda/Botão|Pedido}} e {{Wikipédia:Scripts/Ronda/Botão|Filas}} estão em todas as páginas;
+* {{Wikipédia:Scripts/Ronda/Botão|Informações}}, {{Wikipédia:Scripts/Ronda/Botão|Busca}}, {{Wikipédia:Scripts/Ronda/Botão|PetScan}} e {{Wikipédia:Scripts/Ronda/Botão|Filas}} abrem uma faixa na própria barra, em vez de uma janela;
 * as ações administrativas ficam agrupadas à direita, em vermelho.
 
 {| class="wikitable"
 ! Botão !! Função !! Documentação
 |-
-| {{Wikipédia:Ronda/Botão|Informações}} || Dados e registros da página e, em páginas de usuário e contribuições, do usuário || [[Wikipédia:Ronda/Páginas#Informações da página|Páginas]], [[Wikipédia:Ronda/Patrulha#Informações do usuário|Patrulha]]
+| {{Wikipédia:Scripts/Ronda/Botão|Informações}} || Dados e registros da página e, em páginas de usuário e contribuições, do usuário || [[Wikipédia:Scripts/Ronda/Páginas#Informações da página|Páginas]], [[Wikipédia:Scripts/Ronda/Patrulha#Informações do usuário|Patrulha]]
 |-
-| {{Wikipédia:Ronda/Botão|Reverter}} || Desfaz edições e permite avisar o autor || [[Wikipédia:Ronda/Patrulha#Reverter|Patrulha]]
+| {{Wikipédia:Scripts/Ronda/Botão|Reverter}} || Desfaz edições e permite avisar o autor || [[Wikipédia:Scripts/Ronda/Patrulha#Reverter|Patrulha]]
 |-
-| {{Wikipédia:Ronda/Botão|Avisar}} || Envia avisos à discussão de um usuário || [[Wikipédia:Ronda/Patrulha#Avisos|Patrulha]]
+| {{Wikipédia:Scripts/Ronda/Botão|Avisar}} || Envia avisos à discussão de um usuário || [[Wikipédia:Scripts/Ronda/Patrulha#Avisos|Patrulha]]
 |-
-| {{Wikipédia:Ronda/Botão|Reverter várias}} || Nas contribuições, reverte de uma vez as edições atuais do usuário || [[Wikipédia:Ronda/Patrulha#Reverter várias|Patrulha]]
+| {{Wikipédia:Scripts/Ronda/Botão|Reverter várias}} || Nas contribuições, reverte de uma vez as edições atuais do usuário || [[Wikipédia:Scripts/Ronda/Patrulha#Reverter várias|Patrulha]]
 |-
-| {{Wikipédia:Ronda/Botão|Filas}} || Filas de páginas e edições para patrulhar || [[Wikipédia:Ronda/Patrulha#Filas|Patrulha]]
+| {{Wikipédia:Scripts/Ronda/Botão|Filas}} || Filas de páginas e edições para patrulhar || [[Wikipédia:Scripts/Ronda/Patrulha#Filas|Patrulha]]
 |-
-| {{Wikipédia:Ronda/Botão|Próxima ›}} || Leva ao item seguinte da fila aberta || [[Wikipédia:Ronda/Patrulha#Filas|Patrulha]]
+| {{Wikipédia:Scripts/Ronda/Botão|Próxima ›}} || Leva ao item seguinte da fila aberta || [[Wikipédia:Scripts/Ronda/Patrulha#Filas|Patrulha]]
 |-
-| {{Wikipédia:Ronda/Botão|Monitorar este filtro}} || Na página de um filtro de abusos, liga ou desliga o alerta dele || [[Wikipédia:Ronda/Patrulha#Alertas do filtro de abusos|Patrulha]]
+| {{Wikipédia:Scripts/Ronda/Botão|Monitorar este filtro}} || Na página de um filtro de abusos, liga ou desliga o alerta dele || [[Wikipédia:Scripts/Ronda/Patrulha#Alertas do filtro de abusos|Patrulha]]
 |-
-| {{Wikipédia:Ronda/Botão|Manutenção}} || Adiciona ou remove predefinições de manutenção || [[Wikipédia:Ronda/Páginas#Manutenção e edição|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Manutenção}} || Adiciona ou remove predefinições de manutenção || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Esboço}} || Marca um artigo como esboço || [[Wikipédia:Ronda/Páginas#Manutenção e edição|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Esboço}} || Marca um artigo como esboço || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Redirecionar}} || Cria um redirecionamento || [[Wikipédia:Ronda/Páginas#Manutenção e edição|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Redirecionar}} || Cria um redirecionamento || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Fusão}} || Propõe a fusão de páginas || [[Wikipédia:Ronda/Páginas#Manutenção e edição|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Fusão}} || Propõe a fusão de páginas || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Mover}} || Altera o título de uma página || [[Wikipédia:Ronda/Páginas#Mover|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Mover}} || Altera o título de uma página || [[Wikipédia:Scripts/Ronda/Páginas#Mover|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Propor eliminação}} || Proposta de eliminação rápida, semirrápida ou por consenso || [[Wikipédia:Ronda/Páginas#Propor eliminação|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Propor eliminação}} || Proposta de eliminação rápida, semirrápida ou por consenso || [[Wikipédia:Scripts/Ronda/Páginas#Propor eliminação|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Impugnar ER}} || Impugna uma proposta de eliminação rápida ou semirrápida || [[Wikipédia:Ronda/Páginas#Impugnar ER/ESR|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Impugnar ER}} || Impugna uma proposta de eliminação rápida ou semirrápida || [[Wikipédia:Scripts/Ronda/Páginas#Impugnar ER/ESR|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Busca}} || Procura fontes sobre o assunto da página || [[Wikipédia:Ronda/Páginas#Buscas e pedidos|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Busca}} || Procura fontes sobre o assunto da página || [[Wikipédia:Scripts/Ronda/Páginas#Buscas e pedidos|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|PetScan}} || Páginas de uma categoria que precisam de melhorias || [[Wikipédia:Ronda/Páginas#Buscas e pedidos|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|PetScan}} || Páginas de uma categoria que precisam de melhorias || [[Wikipédia:Scripts/Ronda/Páginas#Buscas e pedidos|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Pedido}} || Prepara pedidos aos administradores || [[Wikipédia:Ronda/Páginas#Buscas e pedidos|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Pedido}} || Prepara pedidos aos administradores || [[Wikipédia:Scripts/Ronda/Páginas#Buscas e pedidos|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Não assinou}} || Insere a predefinição de comentário sem assinatura || [[Wikipédia:Ronda/Páginas#Manutenção e edição|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Não assinou}} || Insere a predefinição de comentário sem assinatura || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-
-| {{Wikipédia:Ronda/Botão|Eliminar|tipo=admin}}, {{Wikipédia:Ronda/Botão|Restaurar|tipo=admin}}, {{Wikipédia:Ronda/Botão|Desligar|tipo=admin}}, {{Wikipédia:Ronda/Botão|Bloquear|tipo=admin}}, {{Wikipédia:Ronda/Botão|Proteger|tipo=admin}}, {{Wikipédia:Ronda/Botão|Lote|tipo=admin}} || Ferramentas administrativas || [[Wikipédia:Ronda/Administração|Administração]]
+| {{Wikipédia:Scripts/Ronda/Botão|Eliminar|tipo=admin}}, {{Wikipédia:Scripts/Ronda/Botão|Restaurar|tipo=admin}}, {{Wikipédia:Scripts/Ronda/Botão|Desligar|tipo=admin}}, {{Wikipédia:Scripts/Ronda/Botão|Bloquear|tipo=admin}}, {{Wikipédia:Scripts/Ronda/Botão|Proteger|tipo=admin}}, {{Wikipédia:Scripts/Ronda/Botão|Lote|tipo=admin}} || Ferramentas administrativas || [[Wikipédia:Scripts/Ronda/Administração|Administração]]
 |}
 
 '''Ordem e lugar dos botões.''' Em '''Preferências › Barra''', escolha a ordem dos botões (setas ▲ ▼) e onde cada um fica: '''na barra''', no menu '''Mais''' ou '''escondido'''. O menu '''Mais''' aparece no fim da barra quando há botões guardados nele. As ações administrativas têm a sua própria lista, porque ficam sempre à direita. Cada botão continua aparecendo só nas páginas em que pode ser usado. '''Voltar à barra padrão''' desfaz as escolhas.
@@ -56,17 +56,17 @@ A barra fica acima do título da página. Os botões mudam conforme a página e 
 
 '''Recolher a barra.''' A barra pode ser recolhida e reaberta pelo link '''Ronda''' no menu de ações ou pelo meta-painel; um clique no nome reabre a barra recolhida. A escolha fica salva no navegador. Sem a barra na página, as '''Preferências do Ronda''' ficam no menu de ações.
 
-'''No celular.''' No tema Minerva, a barra fica no início do conteúdo, com botões maiores e diálogos adaptados à largura da tela. {{Wikipédia:Ronda/Botão|Reverter}} e {{Wikipédia:Ronda/Botão|Avisar}} também funcionam nas diferenças do modo móvel.
+'''No celular.''' No tema Minerva, a barra fica no início do conteúdo, com botões maiores e diálogos adaptados à largura da tela. {{Wikipédia:Scripts/Ronda/Botão|Reverter}} e {{Wikipédia:Scripts/Ronda/Botão|Avisar}} também funcionam nas diferenças do modo móvel.
 
 == Meta-painel ==
 Clicar no nome '''Ronda''', no início da barra, abre o meta-painel, com:
-* a versão instalada e as novidades da série atual (por exemplo, 0.15.x), agrupadas por versão, com as não lidas destacadas e um link para as versões anteriores no [[Wikipédia:Ronda/Changelog|histórico de versões]];
+* a versão instalada e as novidades da série atual (por exemplo, 0.15.x), agrupadas por versão, com as não lidas destacadas e um link para as versões anteriores no [[Wikipédia:Scripts/Ronda/Changelog|histórico de versões]];
 * opções rápidas, que valem na hora, sem recarregar a página: modo de simulação, carregamento do painel Informações em segundo plano, links rápidos de reversão, tema e novidades;
 * '''Preferências…''', com todas as opções;
 * '''Comandos…''' (a paleta de comandos), '''Histórico de ações''' e '''Recolher a barra''';
 * a documentação, o histórico de versões e o código no GitHub;
-* '''Informar erro''': publica o relato numa seção nova de [[Wikipédia Discussão:Ronda]], com informações técnicas opcionais (versão, página, tema, navegador, erros recentes e o estado do carregamento);
-* '''Diagnóstico''' e '''Forçar atualização do Ronda''': veja [[Wikipédia:Ronda/Problemas|Problemas]].
+* '''Informar erro''': publica o relato numa seção nova de [[Wikipédia Discussão:Scripts/Ronda]], com informações técnicas opcionais (versão, página, tema, navegador, erros recentes e o estado do carregamento);
+* '''Diagnóstico''' e '''Forçar atualização do Ronda''': veja [[Wikipédia:Scripts/Ronda/Problemas|Problemas]].
 
 '''Novidades e boas-vindas.''' Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções e oferece '''Configurar em 1 minuto''' (veja [[#Configuração inicial|Configuração inicial]]). Depois de cada atualização, uma faixa com as novidades se abre sozinha uma vez, só com as versões que você ainda não viu, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências › Geral'''.
 
@@ -80,10 +80,10 @@ A paleta também entende o que você digita como alvo:
 
 Dentro de campos de texto e editores, o atalho não abre a paleta, porque lá o Ctrl+K insere uma ligação. O atalho pode ser trocado (por exemplo, Ctrl+/ ou Alt+K) ou desligado em '''Preferências › Barra'''. Sem teclado, como no celular, a paleta fica no meta-painel, em '''Comandos…'''.
 
-Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) ficam na mesma aba; veja [[Wikipédia:Ronda/Patrulha#Atalhos de teclado|Atalhos de teclado]].
+Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) ficam na mesma aba; veja [[Wikipédia:Scripts/Ronda/Patrulha#Atalhos de teclado|Atalhos de teclado]].
 
 == Desfazer, histórico e rascunhos ==
-'''Ao concluir.''' Quando todas as etapas dão certo, a janela fecha sozinha. Com uma [[Wikipédia:Ronda/Patrulha#Filas|fila]] em curso, a notificação oferece a '''Próxima da fila''' e a página não recarrega; fora de uma fila, a página recarrega para mostrar o resultado. Se alguma etapa falhar, a janela fica aberta com o registro e '''Tentar de novo''', que repete só o que falhou.
+'''Ao concluir.''' Quando todas as etapas dão certo, a janela fecha sozinha. Com uma [[Wikipédia:Scripts/Ronda/Patrulha#Filas|fila]] em curso, a notificação oferece a '''Próxima da fila''' e a página não recarrega; fora de uma fila, a página recarrega para mostrar o resultado. Se alguma etapa falhar, a janela fica aberta com o registro e '''Tentar de novo''', que repete só o que falhou.
 
 '''Nas janelas.''' '''Ctrl+Enter''' (no Mac, Cmd+Enter) aciona o botão principal de qualquer janela do Ronda. As janelas abrem com o foco no primeiro campo de texto (em telas de toque, não, para o teclado não abrir sozinho). Com texto digitado, Esc e o × perguntam antes de descartar; num campo de filtro, Esc só limpa o filtro. Nas confirmações de ações de risco, o foco começa em Cancelar, para que um Enter por hábito não confirme. Se a sessão expirar, o aviso traz um link para entrar numa aba nova, sem fechar o que está aberto.
 
@@ -136,7 +136,7 @@ Em '''Preferências › Geral''', ou direto no meta-painel, é possível mudar a
 * '''Codex (wiki moderna)''': os botões, campos, abas e menus da interface atual da Wikipédia; segue o modo claro ou escuro da wiki.
 * Temas de época e de objetos do dia a dia, cada um com paleta própria e fixa, que não muda com o modo claro ou escuro: '''Previsão do tempo''', '''Prova (preto e branco)''', '''Passaporte''', '''Volante de aposta''', '''Bula''', '''Bauhaus''', '''Planta baixa''', '''s y n t h w a v e''', '''Brutalismo''', '''Clássico em relevo''', '''Retrô listrado''', '''Terminal''', '''Metrô''', '''Boletim de ocorrência''', '''Ônibus''', '''Web 1.0''', '''Azulejo português''', '''Newton''' e '''Pregão'''.
 
-Os temas usam só CSS e as fontes instaladas no computador; não usam imagens, logotipos nem marcas de terceiros. O arquivo de um tema só é carregado por quem o escolhe. A lista dos temas prontos fica numa página da wiki ([[Usuário:Little Sunshine/Scripts/Ronda-temas.json]]): um tema novo entra na lista sem uma versão nova do Ronda. Para fazer o seu próprio tema, veja [[Wikipédia:Ronda/Temas]].
+Os temas usam só CSS e as fontes instaladas no computador; não usam imagens, logotipos nem marcas de terceiros. O arquivo de um tema só é carregado por quem o escolhe. A lista dos temas prontos fica numa página da wiki ([[Usuário:Little Sunshine/Scripts/Ronda-temas.json]]): um tema novo entra na lista sem uma versão nova do Ronda. Para fazer o seu próprio tema, veja [[Wikipédia:Scripts/Ronda/Temas]].
 
 <gallery mode="packed-hover" heights="160">
 File:Userscript Ronda Theme Default screenshot.png|'''Padrão''': barra em cartão com o nome numa aba escura e botões planos.

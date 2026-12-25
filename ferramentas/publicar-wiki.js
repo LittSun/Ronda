@@ -11,7 +11,7 @@
  *   WIKI_BOT_PASSWORD   senha de robô (obrigatório)
  *   WIKI_API            API da wiki (padrão: https://pt.wikipedia.org/w/api.php)
  *   RONDA_BASE          prefixo das páginas de código (padrão: "Usuário:Little Sunshine/Scripts/")
- *   RONDA_DOC_PAGE      página da documentação (padrão: "Wikipédia:Ronda");
+ *   RONDA_DOC_PAGE      página da documentação (padrão: "Wikipédia:Scripts/Ronda");
  *                       o histórico de versões vai para a subpágina /Changelog
  *   WIKI_SUMMARY        resumo das edições (padrão: "Atualização do Ronda <versão>")
  *   DRY_RUN             "true" = só mostra o que mudaria, sem editar
@@ -26,7 +26,7 @@
  * dela foi feita por esta publicação (resumo começando por "Atualização do Ronda");
  * se não, é pulada com um aviso, para que a mudança seja levada antes para o
  * repositório (docs/documentacao.wiki ou CHANGELOG.md).
- * Só grava nas subpáginas do domínio Usuário e em Wikipédia:Ronda e subpáginas
+ * Só grava nas subpáginas do domínio Usuário e em Wikipédia:Scripts/Ronda e subpáginas
  * (ferramentas/destino.js): o gadget (MediaWiki:Gadget-*) nunca é publicado por aqui, só à mão.
  */
 'use strict';
@@ -38,7 +38,7 @@ const { permitido } = require( './destino' );
 const dir = path.resolve( __dirname, '..', process.argv[ 2 ] || 'wiki' );
 const API = process.env.WIKI_API || 'https://pt.wikipedia.org/w/api.php';
 const BASE = process.env.RONDA_BASE || 'Usuário:Little Sunshine/Scripts/';
-const DOC = process.env.RONDA_DOC_PAGE || 'Wikipédia:Ronda';
+const DOC = process.env.RONDA_DOC_PAGE || 'Wikipédia:Scripts/Ronda';
 const OWN_SUMMARY = /^Atualização do Ronda\b/;
 const FORCE_DOC = /^(1|true|sim)$/i.test( process.env.FORCE_DOC || '' );
 const USER = process.env.WIKI_BOT_USER;
