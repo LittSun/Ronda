@@ -2083,8 +2083,11 @@ function tagPage( page, master, isBundle ) {
 		eititle: page.title,
 		eilimit: 1
 	} ).then( function ( data ) {
-		var transcluded = !!( data.query.embeddedin && data.query.embeddedin.length ),
-			useNoinclude = page.ns === 10 || page.title.indexOf( 'Wikipédia:Userbox/' ) === 0 || transcluded;
+		var useNoinclude = ronda.useNoinclude( {
+			ns: page.ns,
+			title: page.title,
+			transcluded: !!( data.query.embeddedin && data.query.embeddedin.length )
+		} );
 
 		return ronda.api.edit( page.title, function ( revision ) {
 			if ( hasEliminationTag( revision.content ) ) {
