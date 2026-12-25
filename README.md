@@ -1,6 +1,6 @@
 # Ronda
 
-Versão **1.0.1** — veja o [histórico de versões](CHANGELOG.md).
+Versão **1.0.2** — veja o [histórico de versões](CHANGELOG.md).
 
 Barra de patrulha, manutenção e administração para a **Wikipédia em português**. O Ronda reúne o **FastButtons** e o **Reversão e avisos** numa só ferramenta, com recursos inspirados no **Twinkle**: reversão rápida, avisos com nível sugerido, marcações de manutenção, propostas de eliminação, pedidos, listas de patrulha e, para quem tem as permissões, eliminação, restauro, bloqueio, proteção, remoção de ligações e ações em lote.
 
@@ -10,7 +10,7 @@ A barra fica acima do título de cada página, muda conforme a página aberta e 
 
 ## Usar
 
-A documentação para usuários fica na wiki: **[Usuário:Little Sunshine/Ronda](https://pt.wikipedia.org/wiki/Usuário:Little_Sunshine/Ronda)** (o texto-fonte está em [docs/documentacao.wiki](docs/documentacao.wiki) e nas subpáginas de [docs/paginas/](docs/paginas/)).
+A documentação para usuários fica na wiki: **[Wikipédia:Ronda](https://pt.wikipedia.org/wiki/Wikipédia:Ronda)** (o texto-fonte está em [docs/documentacao.wiki](docs/documentacao.wiki) e nas subpáginas de [docs/paginas/](docs/paginas/)).
 
 Para instalar, marque **Ronda** em [Preferências › Gadgets](https://pt.wikipedia.org/wiki/Especial:Preferências#mw-prefsection-gadgets). Para receber as versões novas antes (canal de testes), use o script de usuário no lugar do gadget, acrescentando à sua [common.js](https://pt.wikipedia.org/wiki/Especial:Minha_página/common.js):
 

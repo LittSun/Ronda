@@ -1,4 +1,4 @@
-{{Usuário:Little Sunshine/Ronda/Navegação}}
+{{Wikipédia:Ronda/Navegação}}
 Esta página descreve as ferramentas administrativas do Ronda. Elas ficam à direita da barra, em vermelho, e só aparecem para quem tem os direitos correspondentes.
 [[File:Userscript Ronda Batch screenshot.png|thumb|Ações em lote do Ronda]]
 
@@ -6,32 +6,32 @@ Esta página descreve as ferramentas administrativas do Ronda. Elas ficam à dir
 {| class="wikitable"
 ! Ferramenta !! Direito exigido !! Na prática
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}} || eliminar páginas || Eliminadores e administradores
+| {{Wikipédia:Ronda/Botão|Eliminar|tipo=admin}} || eliminar páginas || Eliminadores e administradores
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Desligar|tipo=admin}} || eliminar páginas (configurável) || Eliminadores e administradores
+| {{Wikipédia:Ronda/Botão|Desligar|tipo=admin}} || eliminar páginas (configurável) || Eliminadores e administradores
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Restaurar|tipo=admin}} || restaurar páginas || Administradores
+| {{Wikipédia:Ronda/Botão|Restaurar|tipo=admin}} || restaurar páginas || Administradores
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Proteger|tipo=admin}} || proteger páginas || Administradores
+| {{Wikipédia:Ronda/Botão|Proteger|tipo=admin}} || proteger páginas || Administradores
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Bloquear|tipo=admin}} || bloquear || Administradores e, com limites, reversores
+| {{Wikipédia:Ronda/Botão|Bloquear|tipo=admin}} || bloquear || Administradores e, com limites, reversores
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Lote|tipo=admin}} || eliminar, restaurar ou proteger || Eliminadores e administradores, só com as ações que cada um pode fazer
+| {{Wikipédia:Ronda/Botão|Lote|tipo=admin}} || eliminar, restaurar ou proteger || Eliminadores e administradores, só com as ações que cada um pode fazer
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Ocultar|tipo=admin}} || ocultar revisões (suprimir, para supressores) || Administradores e supressores
+| {{Wikipédia:Ronda/Botão|Ocultar|tipo=admin}} || ocultar revisões (suprimir, para supressores) || Administradores e supressores
 |-
-| {{Usuário:Little Sunshine/Ronda/Botão|Recusar ER|tipo=admin}} || eliminar páginas || Eliminadores e administradores
+| {{Wikipédia:Ronda/Botão|Recusar ER|tipo=admin}} || eliminar páginas || Eliminadores e administradores
 |-
 | '''estatutos''' (painel do usuário) || atribuir ou remover algum grupo || Administradores, burocratas
 |}
 
-Também dependem de direitos: as filas '''ESR vencidas''' (eliminar), '''Pedidos de desbloqueio''', '''Notificações de vandalismo''' e '''Notificações de incidentes''' (bloquear), '''Pedidos de proteção''' (proteger) e '''Pedidos de restauro''' (restaurar), descritas em [[Usuário:Little Sunshine/Ronda/Patrulha#Filas|Filas]]; a eliminação do destino ao mover, em [[Usuário:Little Sunshine/Ronda/Páginas#Mover|Mover]]; e os atalhos '''eliminar as criadas''' e '''bloquear''' do [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]].
+Também dependem de direitos: as filas '''ESR vencidas''' (eliminar), '''Pedidos de desbloqueio''', '''Notificações de vandalismo''' e '''Notificações de incidentes''' (bloquear), '''Pedidos de proteção''' (proteger) e '''Pedidos de restauro''' (restaurar), descritas em [[Wikipédia:Ronda/Patrulha#Filas|Filas]]; a eliminação do destino ao mover, em [[Wikipédia:Ronda/Páginas#Mover|Mover]]; e os atalhos '''eliminar as criadas''' e '''bloquear''' do [[Wikipédia:Ronda/Patrulha#Informações do usuário|painel do usuário]].
 
 == Ferramentas ==
 === Eliminar ===
 Usa os motivos dos formulários oficiais e sugere a regra de ER já presente na página. Completa motivos ausentes para certos domínios, inclusive discussões, e prioriza os motivos próprios de ficheiros. Pode eliminar a discussão e os redirecionamentos que apontam para a página, e abrir o Desligar em seguida. Numa página de usuário, a discussão do usuário só é eliminada se essa opção for marcada.
 
-Discussões de usuário só podem ser eliminadas (ou propostas para eliminação) quando são subpáginas, como ''Usuário(a) Discussão:Fulano/ArquivoErrado'', ou quando o usuário não existe. Na discussão principal de uma conta existente ou de um IP, {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}} e {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} não aparecem.
+Discussões de usuário só podem ser eliminadas (ou propostas para eliminação) quando são subpáginas, como ''Usuário(a) Discussão:Fulano/ArquivoErrado'', ou quando o usuário não existe. Na discussão principal de uma conta existente ou de um IP, {{Wikipédia:Ronda/Botão|Eliminar|tipo=admin}} e {{Wikipédia:Ronda/Botão|Propor eliminação}} não aparecem.
 
 === Restaurar ===
 Mostra as edições eliminadas e o último registro, e permite restaurar também a discussão.
@@ -53,7 +53,7 @@ Define o nível e a duração para cada ação, com a opção de manter a duraç
 Nas diferenças, oculta da versão nova o conteúdo, o resumo da edição ou o nome de quem editou, com os motivos de [[MediaWiki:Revdelete-reason-dropdown]]. Supressores podem também suprimir (ocultar dos administradores).
 
 === Estatutos ===
-No [[Usuário:Little Sunshine/Ronda/Patrulha#Informações do usuário|painel do usuário]], quem pode atribuir ou remover algum grupo vê '''estatutos'''. O diálogo mostra só os grupos que a sua conta pode alterar, com os atuais marcados; os que você não pode atribuir ou remover ficam travados. Antes de gravar, o Ronda confere se os estatutos mudaram desde que o diálogo abriu. Ao atribuir, deixa na discussão a mensagem do estatuto ({{tl|Novo reversor}}, {{tl|Novo autorrevisor}}, {{tl|Novo eliminador}}…); se só a mensagem falhar, os estatutos ficam e aparece um aviso.
+No [[Wikipédia:Ronda/Patrulha#Informações do usuário|painel do usuário]], quem pode atribuir ou remover algum grupo vê '''estatutos'''. O diálogo mostra só os grupos que a sua conta pode alterar, com os atuais marcados; os que você não pode atribuir ou remover ficam travados. Antes de gravar, o Ronda confere se os estatutos mudaram desde que o diálogo abriu. Ao atribuir, deixa na discussão a mensagem do estatuto ({{tl|Novo reversor}}, {{tl|Novo autorrevisor}}, {{tl|Novo eliminador}}…); se só a mensagem falhar, os estatutos ficam e aparece um aviso.
 
 === Lote ===
 Elimina, restaura ou protege páginas a partir de ligações, categorias, criações de um usuário, prefixos ou listas digitadas. Permite filtrar por domínio, texto, expressão regular ou comparação com outra lista, e usa os motivos oficiais, reunindo os dos domínios carregados quando necessário.
@@ -63,11 +63,11 @@ Elimina, restaura ou protege páginas a partir de ligações, categorias, criaç
 * Toda ação pede confirmação, com o número de páginas, e cada operação tem no máximo 50 páginas. Com mais, o Ronda pergunta se processa as 50 primeiras, na ordem da lista, ou volta para você ajustar a seleção; as restantes aparecem no fim, numa lista para copiar. Administradores podem passar do limite, com a confirmação do número final.
 
 == Páginas blindadas ==
-Na página principal da Wikipédia, e em outras páginas definidas pela própria ferramenta, não aparecem {{Usuário:Little Sunshine/Ronda/Botão|Eliminar|tipo=admin}}, {{Usuário:Little Sunshine/Ronda/Botão|Propor eliminação}} (nem as propostas rápida, semirrápida e por consenso), {{Usuário:Little Sunshine/Ronda/Botão|Mover}}, {{Usuário:Little Sunshine/Ronda/Botão|Redirecionar}} e {{Usuário:Little Sunshine/Ronda/Botão|Desligar|tipo=admin}}. Mesmo por outro caminho, como o Lote, o Ronda não elimina nem move essas páginas. A lista não é alterável nas preferências nem pelo common.js; para incluir uma página, peça na [[Usuário Discussão:Little Sunshine/Ronda|discussão do Ronda]].
+Na página principal da Wikipédia, e em outras páginas definidas pela própria ferramenta, não aparecem {{Wikipédia:Ronda/Botão|Eliminar|tipo=admin}}, {{Wikipédia:Ronda/Botão|Propor eliminação}} (nem as propostas rápida, semirrápida e por consenso), {{Wikipédia:Ronda/Botão|Mover}}, {{Wikipédia:Ronda/Botão|Redirecionar}} e {{Wikipédia:Ronda/Botão|Desligar|tipo=admin}}. Mesmo por outro caminho, como o Lote, o Ronda não elimina nem move essas páginas. A lista não é alterável nas preferências nem pelo common.js; para incluir uma página, peça na [[Wikipédia Discussão:Ronda|discussão do Ronda]].
 
 == Motivos e cuidados ==
 * Os motivos de eliminação, restauro, bloqueio, proteção e moção vêm das mensagens usadas nos formulários oficiais e ficam guardados por uma semana. O botão de atualização ao lado do menu busca os mais recentes.
 * O campo de detalhes também busca motivos padrão: o escolhido é acrescentado aos detalhes quando já há um motivo no menu, sem substituí-lo, ou ocupa o menu quando ele está vazio. O botão abaixo do campo o limpa de uma vez.
 * As alterações de texto são calculadas sobre a versão atual, com detecção de conflitos. Confira especialmente os resultados do Desligar e do Lote.
 * Ações com várias etapas mostram o progresso e o resultado de cada etapa. Se alguma falhar, '''Tentar de novo''' repete só as que falharam (no Lote, só as páginas que falharam).
-* Ações administrativas (eliminar, restaurar, bloquear, proteger, mover) não entram no [[Usuário:Little Sunshine/Ronda/Interface#Desfazer, histórico e rascunhos|Desfazer]], mas ficam no histórico de ações.
+* Ações administrativas (eliminar, restaurar, bloquear, proteger, mover) não entram no [[Wikipédia:Ronda/Interface#Desfazer, histórico e rascunhos|Desfazer]], mas ficam no histórico de ações.
