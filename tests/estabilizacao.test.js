@@ -401,7 +401,8 @@ test( 'A-10: falha só na notificação não deixa o diálogo pronto para bloque
 	$d.find( 'input[type=text]' ).each( ( i, el ) => { a.$( el ).val( '1 day' ); } );
 	$d.find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
 	await a.ate( () => a.escritas( 'block' ).length && a.escritas( 'edit' ).length );
-	await a.esperar( 60 );
+	// Espera o fechamento em vez de um tempo fixo: numa máquina carregada, 60 ms não bastavam
+	await a.ate( () => a.$( '.ronda-dialog' ).length === 0 ).catch( () => {} );
 	assert.strictEqual( a.$( '.ronda-dialog' ).length, 0, 'o bloqueio foi feito: o diálogo fecha' );
 	assert.match( a.notificacoes.join( ' ' ), /notificação/i );
 } );
