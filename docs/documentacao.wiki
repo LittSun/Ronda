@@ -1,4 +1,4 @@
-{{Usuário:Little Sunshine/Ronda/Navegação}}
+{{Wikipédia:Ronda/Navegação}}
 {{Info/Script de usuário
 |nome               = Ronda
 |descrição          = Barra de patrulha, manutenção e administração,<br/>com sugestões de marcação e Desfazer
@@ -17,9 +17,9 @@ O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reú
 
 Os botões mudam conforme a página e as permissões de quem usa. O Ronda facilita as tarefas, mas não substitui as políticas: antes de agir, confira os critérios aplicáveis, como [[Wikipédia:Vandalismo]] ou [[WP:ER]].
 
-Se você gostar do Ronda, pode também usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Usuário:Little Sunshine/Ronda/Userbox}}</syntaxhighlight>.
+Se você gostar do Ronda, pode também usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Wikipédia:Ronda/Userbox}}</syntaxhighlight>.
 
-{{Usuário:Little Sunshine/Ronda/Userbox|posição=right}}
+{{Wikipédia:Ronda/Userbox|posição=right}}
 
 == O que o Ronda faz ==
 * '''Patrulha''': reverter com um clique (direto, com um comentário ou como vandalismo), avisar com o nível sugerido pelos avisos anteriores e acompanhar filas do que espera patrulha, inclusive as edições que a própria wiki aponta como provavelmente danosas e os alertas do filtro de abusos. Veja [[/Patrulha]].
@@ -56,7 +56,7 @@ Salve e recarregue a página. Se a barra não aparecer, recarregue sem o cache (
 
 == Primeiros passos ==
 # '''Experimente sem gravar nada.''' Clique em '''Ronda''', no início da barra, e marque '''Modo de simulação'''. A barra passa a mostrar "Simulação": os botões funcionam, mas nada é publicado.
-# '''Abra uma diferença''' (dif) nas [[Especial:Mudanças recentes|mudanças recentes]] e experimente {{Usuário:Little Sunshine/Ronda/Botão|Reverter}} e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}.
+# '''Abra uma diferença''' (dif) nas [[Especial:Mudanças recentes|mudanças recentes]] e experimente {{Wikipédia:Ronda/Botão|Reverter}} e {{Wikipédia:Ronda/Botão|Avisar}}.
 # '''Desligue a simulação''' quando estiver pronto.
 
 Três recursos para guardar:
@@ -87,13 +87,13 @@ O Ronda faz as tarefas das duas ferramentas, com algumas diferenças de nome e d
 |-
 | Barra do FastButtons e menus que se abrem embaixo || Barra única; marcações em diálogos com busca, sugestões e usadas recentemente
 |-
-| ''#R'' || {{Usuário:Little Sunshine/Ronda/Botão|Redirecionar}}
+| ''#R'' || {{Wikipédia:Ronda/Botão|Redirecionar}}
 |-
-| ''Listar'' || {{Usuário:Little Sunshine/Ronda/Botão|Filas}}, com as edições a revisar apontadas pela própria wiki
+| ''Listar'' || {{Wikipédia:Ronda/Botão|Filas}}, com as edições a revisar apontadas pela própria wiki
 |-
-| ''Informações'' e o painel de usuário || {{Usuário:Little Sunshine/Ronda/Botão|Informações}}, com a página e o usuário juntos nas páginas de usuário
+| ''Informações'' e o painel de usuário || {{Wikipédia:Ronda/Botão|Informações}}, com a página e o usuário juntos nas páginas de usuário
 |-
-| Reversão e avisos do Reversão e Avisos || {{Usuário:Little Sunshine/Ronda/Botão|Reverter}}, os links rápidos [reverter &#124; +comentário &#124; vandalismo] e {{Usuário:Little Sunshine/Ronda/Botão|Avisar}}, com o nível sugerido a partir dos avisos anteriores (inclusive os deixados pelo Reversão e Avisos)
+| Reversão e avisos do Reversão e Avisos || {{Wikipédia:Ronda/Botão|Reverter}}, os links rápidos [reverter &#124; +comentário &#124; vandalismo] e {{Wikipédia:Ronda/Botão|Avisar}}, com o nível sugerido a partir dos avisos anteriores (inclusive os deixados pelo Reversão e Avisos)
 |}
 As predefinições e os avisos são os mesmos da comunidade; os critérios para avisar criadores também.
 
@@ -104,7 +104,7 @@ Toda edição ou ação feita pelo Ronda é acompanhada por uma [[Especial:Etiqu
 
 As [https://home.lsbunkr.org/ronda/ '''estatísticas de uso do Ronda'''], no lsbunkr, reúnem essas edições e registros num só lugar: totais, ações por dia, tipos de ação, horários, quem usa, domínios e páginas, com filtros por período e por usuário e exportação em CSV.
 
-Até a versão 0.17.2 (3 de dezembro de 2026), os resumos terminavam com <code><nowiki>(via [[User:Little Sunshine/Ronda|script]] #Ronda)</nowiki></code>. Esse texto era fixo, não podia ser alterado nas preferências e permitia acompanhar as ações pela [https://hashtags.wmcloud.org/?query=Ronda&project=pt.wikipedia.org&startdate=&enddate=&search_type=or&user= ferramenta de hashtags].
+Até a versão 0.17.2 (3 de dezembro de 2026), os resumos terminavam com <code><nowiki>(via [[Wikipédia:Ronda|script]] #Ronda)</nowiki></code>. Esse texto era fixo, não podia ser alterado nas preferências e permitia acompanhar as ações pela [https://hashtags.wmcloud.org/?query=Ronda&project=pt.wikipedia.org&startdate=&enddate=&search_type=or&user= ferramenta de hashtags].
 
 === Mudanças recentes com Ronda ===
 <div style="border:1px solid var(--border-color-base,#a2a9b1); overflow:hidden; margin:1em 0;">
@@ -118,9 +118,9 @@ Até a versão 0.17.2 (3 de dezembro de 2026), os resumos terminavam com <code><
 </div>
 
 == Opinião e erros ==
-Para relatar um erro, use '''Informar erro''' no meta-painel: ele publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]], com as informações técnicas que você escolher.<!-- Para dar a sua opinião sobre a ferramenta, responda ao [[U:LS/RQ|questionário]].-->
+Para relatar um erro, use '''Informar erro''' no meta-painel: ele publica o relato numa seção nova de [[Wikipédia Discussão:Ronda]], com as informações técnicas que você escolher.<!-- Para dar a sua opinião sobre a ferramenta, responda ao [[U:LS/RQ|questionário]].-->
 
-Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Usuário:Little Sunshine/Ronda/Userbox}}</syntaxhighlight>.
+Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight lang="wikitext" inline copy>{{Wikipédia:Ronda/Userbox}}</syntaxhighlight>.
 
 == Créditos ==
 * '''FastButtons:''' Racso, Macy, Danilo.mac, Helder, !Silent e demais colaboradores.

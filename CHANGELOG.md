@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 1.0.2 — 25/12/2026
+- **Documentação em `Wikipédia:Ronda`**, como aprovado na Esplanada: as ligações do Ronda (documentação, histórico de versões, Informar erro) apontam para `Wikipédia:Ronda`, `Wikipédia:Ronda/Changelog` e `Wikipédia Discussão:Ronda`. As páginas antigas, em `Usuário:Little Sunshine/Ronda`, viram redirecionamentos.
+
 ## 1.0.1 — 25/12/2026
 - **Gadget:** a partida passa a ser `MediaWiki:Gadget-Ronda.js` (era `Gadget-Ronda-gadget.js`), ao lado do `Gadget-Ronda.css`. Na wiki, a linha do gadget "Ronda" em `MediaWiki:Gadgets-definition` termina em `|Ronda.js`.
 

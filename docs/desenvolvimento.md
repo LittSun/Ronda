@@ -103,9 +103,9 @@ Além do código, o workflow publica:
 
 | Origem | Página | Como |
 |---|---|---|
-| [CHANGELOG.md](../CHANGELOG.md) | `Usuário:Little Sunshine/Ronda/Changelog` | Convertido em wikitexto; cada versão tem âncora com o número (`#0.7.15`). Seções que não são versões (ex.: "Repositório") ficam de fora |
-| [docs/documentacao.wiki](documentacao.wiki) | `Usuário:Little Sunshine/Ronda` | Como está, com a versão da infobox atualizada |
-| [docs/paginas/](paginas/) | `Usuário:Little Sunshine/Ronda/<subpágina>` | Como estão; a lista arquivo → subpágina fica em [paginas.json](paginas/paginas.json) |
+| [CHANGELOG.md](../CHANGELOG.md) | `Wikipédia:Ronda/Changelog` | Convertido em wikitexto; cada versão tem âncora com o número (`#0.7.15`). Seções que não são versões (ex.: "Repositório") ficam de fora |
+| [docs/documentacao.wiki](documentacao.wiki) | `Wikipédia:Ronda` | Como está, com a versão da infobox atualizada |
+| [docs/paginas/](paginas/) | `Wikipédia:Ronda/<subpágina>` | Como estão; a lista arquivo → subpágina fica em [paginas.json](paginas/paginas.json) |
 
 **Documentação:** é para quem usa a ferramenta, não para quem a desenvolve. Registre nela só o que muda o uso (botões, opções, comportamentos que a pessoa nota), em linguagem simples; detalhes internos e correções pequenas ficam só no CHANGELOG e na [referência técnica](referencia.md).
 
@@ -146,7 +146,7 @@ O carregador pede todos os arquivos ao mesmo tempo, executa as mensagens, o núc
 
 ### Como gadget
 
-`npm run wiki` gera tudo em `wiki/gadget/` (também no branch `gerados` e no `Ronda-wiki.zip`). A publicação é manual, por um administrador de interface: o robô do CI só publica nas páginas de usuário. O `publicar-wiki.js` recusa qualquer destino fora das subpáginas do domínio Usuário (`ferramentas/destino.js`), mesmo com `RONDA_BASE` ou `RONDA_DOC_PAGE` apontando para outro lugar, e para antes de entrar na wiki.
+`npm run wiki` gera tudo em `wiki/gadget/` (também no branch `gerados` e no `Ronda-wiki.zip`). A publicação é manual, por um administrador de interface: o robô do CI só publica nas páginas de usuário. O `publicar-wiki.js` recusa qualquer destino fora das subpáginas do domínio Usuário e de `Wikipédia:Ronda` e subpáginas (`ferramentas/destino.js`), mesmo com `RONDA_BASE` ou `RONDA_DOC_PAGE` apontando para outro lugar, e para antes de entrar na wiki.
 
 1. Crie cada página `MediaWiki:Gadget-<arquivo>` com o conteúdo de `wiki/gadget/Gadget-<arquivo>`.
 2. Acrescente as linhas de `wiki/gadget/Gadgets-definition.txt` a `MediaWiki:Gadgets-definition`, numa seção:
