@@ -293,8 +293,16 @@ html.ronda-tema-personalizado #ronda-toolbar .ui-state-highlight {
 }
 
 html.ronda-tema-personalizado .ronda-form .ui-state-highlight a,
-html.ronda-tema-personalizado .ronda-form .ui-state-error a {
+html.ronda-tema-personalizado .ronda-form .ui-state-error a,
+html.ronda-tema-personalizado #ronda-toolbar .ui-state-highlight a {
 	color: var( --color-progressive, #88a3e8 );
+}
+
+/* Texto de exemplo dos campos: o cinza do navegador some no fundo escuro */
+html.ronda-tema-personalizado .ronda-dialog ::placeholder,
+html.ronda-tema-personalizado #ronda-toolbar ::placeholder {
+	color: var( --color-subtle, #a2a9b1 );
+	opacity: 1;
 }
 
 html.ronda-tema-personalizado .ronda-form .ronda-log .ui-state-error,

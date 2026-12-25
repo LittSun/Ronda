@@ -121,7 +121,7 @@ test( 'janela: acima do limite, nada é gravado sem escolha; "voltar" preserva a
 
 	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
 	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.ate( () => /O limite por operação é 2/.test( a.$( '.ronda-dialog' ).last().text() ) );
+	await a.ate( () => /o limite é 2 por operação/.test( a.$( '.ronda-dialog' ).last().text() ) );
 	assert.strictEqual( a.escritas( 'edit' ).length, 0 );
 	// Voltar e ajustar: fecha só a pergunta; a lista continua com as 3 marcadas
 	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).last().trigger( 'click' );
@@ -135,7 +135,7 @@ test( 'janela: acima do limite, "Processar as 2 primeiras" grava exatamente 2, n
 
 	await a.ate( () => a.$( '.ronda-dialog .ronda-list input' ).length > 0 );
 	a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first().trigger( 'click' );
-	await a.ate( () => /O limite por operação é 2/.test( a.$( '.ronda-dialog' ).last().text() ) );
+	await a.ate( () => /o limite é 2 por operação/.test( a.$( '.ronda-dialog' ).last().text() ) );
 	const $parcial = a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' ).first();
 	assert.strictEqual( $parcial.text(), 'Processar as 2 primeiras' );
 	$parcial.trigger( 'click' );
@@ -183,7 +183,7 @@ test( 'batchGuard: acima do máximo pergunta (parcial ou voltar); a partir de co
 	const botoes = () => a.$( '.ronda-dialog' ).last().find( '.ui-dialog-buttonpane button' );
 
 	const acima = estado( a.ronda.batchGuard( itens( 51 ), ( n ) => n + '?', 'Sim' ) );
-	await dialogo( /Você selecionou 51 páginas\. O limite por operação é 50/ );
+	await dialogo( /Você selecionou 51 páginas; o limite é 50 por operação/ );
 	assert.strictEqual( acima(), 'pendente' );
 	botoes().last().trigger( 'click' );
 	await a.ate( () => acima() !== 'pendente' );

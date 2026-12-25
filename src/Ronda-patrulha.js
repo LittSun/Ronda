@@ -913,7 +913,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				.addClass( 'ronda-tag ronda-warn' + ( prev ? ' ronda-warn-prior' : '' ) + ( done ? ' ronda-warn-done' : '' ) + ( war ? ' ronda-warn-sugerido' : '' ) )
 				.attr( 'title', item.title + ( prev
 					? ronda.msg( 'patrulha-ultimo-aviso-em', LEVEL_ORDINAL[ prev.level ], formatDate( prev.time ) )
-					: '' ) + ( done ? ' — ' + ronda.msg( 'patrulha-ja-notificado-dica', done.category ) : '' ) )
+					: '' ) + ( done ? ' · ' + ronda.msg( 'patrulha-ja-notificado-dica', done.category ) : '' ) )
 				.data( 'search', normalize( item.label + ' ' + item.group + ' ' + item.title ) )
 				.append( $params );
 
@@ -2302,7 +2302,7 @@ function render( $panel, ctx, user, isIP, info, talk, extra, pending ) {
 		$status.append( $( '<span class="ui-state-error ui-corner-all ronda-badge"></span>' ).append(
 			$( '<b></b>' ).text( ( info.block.partial ? ronda.msg( 'patrulha-bloqueio-parcial' ) : ronda.msg( 'patrulha-bloqueado' ) )
 				+ ( info.block.range && info.block.range !== user ? ' (intervalo ' + info.block.range + ')' : '' ) ),
-			document.createTextNode( ronda.msg( 'patrulha-por', expiryText( info.block.expiry ), info.block.by, info.block.reason ? ' — ' + plain( info.block.reason ) : '' ) )
+			document.createTextNode( ronda.msg( 'patrulha-por', expiryText( info.block.expiry ), info.block.by, info.block.reason ? ' · ' + plain( info.block.reason ) : '' ) )
 		) );
 	}
 	if ( info && info.locked ) {
@@ -2438,7 +2438,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 	if ( gb ) {
 		$status.append( $status.children().length ? ' ' : '', $( '<span class="ui-state-error ui-corner-all ronda-badge"></span>' ).append(
 			$( '<b></b>' ).text( ronda.msg( 'patrulha-bloqueio-global', gb.range || gb.target ? ' (' + ( gb.range || gb.target ) + ')' : '' ) ),
-			document.createTextNode( ronda.msg( 'patrulha-por', expiryText( gb.expiry ), gb.by, gb.reason ? ' — ' + plain( gb.reason ) : '' ) )
+			document.createTextNode( ronda.msg( 'patrulha-por', expiryText( gb.expiry ), gb.by, gb.reason ? ' · ' + plain( gb.reason ) : '' ) )
 		) );
 	}
 
@@ -2481,7 +2481,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 				.addClass( extra.blocks.count >= 2 ? 'ronda-up-hot' : '' )
 				.text( ronda.msg( 'patrulha-ultimo-bloqueio', formatDate( extra.blocks.last.timestamp ), extra.blocks.last.by,
 					extra.blocks.last.duration ? ', ' + durationText( extra.blocks.last.duration, extra.blocks.last.expiry ) : '',
-					extra.blocks.last.reason ? ' — ' + plain( extra.blocks.last.reason ) : '' ) ) );
+					extra.blocks.last.reason ? ' · ' + plain( extra.blocks.last.reason ) : '' ) ) );
 		}
 	}
 
@@ -2585,7 +2585,7 @@ function renderExtra( ctx, user, isIP, extra, L ) {
 
 	// Faixa
 	if ( range ) {
-		L.$range.append( $( '<b></b>' ).text( range ), ' ', ronda.ui.copyButton( range, ronda.msg( 'patrulha-copiar-a-faixa' ) ), document.createTextNode( ' — ' ),
+		L.$range.append( $( '<b></b>' ).text( range ), ' ', ronda.ui.copyButton( range, ronda.msg( 'patrulha-copiar-a-faixa' ) ), document.createTextNode( ' · ' ),
 			link( 'Special:Contributions/' + range, ronda.msg( 'patrulha-contribuicoes' ) ), sep(),
 			link( 'Special:BlockList', 'bloqueios', { wpTarget: range } ), sep(),
 			external( 'https://meta.wikimedia.org/wiki/Special:GlobalBlockList?' + $.param( { target: range } ), 'bloqueios globais' ) );
@@ -2705,7 +2705,7 @@ function renderAbuse( $line, user, abuse ) {
 	abuse.entries.slice( 0, 10 ).forEach( function ( e ) {
 		$list.append( $( '<li></li>' ).append(
 			link( 'Special:AbuseLog/' + e.id, new Date( e.timestamp ).toLocaleString( 'pt-BR' ) ),
-			document.createTextNode( ' — ' ),
+			document.createTextNode( ' · ' ),
 			e.filter_id ? link( 'Special:AbuseFilter/' + e.filter_id, e.filter || ( '#' + e.filter_id ) ) :
 				document.createTextNode( e.filter || '?' ),
 			document.createTextNode( ronda.msg( 'patrulha-filtro-em', e.title || '?',
@@ -3094,7 +3094,7 @@ function expiredEsr( subcats ) {
 	expired = expired.slice( 0, 10 );
 
 	// Uma subcategoria que falha não derruba as outras, mas fica registrada (null); se todas
-	// falharem, a fila mostra a falha em vez de "nenhuma vencida" (antes, a falha virava lista vazia)
+	// falharem, a fila mostra a falha, não "nenhuma vencida"
 	return $.when.apply( $, expired.map( function ( c ) {
 		return ronda.api.get( { action: 'query', list: 'categorymembers', cmtitle: c.title, cmtype: 'page', cmprop: 'title|timestamp', cmlimit: 50 } )
 			.then( function ( d ) {
@@ -4554,7 +4554,7 @@ function notifyHits( hits ) {
 	hits.slice( 0, 3 ).forEach( function ( e ) {
 		$msg.append( $( '<div></div>' ).append(
 			$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Special:AbuseLog/' + e.id ) ).text( label( e.filter_id, e.filter ) ),
-			document.createTextNode( ' — ' + ( e.user || '?' ) + ronda.msg( 'patrulha-af-alerta-em', e.title || '?' ) ) ) );
+			document.createTextNode( ' · ' + ( e.user || '?' ) + ronda.msg( 'patrulha-af-alerta-em', e.title || '?' ) ) ) );
 	} );
 	if ( hits.length > 3 ) {
 		$msg.append( $( '<div></div>' ).text( ronda.msg( 'patrulha-af-alerta-mais', hits.length - 3 ) ) );

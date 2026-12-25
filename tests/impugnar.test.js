@@ -142,7 +142,7 @@ test( 'Impugnar ER: sem a orientação da ESR (WP:ESR-IMP, consenso); ligação 
 
 	assert.doesNotMatch( $d.text(), /considerar fortemente|ESR-IMP|notoriedade/ );
 	assert.match( $d.text(), /regras de eliminação rápida/ );
-	assert.match( $d.text(), /ER — A4/ );
+	assert.match( $d.text(), /ER · A4/ );
 	assert.strictEqual( $d.find( 'input[type=checkbox]' ).eq( 0 ).prop( 'checked' ), false );
 } );
 
@@ -206,7 +206,7 @@ test( 'Impugnar ESR: a data do prazo (1=3 de dezembro) não aparece como justifi
 	a.ronda.getModule( 'impugnar' ).open( artigo );
 	await a.ate( () => dialogo( a ).length );
 	const topo = dialogo( a ).find( '.ronda-imp-marcacao' ).text();
-	assert.match( topo, /ESR — Sem notoriedade demonstrada/ );
+	assert.match( topo, /ESR · Sem notoriedade demonstrada/ );
 	assert.doesNotMatch( topo, /dezembro/ );
 
 	const b = montar( { marca: '{{ESR2|1=3 de dezembro}}\n' } );

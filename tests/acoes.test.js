@@ -126,7 +126,7 @@ test( 'Histórico de ações: guarda as ações bem-sucedidas, com ligações; n
 	const $d = a.$( '.ronda-dialog' ).last();
 
 	assert.match( $d.text(), /Bloqueio Fulano/ );
-	assert.match( $d.text(), /Edição Alfa · diff — Marcação: X/ );
+	assert.match( $d.text(), /Edição Alfa · diff · Marcação: X/ );
 
 	const b = criar( { rondaConfig: { dryRun: true } } );
 	b.ronda.api.postWithToken( 'csrf', { action: 'edit', title: 'Alfa', text: 'x' } );

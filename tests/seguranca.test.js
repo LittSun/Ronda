@@ -185,7 +185,7 @@ test( 'SEC-04: Consenso com discussão não encerrada não abre o formulário', 
 	await a.esperar( 60 );
 
 	assert.strictEqual( a.$( '.ronda-dialog' ).length, 0 );
-	assert.match( a.notificacoes.join( ' ' ), /não está marcada como encerrada/ );
+	assert.match( a.notificacoes.join( ' ' ), /e não encerrada/ );
 	assert.strictEqual( a.escritas().length, 0 );
 } );
 

@@ -7,10 +7,11 @@ Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada
 - **Mover numa página do domínio MediaWiki:** o domínio não aparecia na lista, que ficava sem seleção, e o destino ia para o domínio principal. Agora o domínio da própria página sempre aparece, e o MediaWiki fica disponível para quem edita a interface.
 
 ## 0.22.0 — 24/12/2026
-- **Configuração inicial:** uma janela com as escolhas que mudam o que se vê logo de saída: tema (com prévia), onde aparecem os links rápidos de reversão e as confirmações, vigilância das páginas editadas, filas administrativas e modo de simulação. Monta-se pelas permissões da conta: quem não edita não vê a reversão, e as filas são só as que a conta pode usar. Abre pela faixa de boas-vindas (**Configurar em 1 minuto**, no lugar de "Abrir preferências"), pelo meta-painel e pela paleta. Sempre com a configuração atual. Quem já usava o Ronda recebe a oferta na faixa de novidades (**Revisar a configuração**) e no meta-painel, em destaque, até salvar ou dispensar com **Usar os padrões**; aí a marca sai da conta.
+- **Configuração inicial:** tema (com prévia), links rápidos de reversão e confirmações, vigilância, filas administrativas e simulação numa janela, montada pelas permissões da conta e aberta com a configuração atual. Na faixa de boas-vindas (**Configurar em 1 minuto**), no meta-painel e na paleta.
+- Quem já usava o Ronda recebe a oferta (**Revisar a configuração**) na faixa de novidades e no meta-painel até salvar ou usar os padrões.
 
 ## 0.21.3 — 23/12/2026
-- **Painel do usuário:** ligações que o FastButtons tinha e o Ronda não: **contador de edições** e **páginas criadas** no XTools e, para contas, **direito ao voto**.
+- **Painel do usuário:** contador de edições e páginas criadas (XTools) e, para contas registradas, direito ao voto.
 
 ## 0.21.2 — 22/12/2026
 Correções dos achados P2 da auditoria estrutural ([AUDITORIA.md](AUDITORIA.md)).
@@ -41,27 +42,24 @@ Correções da auditoria estrutural (detalhes em [AUDITORIA.md](AUDITORIA.md)). 
 - **Tema com endereço inválido** não impede mais a barra de aparecer (A-13).
 
 ## 0.21.0 — 22/12/2026
-Temas sem lista fixa no código, e para qualquer estilo de página.
-- **Automático (pelas cores da página):** lê o fundo e a cor do texto que a página mostra e pinta o Ronda com eles, claro ou escuro como a página. Resolve quem usa um CSS próprio ou um gadget de modo escuro que não usam as cores do Codex: com o Padrão, o Ronda ficava claro numa página escura (e, nos painéis, com texto branco sobre branco). Lê de novo quando o skin troca de modo; numa página invertida por filtro, fica como o Padrão.
-- **Padrão claro e Padrão escuro:** o tema padrão com o modo fixo, qualquer que seja o da wiki.
-- **Outra folha de estilo:** qualquer folha, pelo nome de uma página desta wiki ou pelo endereço de uma página de qualquer site da Wikimedia (outros sites não são carregados, por privacidade). Por padrão vem por cima do estilo do Ronda; desmarcando a opção, fica só a folha. Classe `ronda-tema-personalizado` em `<html>`.
-- **A lista de temas vem da wiki** (`Ronda-temas.json`, gerado de `temas/temas.json`): um tema novo entra sem versão nova do Ronda, e pode morar em qualquer página.
-- O Padrão continua seguindo o modo do skin (as cores do Codex). Os embutidos não carregam arquivo.
+- **Automático:** usa as cores que a página mostra; para CSS próprio ou gadget de modo escuro sem as cores do Codex. Acompanha a troca de modo do skin.
+- **Padrão claro** e **Padrão escuro:** o Padrão com o modo fixo.
+- **Outra folha de estilo:** uma página desta wiki ou de qualquer site da Wikimedia, por cima do estilo do Ronda ou sozinha. Classe `ronda-tema-personalizado`.
+- **Lista de temas na wiki** (`Ronda-temas.json`, de `temas/temas.json`): tema novo sem versão nova.
 
 ## 0.20.1 — 22/12/2026
-- **Mudanças recentes e páginas vigiadas agrupadas por página:** os links rápidos (reverter, +comentário, reverter todas, desfazer) apareciam numa linha à parte, embaixo e à esquerda de cada edição: com o agrupamento, cada linha é uma tabela, e os links eram postos soltos nela. Agora vão na célula do conteúdo da linha (num grupo, na do resumo).
+- **MR e vigiadas agrupadas:** os links rápidos ficam na linha da edição, não numa linha à parte.
 
 ## 0.20.0 — 22/12/2026
-- **Avisar: boas-vindas no topo da discussão**, como no FastButtons e no Reversão e Avisos. Antes, entravam no fim, junto com o aviso. Os avisos continuam no fim.
-- **Boas-vindas nos avisos dos painéis** (Eliminação rápida, semirrápida, Consenso e Manutenção): quando a página de discussão de quem vai receber o aviso ainda não existe, o painel oferece "Mandar mensagem de boas-vindas" (já marcada). As boas-vindas entram no topo, antes do aviso; se a discussão for criada nesse meio-tempo, vai só o aviso.
-- **Avisar na própria discussão do usuário:** ao terminar, o botão é "Recarregar a página" (para ver o aviso), no lugar de "Abrir a discussão do usuário". Numa subpágina da discussão, continua abrindo a discussão.
+- **Avisar:** boas-vindas no topo da discussão; o aviso continua no fim.
+- **Boas-vindas nos avisos** da ER, ESR, Consenso e Manutenção, quando a discussão de quem recebe ainda não existe.
+- **Avisar na própria discussão do usuário:** termina com "Recarregar a página".
 
 ## 0.19.4 — 22/12/2026
-- **Diff trocado sem recarregar a página** (linha do tempo do histórico e outras navegações): o Ronda guardava o diff de quando a página carregou, e "reverter", "desfazer" e "+comentário" voltavam à versão da esquerda antiga (em vez da que estava na tela), ou recusavam por ela estar longe demais. Agora o contexto acompanha o diff (`wikipage.diff`), os links do cabeçalho e a barra são refeitos, e um link que ficou do diff anterior não age: avisa e se atualiza.
+- **Diff trocado sem recarregar** (linha do tempo do histórico): o contexto, os links e a barra acompanham o diff da tela; um link do diff anterior não age.
 
 ## 0.19.3 — 22/12/2026
-- **Diff longo:** os links do diff (reverter, desfazer, +comentário) e o Reverter buscavam só as últimas 50 edições; com a versão da esquerda antes delas, não revertiam ("use o Reverter", que tinha o mesmo limite). Agora buscam as revisões até a versão da esquerda, seguindo a continuação da API (até 5000 edições, ou 50 000 com limites altos). A restauração de versão também marca como patrulhadas todas as edições que desfaz, não só as 50 últimas.
-- Se a versão da esquerda estiver além disso, a mensagem sugere "restaurar" na versão da esquerda.
+- **Diff longo:** os links do diff e o Reverter leem as revisões até a versão da esquerda (até 5000, ou 50 000 com limites altos), não só as últimas 50. A restauração marca como patrulhadas todas as edições desfeitas.
 
 ## 0.19.2 — 22/12/2026
 - **Religar**: uma ligação cujo texto já era o título novo, como `[[Antigo|Novo]]`, virava `[[Novo|Novo]]`. Agora vira `[[Novo]]`, que mostra o mesmo texto, também com âncora (`[[Novo#Seção]]`) e com o ":" inicial (`[[:Novo]]`). Um texto diferente, mesmo só na maiúscula ou num sublinhado, é mantido.

@@ -1459,7 +1459,7 @@ function showSpeedy( ctx, page ) {
 			.append( $( '<option value=""></option>' ).text( ronda.msg( 'paginas-escolha-a-regra' ) ) );
 
 		rules.forEach( function ( r ) {
-			$( '<option></option>' ).val( r.rule ).text( r.rule + ' — ' + r.title ).appendTo( $s );
+			$( '<option></option>' ).val( r.rule ).text( r.rule + ': ' + r.title ).appendTo( $s );
 		} );
 		ronda.ui.onChange( $s, refresh );
 		return $s;
@@ -2545,7 +2545,7 @@ function vdaWidget( ctx, onSuspect ) {
 					$( '<a target="_blank" rel="noopener"></a>' ).attr( 'href', ronda.copyvioUrl( ctx.page, !engine ) )
 						.attr( 'title', ronda.msg( 'paginas-vda-abrir-consulta' ) ).addClass( 'ronda-vda-pct ronda-feed-muted' )
 						.text( ronda.msg( engine ? 'paginas-vda-sem-fontes-web' : 'paginas-vda-sem-fontes' ) ),
-					!engine ? [ document.createTextNode( ' — ' ), $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'paginas-vda-tente-web' ) ).on( 'click', function ( e ) {
+					!engine ? [ document.createTextNode( ' · ' ), $( '<a href="#" role="button"></a>' ).text( ronda.msg( 'paginas-vda-tente-web' ) ).on( 'click', function ( e ) {
 						e.preventDefault();
 						run( true );
 					} ) ] : null,
@@ -2560,7 +2560,7 @@ function vdaWidget( ctx, onSuspect ) {
 					.attr( 'title', ronda.msg( 'paginas-vda-abrir-consulta' ) )
 					.addClass( 'ronda-vda-pct ' + ( v.level === 'suspected' ? 'ronda-bad' : v.level === 'possible' ? 'ronda-up-hot' : 'ronda-ok' ) )
 					.text( ronda.msg( 'paginas-vda-resultado', v.pct, ( v.level === 'suspected' ? ronda.msg( 'paginas-vda-suspeito' ) : v.level === 'possible' ? ronda.msg( 'paginas-vda-possivel' ) : ronda.msg( 'paginas-vda-nenhum' ) ) ) ),
-				v.url ? [ document.createTextNode( ' — ' ), $( '<a target="_blank" rel="noopener nofollow"></a>' ).attr( 'href', v.url ).text( v.url.replace( /^https?:\/\/(www\.)?/, '' ).slice( 0, 60 ) ) ] : null,
+				v.url ? [ document.createTextNode( ' · ' ), $( '<a target="_blank" rel="noopener nofollow"></a>' ).attr( 'href', v.url ).text( v.url.replace( /^https?:\/\/(www\.)?/, '' ).slice( 0, 60 ) ) ] : null,
 				$( '<span class="ronda-feed-muted"></span>' ).text( ' (' + ronda.msg( engine ? 'paginas-vda-com-web' : 'paginas-vda-so-links', v.sources ) +
 					( v.cached ? ronda.msg( 'paginas-vda-cache' ) : '' ) + ')' ),
 				vdaCredit()
@@ -3423,7 +3423,7 @@ function openRedirect( ctx ) {
 	}
 
 	$dlg = ronda.ui.dialog( {
-		title: '#R — ' + ctx.page,
+		title: '#R: ' + ctx.page,
 		width: 520,
 		content: $( '<div></div>' ).append(
 			ctx.exists ? ronda.ui.message( 'highlight', ronda.msg( 'paginas-todo-o-conteudo-atual-da-pagina' ) ) : null,
@@ -4522,7 +4522,7 @@ function renderInfo( $panel, ctx, data ) {
 
 			addTo( $reverts, $( '<span></span>' ).toggleClass( 'ronda-bad', war ).append(
 				a( mw.util.getUrl( 'Special:Contributions/' + x.user ), x.user ),
-				document.createTextNode( ': ' + x.n + ( war ? ' — ' + ronda.msg( 'paginas-info-reversoes-guerra' ) : '' ) ) ) );
+				document.createTextNode( ': ' + x.n + ( war ? ' · ' + ronda.msg( 'paginas-info-reversoes-guerra' ) : '' ) ) ) );
 		} );
 
 		// Conteúdo e qualidade
@@ -4708,7 +4708,7 @@ function markRecreation( ctx ) {
 		// O motivo do selo também na dica do botão
 		$btn.toggleClass( 'ronda-btn-alert', !!rec )
 			.attr( 'data-alerta', rec ? ronda.msg( 'paginas-info-recriada-curto' ) : null )
-			.attr( 'title', ( mod && mod.title || '' ) + ( rec ? ' — ! ' + ronda.msg( 'paginas-info-recriada-curto' ) : '' ) );
+			.attr( 'title', ( mod && mod.title || '' ) + ( rec ? ' · ! ' + ronda.msg( 'paginas-info-recriada-curto' ) : '' ) );
 	} );
 }
 
@@ -5156,7 +5156,7 @@ function openImpugn( ctx ) {
 		}
 
 		// Marcação atual: regra ou justificativa, quem marcou e quando
-		$head.append( $( '<strong></strong>' ).text( k.label ), reasonOf( tags[ 0 ] ) ? ' — ' + reasonOf( tags[ 0 ] ).slice( 0, 300 ) : '' );
+		$head.append( $( '<strong></strong>' ).text( k.label ), reasonOf( tags[ 0 ] ) ? ' · ' + reasonOf( tags[ 0 ] ).slice( 0, 300 ) : '' );
 		if ( kind === 'esr' && ronda.esr.current() ) {
 			$head.append( $( '<div class="ronda-imp-prazo"></div>' ).text( ronda.msg( 'paginas-info-esr', ronda.esr.label( ronda.esr.current() ) ) ) );
 		}
@@ -5336,7 +5336,7 @@ function declineDialog( ctx, info ) {
 			return;
 		}
 
-		$head.append( $( '<strong></strong>' ).text( 'ER' ), rule ? ' — ' + rule.slice( 0, 300 ) : '' );
+		$head.append( $( '<strong></strong>' ).text( 'ER' ), rule ? ' · ' + rule.slice( 0, 300 ) : '' );
 		if ( info.user ) {
 			$head.append( $( '<div></div>' ).append(
 				ronda.msg( 'paginas-imp-marcada-por' ) + ' ',

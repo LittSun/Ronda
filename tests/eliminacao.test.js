@@ -109,13 +109,13 @@ test( 'Verificar cópia: só com clique; primeiro só os links (sem a cota), a b
 	await a.ate( () => /sem indício/.test( $w.text() ) );
 	assert.strictEqual( pedidos[ 0 ].use_engine, 0 );
 	assert.strictEqual( pedidos[ 0 ].action, 'search' );
-	assert.match( $w.text(), /10% — sem indício de cópia/ );
+	assert.match( $w.text(), /10% · sem indício de cópia/ );
 	assert.match( $w.find( '.ronda-vda-out a' ).first().attr( 'href' ), /copyvios\.toolforge\.org\/\?.*use_engine=0/, 'o resultado abre a mesma consulta' );
 
 	$w.find( 'a[role=button]' ).eq( 1 ).trigger( 'click' );
 	await a.ate( () => /suspeita/.test( $w.text() ) );
 	assert.strictEqual( pedidos[ 1 ].use_engine, 1 );
-	assert.match( $w.text(), /82% — cópia suspeita — exemplo\.com\/texto/ );
+	assert.match( $w.text(), /82% · cópia suspeita · exemplo\.com\/texto/ );
 	assert.match( $w.text(), /com busca na web: 1 fonte\(s\), resultado guardado pela ferramenta/ );
 	assert.match( $w.text(), /via Earwig's Copyvio Detector, de The Earwig/ );
 	assert.strictEqual( $w.find( '.ronda-vda-via a' ).attr( 'href' ), 'https://copyvios.toolforge.org/' );
@@ -137,15 +137,15 @@ test( 'Verificar cópia: erro da ferramenta aparece no lugar do resultado', asyn
 	assert.match( $w.text(), /não foi possível verificar: página não encontrada/ );
 } );
 
-test( 'Verificar cópia: sem nenhuma fonte comparada, não diz "0% — sem indício"; oferece a busca na web', async () => {
+test( 'Verificar cópia: sem nenhuma fonte comparada, não diz "0% · sem indício"; oferece a busca na web', async () => {
 	const a = criar( { ctx: { type: 'view', ns: 0, page: 'Teste', title: 'Teste', exists: true },
 		ajax: ( o ) => ( /copyvios/.test( o.url ) ? { status: 'ok', meta: {}, best: { url: null, confidence: 0, violation: 'none' }, sources: [] } : undefined ) } );
 	const $w = a.ronda.copyvio.widget( a.ronda.ctx );
 
 	$w.find( 'a[role=button]' ).first().trigger( 'click' );
 	await a.ate( () => /nenhuma fonte/.test( $w.text() ) );
-	assert.doesNotMatch( $w.text(), /0% — sem indício/ );
-	assert.match( $w.text(), /nenhuma fonte comparada: a ferramenta não conseguiu ler nenhum link externo da página — buscar na web/ );
+	assert.doesNotMatch( $w.text(), /0% · sem indício/ );
+	assert.match( $w.text(), /nenhuma fonte comparada: a ferramenta não conseguiu ler nenhum link externo da página · buscar na web/ );
 } );
 
 test( 'ER: aviso ao criador obrigatório nas regras comuns; opcional nas técnicas (marcado ou não); nenhum na G7', async () => {
