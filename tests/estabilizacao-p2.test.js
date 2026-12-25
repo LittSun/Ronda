@@ -264,6 +264,26 @@ async function carregar( servidor ) {
 	const dom = new JSDOM( '<!doctype html><body></body>', { runScripts: 'outside-only', url: 'https://pt.wikipedia.org/wiki/X' } );
 	const w = dom.window;
 	const pedidos = [], avisos = [];
+	// Temporizadores curtos pendentes (passos do jQuery Deferred): a espera no fim acaba
+	// quando não há nenhum, e não depois de um tempo fixo, que falhava em máquina carregada
+	const curtos = new Set();
+	const st = w.setTimeout.bind( w ), ct = w.clearTimeout.bind( w );
+
+	w.setTimeout = ( fn, ms, ...args ) => {
+		const id = st( () => {
+			curtos.delete( id );
+			fn( ...args );
+		}, ms );
+
+		if ( !( ms > 100 ) ) {
+			curtos.add( id );
+		}
+		return id;
+	};
+	w.clearTimeout = ( id ) => {
+		curtos.delete( id );
+		ct( id );
+	};
 
 	w.eval( fs.readFileSync( require.resolve( 'jquery/dist/jquery.js' ), 'utf8' ) );
 	w.jQuery.globalEval = ( code ) => w.eval( code ); // o jsdom não executa <script> inserido
@@ -277,7 +297,11 @@ async function carregar( servidor ) {
 	};
 	w.mw = { config: { get: () => '/w/index.php' }, loader: { load() {}, using: () => w.jQuery.Deferred().resolve().promise() }, notify: ( m ) => avisos.push( m ) };
 	w.eval( fs.readFileSync( path.join( SRC, 'Ronda-loader.js' ), 'utf8' ) );
-	await new Promise( ( ok ) => setTimeout( ok, 80 ) );
+	await new Promise( ( ok ) => setTimeout( ok, 30 ) );
+	for ( let quietos = 0, fim = Date.now() + 3000; quietos < 2 && Date.now() < fim; ) {
+		quietos = curtos.size ? 0 : quietos + 1;
+		await new Promise( ( ok ) => setTimeout( ok, 10 ) );
+	}
 	return { w: w, pedidos: pedidos, avisos: avisos };
 }
 
