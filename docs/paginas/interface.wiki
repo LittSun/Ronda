@@ -68,7 +68,7 @@ Clicar no nome '''Ronda''', no início da barra, abre o meta-painel, com:
 * '''Informar erro''': publica o relato numa seção nova de [[Usuário Discussão:Little Sunshine/Ronda]], com informações técnicas opcionais (versão, página, tema, navegador, erros recentes e o estado do carregamento);
 * '''Diagnóstico''' e '''Forçar atualização do Ronda''': veja [[Usuário:Little Sunshine/Ronda/Problemas|Problemas]].
 
-'''Novidades e boas-vindas.''' Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções. Depois de cada atualização, uma faixa com as novidades se abre sozinha uma vez, só com as versões que você ainda não viu, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências › Geral'''.
+'''Novidades e boas-vindas.''' Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções e oferece '''Configurar em 1 minuto''' (veja [[#Configuração inicial|Configuração inicial]]). Depois de cada atualização, uma faixa com as novidades se abre sozinha uma vez, só com as versões que você ainda não viu, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências › Geral'''.
 
 == Paleta de comandos ==
 Pressione '''Ctrl+K''' (no Mac, '''Cmd+K''') em qualquer página para abrir a paleta: digite o que quer fazer ("rev", "avisar", "alertas", "tema"…) e pressione Enter. A lista traz só o que vale na página atual: os botões do Ronda (inclusive os guardados no menu '''Mais''' ou escondidos), cada fila, '''Desfazer''' (quando houver), as preferências, o meta-painel, ligar ou desligar a simulação, a documentação, '''Informar erro''', '''Diagnóstico''', '''Forçar atualização do Ronda''' e a troca de tema. Os comandos mais usados sobem na lista. ↑ e ↓ escolhem, Esc fecha.
@@ -92,6 +92,17 @@ Os atalhos das diferenças (Alt+Shift+1 para reverter, A para avisar e outros) f
 '''Histórico de ações.''' No meta-painel e na paleta, '''Histórico de ações''' lista as últimas 50 ações gravadas pelo Ronda com a sua conta neste navegador (edições, reversões, eliminações, restauros, proteções, bloqueios, moções e patrulhas), da mais recente para a mais antiga, com a página ou o usuário, o diff e o resumo. Não expira; '''Limpar o histórico''' apaga a lista. Nada é registrado no modo de simulação.
 
 '''Rascunhos.''' Em Consenso, ESR, Pedido, Impugnar e Informar erro, o texto digitado fica guardado no navegador por 7 dias e volta se a janela fechar ou a página recarregar; ao concluir, o rascunho é apagado. A notificação de rascunho recuperado tem '''Descartar'''.
+
+== Configuração inicial ==
+'''Configuração inicial''', no meta-painel e na paleta de comandos (e '''Configurar em 1 minuto''', na faixa de boas-vindas), reúne numa janela só as escolhas que mudam o que se vê logo de saída. Os valores vêm marcados com os padrões (ou com o que você já salvou):
+* '''Aparência:''' o tema, com prévia ao vivo;
+* '''Reversão''' (para quem pode editar): onde aparecem os links rápidos de reversão (diffs e versões antigas, histórico, contribuições, mudanças recentes e páginas vigiadas), se a reversão pede confirmação e se o Avisar abre depois de "reverter todas";
+* '''Vigilância:''' o que fazer com as páginas que o Ronda edita (seguir as preferências do MediaWiki, sempre vigiar, não mudar ou deixar de vigiar);
+* '''Filas administrativas''' (só as que a conta pode usar): quais aparecem no botão Filas;
+* '''Experimentar:''' o modo de simulação.
+'''Salvar''' grava as escolhas como preferências e recarrega a página; '''Usar os padrões''' fecha sem mudar nada. Nos dois casos, a faixa de boas-vindas não volta. Fechar a janela (× ou Esc) desfaz a prévia do tema e mantém a faixa. O resto fica em '''Ver todas as preferências'''.
+
+A janela sempre abre com a configuração atual: quem já ajustou o Ronda vê as próprias escolhas, não os padrões. Para quem já usava o Ronda antes dela, a faixa de novidades oferece '''Revisar a configuração''', e o item fica em destaque no meta-painel, com o selo '''novo''', até que a configuração seja salva ou dispensada com '''Usar os padrões'''. Fechar a janela não conta.
 
 == Preferências ==
 '''Preferências…''', no meta-painel, abre as opções em abas, cada uma com uma frase sobre o que ajusta. O campo de busca no topo procura em todas as abas de uma vez e mostra só as opções com o texto digitado (por exemplo, "vigiar", "filtro" ou "atalho"). As preferências ficam salvas na conta e valem em qualquer navegador.

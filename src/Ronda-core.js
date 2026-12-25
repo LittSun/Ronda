@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.21.2',
+		version: '0.22.0',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -5029,6 +5029,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '0.22.0', 'Configuração inicial: tema, links de reversão, vigilância, filas e simulação numa janela só (meta-painel › Configuração inicial)' ],
+		[ '0.21.3', 'Painel do usuário: contador de edições e páginas criadas (XTools) e direito ao voto' ],
 		[ '0.21.2', 'Avisar, Lote e outros: se uma etapa falhar, o Ronda diz quantas e oferece "Tentar de novo", em vez de "Concluído"' ],
 		[ '0.21.2', 'Lote: até 500 páginas criadas por um usuário ou digitadas, com aviso quando há mais' ],
 		[ '0.21.2', 'Lote › Proteger mantém as outras proteções da página, como a de carregamento de ficheiros' ],
@@ -5681,6 +5683,10 @@ ronda.openMeta = function () {
 		}() );
 
 		item( ronda.msg( 'core-meta-preferencias' ), ronda.openPreferences, true );
+		// Pendente (quem já usava o Ronda e ainda não fez): em destaque, com "novo"
+		item( ronda.msg( 'core-config-titulo' ) + ( setupPending() ? ' · ' + ronda.msg( 'core-novidades-selo' ) : '' ), function () {
+			ronda.setup.open();
+		}, setupPending() );
 		item( ronda.msg( 'core-paleta-meta', ronda.palette.keyLabel() ), ronda.palette.open );
 		item( ronda.msg( 'core-hist-titulo' ), ronda.history.open );
 		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
@@ -5738,6 +5744,7 @@ function showNews( $bar ) {
 		$bar.hasClass( 'ronda-collapsed' ) || $bar.css( 'display' ) === 'none' ) {
 		return;
 	}
+	markSetupPending( seen );
 	saveOption( ronda.NEWS_OPTION, ronda.version );
 	// Só as versões que a pessoa ainda não viu (todas, se nunca viu nenhuma)
 	groups = newsGroups( seen && compareVersions( seen, ronda.version ) < 0 ? seen : null );
@@ -5751,6 +5758,7 @@ function showNews( $bar ) {
 				? ronda.msg( 'core-novidades-desde', groups[ groups.length - 1 ].version, ronda.version )
 				: ronda.msg( 'core-novidades-da-versao', ronda.version ) ),
 			newsList( groups ),
+			setupOffer(),
 			$( '<div class="ronda-news-actions"></div>' ).append(
 				$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version )
 					.text( ronda.msg( 'core-novidades-historico' ) )
@@ -5769,6 +5777,52 @@ function showNews( $bar ) {
 	} );
 }
 
+/*
+ * Quem já usava o Ronda antes da configuração inicial (viu novidades de uma versão
+ * anterior a SETUP_SINCE) ganha a opção SETUP_OPTION = 'pendente' quando as novidades
+ * chegam. Enquanto ela existe, a faixa de novidades e o meta-painel oferecem a
+ * configuração; salvar ou "Usar os padrões" apagam a opção (fechar a janela, não).
+ * Quem é novo passa pelas boas-vindas, que já têm o botão, e nunca a recebe.
+ */
+ronda.SETUP_OPTION = 'userjs-ronda-configuracao';
+ronda.SETUP_SINCE = '0.22.0';
+
+function setupPending() {
+	return mw.user.options.get( ronda.SETUP_OPTION ) === 'pendente';
+}
+
+/** Chamada quando a faixa de novidades vai aparecer, com a última versão vista antes */
+function markSetupPending( seen ) {
+	if ( seen && compareVersions( seen, ronda.SETUP_SINCE ) < 0 && !mw.user.options.get( ronda.SETUP_OPTION ) ) {
+		saveOption( ronda.SETUP_OPTION, 'pendente' );
+	}
+}
+
+/** Feita ou descartada: a opção sai da conta */
+function setupDone() {
+	return mw.user.options.get( ronda.SETUP_OPTION ) ? saveOption( ronda.SETUP_OPTION, null ) : $.Deferred().resolve().promise();
+}
+
+function setupOffer() {
+	var $offer;
+
+	if ( !setupPending() ) {
+		return null;
+	}
+	$offer = $( '<div class="ronda-news-config"></div>' ).append(
+		$( '<span></span>' ).text( ronda.msg( 'core-config-oferta' ) + ' ' ),
+		$( '<button type="button" class="ui-priority-primary ui-button-blue"></button>' )
+			.text( ronda.msg( 'core-config-oferta-botao' ) )
+			.button()
+			.on( 'click', function () {
+				ronda.setup.open().then( function () {
+					$offer.remove();
+				} );
+			} )
+	);
+	return $offer;
+}
+
 ronda.meta = { environment: environment, showNews: showNews };
 
 /*
@@ -5778,6 +5832,15 @@ ronda.meta = { environment: environment, showNews: showNews };
  */
 ronda.WELCOME_OPTION = 'userjs-ronda-boasvindas';
 ronda.DOC_PAGE = 'Usuário:Little Sunshine/Ronda';
+
+/** A faixa não volta; quem acabou de conhecer o Ronda não precisa das novidades desta versão */
+function welcomeDone() {
+	return $.when(
+		saveOption( ronda.WELCOME_OPTION, '1' ),
+		saveOption( ronda.NEWS_OPTION, ronda.version ),
+		saveOption( ronda.NEWS_READ_OPTION, ronda.version )
+	);
+}
 
 function addWelcome( $bar ) {
 	var $strip;
@@ -5792,21 +5855,20 @@ function addWelcome( $bar ) {
 	}
 	function dismiss() {
 		$strip.remove();
-		saveOption( ronda.WELCOME_OPTION, '1' );
-		// Quem acabou de conhecer o Ronda não precisa das novidades desta versão
-		saveOption( ronda.NEWS_OPTION, ronda.version );
-		saveOption( ronda.NEWS_READ_OPTION, ronda.version );
+		welcomeDone();
 	}
 
 	$strip = $( '<div class="ronda-welcome ui-state-highlight ui-corner-all"></div>' ).append(
 		$( '<p></p>' ).text( ronda.msg( 'core-boasvindas-texto' ) + ' ' + ronda.msg( 'core-boasvindas-onde-meta' ) ),
 		$( '<div class="ronda-welcome-actions"></div>' ).append(
 			$( '<button type="button" class="ui-priority-primary ui-button-blue"></button>' )
-				.text( ronda.msg( 'core-boasvindas-abrir' ) )
+				.text( ronda.msg( 'core-boasvindas-configurar' ) )
 				.button()
 				.on( 'click', function () {
-					dismiss();
-					ronda.openPreferences();
+					// A faixa só sai quando a configuração é salva ou dispensada
+					ronda.setup.open().then( function () {
+						$strip.remove();
+					} );
 				} ),
 			$( '<a target="_blank"></a>' )
 				.attr( 'href', mw.util.getUrl( ronda.DOC_PAGE ) )
@@ -5824,6 +5886,205 @@ function addWelcome( $bar ) {
 }
 
 ronda.welcome = { show: addWelcome };
+
+/*
+ * Configuração inicial: as poucas escolhas que mudam o que se vê logo de saída, montadas
+ * pelas permissões da conta (quem não edita não vê a reversão; as filas administrativas,
+ * só as que a conta pode usar). Os textos e os padrões vêm de ronda.PREFS e de
+ * ronda.defaults; o resultado é gravado como preferências normais.
+ * open() resolve quando a configuração é salva ou dispensada ("Usar os padrões");
+ * fechar a janela (× ou Esc) não resolve, e a faixa de boas-vindas continua.
+ */
+ronda.SETUP_LINKS = [ 'diff', 'history', 'contribs', 'recentchanges', 'watchlist' ];
+ronda.SETUP_QUEUES = [ [ 'er', 'delete' ], [ 'esr', 'delete' ], [ 'unblock', 'block' ], [ 'protection', 'protect' ],
+	[ 'undelete', 'undelete' ], [ 'vandalism', 'block' ], [ 'incident', 'block' ] ];
+
+function prefLabel( path ) {
+	var f = ronda.PREFS.filter( function ( x ) {
+		return Array.isArray( x ) && x[ 0 ] === path;
+	} )[ 0 ];
+
+	return f ? f[ 1 ] : path;
+}
+
+function prefChoices( path ) {
+	var f = ronda.PREFS.filter( function ( x ) {
+		return Array.isArray( x ) && x[ 0 ] === path;
+	} )[ 0 ];
+
+	return f && f[ 3 ] ? ( typeof f[ 3 ] === 'function' ? f[ 3 ]() : f[ 3 ] ) : [];
+}
+
+function openSetup() {
+	var done = $.Deferred(),
+		base = $.extend( true, {}, ronda.defaults, ronda.savedPrefs ),
+		start = { theme: ronda.config.theme || '', sheet: ronda.config.themeSheet || '', base: ronda.config.themeBase !== false },
+		checks = {},
+		finished = false,
+		$content = $( '<div class="ronda-setup"></div>' ),
+		$theme, $watch, $dlg, queues;
+
+	function group( title, note ) {
+		var $fs = $( '<fieldset class="ui-widget-content ui-corner-all"></fieldset>' )
+			.append( $( '<legend></legend>' ).text( title ) );
+
+		if ( note ) {
+			$fs.append( $( '<p class="ronda-pref-nota"></p>' ).text( note ) );
+		}
+		return $fs.appendTo( $content );
+	}
+	function check( $fs, path, label ) {
+		var cb = ronda.ui.checkbox( label || prefLabel( path ), !!getPath( base, path ) );
+
+		cb.$input.attr( 'data-pref', path );
+		checks[ path ] = cb;
+		$fs.append( cb.$element );
+	}
+	function select( $fs, path, choices, value ) {
+		var $s = $( '<select></select>' ).attr( 'data-pref', path );
+
+		choices.forEach( function ( o ) {
+			$( '<option></option>' ).val( o[ 0 ] ).text( o[ 1 ] ).appendTo( $s );
+		} );
+		$s.val( value );
+		$fs.append( ronda.ui.row( prefLabel( path ), $s ) );
+		return $s;
+	}
+	function listedSheet( id ) {
+		var t = ronda.themeList.filter( function ( x ) {
+			return x[ 0 ] === id;
+		} )[ 0 ];
+
+		return t && t[ 2 ] || '';
+	}
+	function themeChoices() {
+		return ronda.themes().filter( function ( t ) {
+			return t[ 0 ] !== 'personalizado' || start.theme === 'personalizado';
+		} );
+	}
+	function preview() {
+		var id = $theme.val();
+
+		ronda.applyTheme( id, id === 'personalizado' ? start.sheet : listedSheet( id ), id === 'personalizado' ? start.base : true );
+	}
+	function restoreTheme() {
+		ronda.applyTheme( start.theme, start.sheet, start.base );
+	}
+	function changes() {
+		var out = {},
+			id = $theme.val();
+
+		Object.keys( checks ).forEach( function ( path ) {
+			out[ path ] = checks[ path ].isChecked();
+		} );
+		out.watchlist = $watch.val();
+		if ( id !== start.theme ) {
+			out.theme = id;
+			out.themeSheet = listedSheet( id );
+		}
+		return out;
+	}
+
+	$content.append( $( '<p></p>' ).text( ronda.msg( 'core-config-intro' ) ) );
+
+	// Aparência: o tema, com prévia ao vivo
+	$theme = select( group( ronda.msg( 'core-config-aparencia' ) ), 'theme', themeChoices(), start.theme ).on( 'change', preview );
+	ronda.loadThemeList().then( function () {
+		var cur = $theme.val();
+
+		$theme.empty();
+		themeChoices().forEach( function ( o ) {
+			$( '<option></option>' ).val( o[ 0 ] ).text( o[ 1 ] ).appendTo( $theme );
+		} );
+		$theme.val( cur );
+	} );
+
+	// Reversão: onde ficam os links rápidos e o que acontece ao usá-los
+	if ( ronda.can( 'edit' ) ) {
+		( function ( $fs ) {
+			var labels = {
+				diff: ronda.msg( 'core-config-links-diff' ),
+				history: ronda.msg( 'core-config-links-history' ),
+				contribs: ronda.msg( 'core-config-links-contribs' ),
+				recentchanges: ronda.msg( 'core-config-links-recentchanges' ),
+				watchlist: ronda.msg( 'core-config-links-watchlist' )
+			};
+
+			ronda.SETUP_LINKS.forEach( function ( k ) {
+				check( $fs, 'revert.links.' + k, labels[ k ] );
+			} );
+			$fs.append( $( '<p class="ronda-pref-nota"></p>' ).text( ronda.msg( 'core-config-reversao-depois' ) ) );
+			check( $fs, 'revert.confirm' );
+			check( $fs, 'revert.vandalWarn' );
+		}( group( ronda.msg( 'core-config-reversao' ), ronda.msg( 'core-config-reversao-nota' ) ) ) );
+	}
+
+	// Vigilância das páginas que o Ronda edita
+	$watch = select( group( ronda.msg( 'core-config-vigilancia' ), ronda.msg( 'core-config-vigilancia-nota' ) ),
+		'watchlist', prefChoices( 'watchlist' ), base.watchlist );
+
+	// Filas administrativas: só as que a conta pode usar
+	queues = ronda.SETUP_QUEUES.filter( function ( q ) {
+		return ronda.can( q[ 1 ] );
+	} );
+	if ( queues.length ) {
+		( function ( $fs ) {
+			queues.forEach( function ( q ) {
+				check( $fs, 'adminQueues.' + q[ 0 ] );
+			} );
+		}( group( ronda.msg( 'core-config-filas' ), ronda.msg( 'core-config-filas-nota' ) ) ) );
+	}
+
+	// Experimentar sem gravar
+	check( group( ronda.msg( 'core-config-experimentar' ), ronda.msg( 'core-config-experimentar-nota' ) ), 'dryRun' );
+
+	$content.append( $( '<p class="ronda-setup-todas"></p>' ).append(
+		$( '<a href="#"></a>' ).text( ronda.msg( 'core-config-todas' ) ).on( 'click', function ( e ) {
+			e.preventDefault();
+			ronda.ui.close( $dlg );
+			ronda.openPreferences();
+		} ) ) );
+
+	$dlg = ronda.ui.dialog( {
+		title: ronda.msg( 'core-config-titulo' ),
+		content: $content,
+		width: 560,
+		buttons: [ {
+			text: ronda.msg( 'core-config-salvar' ),
+			'class': 'ui-priority-primary ui-button-blue',
+			click: function () {
+				var c = changes();
+
+				finished = true;
+				ronda.ui.close( $dlg );
+				done.resolve( c );
+				// A faixa sai antes; as preferências gravadas recarregam a página
+				$.when( welcomeDone(), setupDone() ).always( function () {
+					savePrefs( c );
+				} );
+			}
+		}, {
+			text: ronda.msg( 'core-config-padroes' ),
+			click: function () {
+				finished = true;
+				restoreTheme();
+				ronda.ui.close( $dlg );
+				done.resolve( null );
+				setupDone();
+				welcomeDone();
+			}
+		} ]
+	} );
+	$dlg.on( 'dialogclose', function () {
+		if ( !finished ) {
+			restoreTheme();
+			done.reject();
+		}
+	} );
+	return done.promise();
+}
+
+ronda.setup = { open: openSetup };
 
 /*
  * Cache de promessas por chave: a primeira chamada busca, as seguintes reaproveitam.
@@ -6056,6 +6317,9 @@ ronda.palette = ( function () {
 		}
 		list.push(
 			{ id: 'prefs', label: ronda.msg( 'core-meta-preferencias' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openPreferences },
+			{ id: 'configuracao', label: ronda.msg( 'core-config-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: function () {
+				ronda.setup.open();
+			} },
 			{ id: 'meta', label: ronda.msg( 'core-paleta-meta-painel' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openMeta },
 			{ id: 'historico-acoes', label: ronda.msg( 'core-hist-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.history.open },
 			{ id: 'simulacao', label: ronda.msg( ronda.config.dryRun ? 'core-paleta-simulacao-desligar' : 'core-paleta-simulacao-ligar' ),

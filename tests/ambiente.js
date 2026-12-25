@@ -45,7 +45,7 @@ function criar( opts ) {
 	const config = Object.assign( {
 		wgFormattedNamespaces: { '-1': 'Especial', 0: '', 1: 'Discussão', 2: 'Usuário(a)', 3: 'Usuário(a) Discussão',
 			4: 'Wikipédia', 5: 'Wikipédia Discussão', 6: 'Ficheiro', 10: 'Predefinição', 14: 'Categoria' },
-		wgUserName: user, wgContentLanguage: 'pt', wgDBname: 'ptwiki', wgNamespaceNumber: 0, wgPageName: 'Teste',
+		wgUserName: user, wgContentLanguage: 'pt', wgDBname: 'ptwiki', wgServerName: 'pt.wikipedia.org', wgNamespaceNumber: 0, wgPageName: 'Teste',
 		wgTitle: 'Teste', wgAction: 'view', wgCanonicalSpecialPageName: false, wgIsProbablyEditable: true,
 		wgArticleId: 1, wgCurRevisionId: 10, wgRevisionId: 10, wgMainPageTitle: 'Página principal',
 		wgUserGroups: [ '*', 'user' ]

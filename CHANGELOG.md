@@ -3,6 +3,12 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 0.22.0 — 24/12/2026
+- **Configuração inicial:** uma janela com as escolhas que mudam o que se vê logo de saída: tema (com prévia), onde aparecem os links rápidos de reversão e as confirmações, vigilância das páginas editadas, filas administrativas e modo de simulação. Monta-se pelas permissões da conta: quem não edita não vê a reversão, e as filas são só as que a conta pode usar. Abre pela faixa de boas-vindas (**Configurar em 1 minuto**, no lugar de "Abrir preferências"), pelo meta-painel e pela paleta. Sempre com a configuração atual. Quem já usava o Ronda recebe a oferta na faixa de novidades (**Revisar a configuração**) e no meta-painel, em destaque, até salvar ou dispensar com **Usar os padrões**; aí a marca sai da conta.
+
+## 0.21.3 — 23/12/2026
+- **Painel do usuário:** ligações que o FastButtons tinha e o Ronda não: **contador de edições** e **páginas criadas** no XTools e, para contas, **direito ao voto**.
+
 ## 0.21.2 — 22/12/2026
 Correções dos achados P2 da auditoria estrutural ([AUDITORIA.md](AUDITORIA.md)).
 - **"Concluído" só quando tudo deu certo:** se uma etapa falhar, a notificação diz quantas. Avisar, Consenso e Mover oferecem **Tentar de novo**, como a ER e a ESR. No Mover, não se a eliminação do destino falhou: é preciso conferi-lo de novo (B-01).

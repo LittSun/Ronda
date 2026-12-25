@@ -2389,6 +2389,15 @@ function render( $panel, ctx, user, isIP, info, talk, extra, pending ) {
 	if ( !isIP ) {
 		addTo( $view, link( 'Special:CentralAuth/' + user, ronda.msg( 'patrulha-conta-global' ) ) );
 	}
+	// Ferramentas externas (XTools e, na pt.wiki, o direito ao voto)
+	addTo( $view, external( 'https://xtools.wmcloud.org/ec/' + mw.config.get( 'wgServerName' ) + '/' + encodeURIComponent( user ),
+		ronda.msg( 'patrulha-contador-edicoes' ), ronda.msg( 'patrulha-contador-edicoes-dica' ) ) );
+	addTo( $view, external( 'https://xtools.wmcloud.org/pages/' + mw.config.get( 'wgServerName' ) + '/' + encodeURIComponent( user ),
+		ronda.msg( 'patrulha-paginas-criadas-xtools' ), ronda.msg( 'patrulha-paginas-criadas-xtools-dica' ) ) );
+	if ( !isIP && mw.config.get( 'wgDBname' ) === 'ptwiki' ) {
+		addTo( $view, external( 'https://alberobot.toolforge.org/voto.php?' + $.param( { user: user } ),
+			ronda.msg( 'patrulha-direito-voto' ), ronda.msg( 'patrulha-direito-voto-dica' ) ) );
+	}
 
 	renderExtra( ctx, user, isIP, extra || {}, L );
 
