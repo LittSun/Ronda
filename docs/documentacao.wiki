@@ -1,5 +1,5 @@
 {{Wikipédia:Scripts/Ronda/Navegação}}
-{{Info/Script de usuário
+{{Info/Gadget
 |nome               = Ronda
 |descrição          = Barra de patrulha, manutenção e administração,<br/>com sugestões de marcação e Desfazer
 |logo               = Ronda word logo.svg
@@ -7,11 +7,15 @@
 |captura            = Userscript Ronda Information Panel screenshot.png
 |legenda-captura    = Captura de tela do painel de Informações do Ronda,<br/>visto por uma conta com direitos avançados
 |autor              = [[User:Little Sunshine|Little Sunshine]]
-|estado             = beta
-|temas              = Todos
+|mantenedor         = [[User:Little Sunshine|Little Sunshine]]
+|estado             = estável
+|lançado            = 25 de dezembro de 2026
+|temas              = Todos, inclusive o móvel
 |versão             = [[/Changelog#%RONDA_VERSAO%|%RONDA_VERSAO%]]
-|código             = [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
+|script             = Usuário:Little Sunshine/Scripts/Ronda-loader.js
+|script-nota        = Canal de testes: recebe as versões novas antes do gadget
 |github             = LittSun/Ronda
+|discussão          = Wikipédia Discussão:Scripts/Ronda
 }}
 O '''Ronda''' é uma barra de ferramentas, acima do título da página, que reúne as tarefas de patrulhamento, manutenção e administração da Wikipédia: reverter edições, avisar usuários, marcar páginas para manutenção ou eliminação, fazer pedidos aos administradores e, para quem tem as permissões, eliminar, bloquear, proteger e agir em lote. Ele unifica as funcionalidades do [[WP:FB|FastButtons]] e do [[WP:RA|Reversão e Avisos]] numa única plataforma de patrulha, manutenção e administração, com as mesmas predefinições e avisos da comunidade, oferecendo também vários avisos ou marcações numa só edição, operações em lote, filas de patrulha com alertas do filtro de abusos, Desfazer depois de cada ação e painéis que permitem agir sem sair da página.
 
