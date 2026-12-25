@@ -2,7 +2,7 @@
 Esta página reúne o que fazer quando algo não funciona como esperado e as dúvidas mais comuns. Se o problema continuar, use '''Informar erro''' (veja [[#Como relatar um erro|abaixo]]).
 
 == A barra não aparece ==
-* Confira se a linha de [[Usuário:Little Sunshine/Ronda#Instalação|instalação]] está na sua common.js (ou no JavaScript do tema que você usa) e se a página foi salva.
+* Confira se o gadget '''Ronda''' está marcado em [[Especial:Preferências#mw-prefsection-gadgets|Preferências › Gadgets]] ou, no script de usuário, se a linha de [[Usuário:Little Sunshine/Ronda#Instalação|instalação]] está na sua common.js (ou no JavaScript do tema que você usa) e se a página foi salva.
 * Recarregue sem o cache do navegador: Ctrl+Shift+R (no Mac, Cmd+Shift+R).
 * A barra pode ter sido recolhida: procure o link '''Ronda''' no menu de ações. Veja [[Usuário:Little Sunshine/Ronda/Interface#A barra e os botões|A barra e os botões]].
 * Erros aparecem no console do navegador, com o prefixo <code>[Ronda]</code>.
@@ -39,7 +39,7 @@ Os motivos vêm dos formulários oficiais e ficam guardados por uma semana. O bo
 
 '''Como desfaço uma ação?''' Pelo link '''Desfazer''' da notificação, por 10 minutos, ou pela paleta de comandos. Ações administrativas não entram no Desfazer; veja [[Usuário:Little Sunshine/Ronda/Interface#Desfazer, histórico e rascunhos|Desfazer, histórico e rascunhos]].
 
-'''O que acontece se o Ronda for carregado duas vezes?''' Se ele for carregado por dois caminhos (por exemplo, pela common.js e por outro script), a segunda cópia não faz nada.
+'''O que acontece se o Ronda for carregado duas vezes?''' Se ele for carregado por dois caminhos (por exemplo, pelo gadget e pela common.js), a segunda cópia não faz nada. O diagnóstico mostra de onde veio a que está em uso.
 
 '''As minhas preferências valem em outro computador?''' Sim: as preferências, os avisos favoritos e o que já foi visto nas filas ficam salvos na conta. O histórico de ações, os rascunhos, a barra recolhida e a opção de boa-fé do +comentário ficam só no navegador.
 

@@ -40,7 +40,7 @@
 
 Ainda a decidir: se a documentação continua ensinando a instalar o script como versão de testes.
 
-Ainda a implementar: as marcas ocultas e os números das ações em massa acima.
+Implementado: as marcas ocultas (só lidas) e os números das ações em massa acima. O gadget saiu na 1.0.0.
 
 ### Questões em aberto
 - **Avisos com duas predefinições**: quando o Reversão e Avisos e o FastButtons usavam predefinições diferentes para o mesmo aviso (ex.: `Vandalismo` × `aviso-vandalismo`, `Aviso-autobiografia` × `autobiografia`, `Aviso-categoria` × `av-categoria`), ficou a do Reversão e Avisos. Vale conferir se as outras são redirecionamentos. O nível "b" (notificação de bloqueio) do FastButtons ficou de fora: as notificações estão no módulo Bloquear.

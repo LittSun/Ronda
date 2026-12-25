@@ -1,7 +1,15 @@
 # Histórico de versões
 
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
-Esquema: `0.MENOR.CORREÇÃO` até a versão 1.0, que será a primeira publicada como gadget. Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
+Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
+
+## 1.0.0 — 25/12/2026
+Primeira versão estável, oferecida como **gadget** (Preferências › Gadgets › Ronda), desligado por padrão.
+- **Gadget:** só o gadget "Ronda" aparece nas preferências; o núcleo e os módulos vêm em gadgets ocultos, carregados juntos. Um módulo com erro fica de fora e aparece no diagnóstico, como no script.
+- **Gadget e script juntos:** o que carregar depois não faz nada; o diagnóstico diz de onde o Ronda veio (`ronda.source`).
+- **Sem "Atualizar" no gadget:** as versões chegam pelo próprio MediaWiki.
+- **Compatibilidade:** o código do gadget é conferido para navegadores antigos (ES5) a cada construção.
+- O **script de usuário** continua como canal de testes: as versões novas chegam a ele antes do gadget, que recebe as versões fechadas (1.1, 1.2…) e as correções urgentes (1.0.1).
 
 ## 0.22.1 — 25/12/2026
 - **Mover numa página do domínio MediaWiki:** o domínio não aparecia na lista, que ficava sem seleção, e o destino ia para o domínio principal. Agora o domínio da própria página sempre aparece, e o MediaWiki fica disponível para quem edita a interface.
