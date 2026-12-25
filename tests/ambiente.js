@@ -35,6 +35,30 @@ function criar( opts ) {
 		virtualConsole: silencioso()
 	} );
 	const w = dom.window;
+	// Temporizadores curtos pendentes na janela (os passos do jQuery Deferred, as respostas
+	// simuladas, os "depois de desenhar"): esperar() só volta quando não há nenhum, para não
+	// depender da velocidade da máquina
+	const curtos = new Set();
+	const setTimeoutOriginal = w.setTimeout.bind( w );
+	const clearTimeoutOriginal = w.clearTimeout.bind( w );
+
+	w.setTimeout = function ( fn, ms ) {
+		const args = Array.prototype.slice.call( arguments, 2 );
+		const curto = !( ms > 100 );
+		const id = setTimeoutOriginal( function () {
+			curtos.delete( id );
+			return typeof fn === 'function' ? fn.apply( this, args ) : undefined;
+		}, ms );
+
+		if ( curto ) {
+			curtos.add( id );
+		}
+		return id;
+	};
+	w.clearTimeout = function ( id ) {
+		curtos.delete( id );
+		return clearTimeoutOriginal( id );
+	};
 	const calls = [];
 	const consultas = [];
 	const notificacoes = [];
@@ -179,7 +203,21 @@ function criar( opts ) {
 		opcoes: opcoes,
 		consultas: consultas,
 		/** Espera as promessas pendentes (jQuery 3 resolve de forma assíncrona) */
-		esperar: ( ms ) => new Promise( ( ok ) => setTimeout( ok, ms || 30 ) ),
+		/**
+		 * Espera ms (30 por padrão) e, depois, até não haver temporizador curto pendente na
+		 * janela (no máximo 3 s): numa máquina ocupada, os passos assíncronos atrasam, e um
+		 * tempo fixo voltava antes deles. Para uma condição específica, prefira ate().
+		 */
+		esperar: async ( ms ) => {
+			await new Promise( ( ok ) => setTimeout( ok, ms || 30 ) );
+			const fim = Date.now() + 3000;
+			let quietos = 0;
+
+			while ( quietos < 2 && Date.now() < fim ) {
+				quietos = curtos.size ? 0 : quietos + 1;
+				await new Promise( ( ok ) => setTimeout( ok, 10 ) );
+			}
+		},
 		/**
 		 * Espera até a condição valer: para testes que dependem de vários passos assíncronos.
 		 * Prefira esta a esperar( ms ): um tempo fixo falha com a máquina ocupada.
