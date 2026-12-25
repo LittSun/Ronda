@@ -173,13 +173,16 @@ function criar( opts ) {
 		hook: () => ( { add: () => {}, fire: () => {} } ),
 		notify: ( m ) => { notificacoes.push( typeof m === 'string' ? m : $( m ).text() ); notificacoesEl.push( m ); return D(); },
 		message: ( k ) => ( { exists: () => false, text: () => k, plain: () => k, parse: () => k } ),
-		loader: { using: () => D(), load: () => {}, getState: () => 'ready', getScript: () => D() },
+		// opts.loader troca partes do mw.loader (ex.: getState e using, para simular o gadget)
+		loader: Object.assign( { using: () => D(), load: () => {}, getState: () => 'ready', getScript: () => D() },
+			typeof opts.loader === 'function' ? opts.loader( $ ) : opts.loader || {} ),
 		libs: {}
 	};
 	w.confirm = ( m ) => { confirmacoes.push( m ); return opts.confirmar !== undefined ? opts.confirmar : true; };
 	w.rondaConfig = Object.assign( { dryRun: false }, opts.rondaConfig || {} );
 
-	ARQUIVOS.forEach( ( f ) => w.eval( fs.readFileSync( path.join( SRC, f ), 'utf8' ) ) );
+	// opts.arquivos: outra ordem (no gadget, os assistentes chegam em qualquer ordem)
+	( opts.arquivos || ARQUIVOS ).forEach( ( f ) => w.eval( fs.readFileSync( path.join( SRC, f ), 'utf8' ) ) );
 
 	const ronda = w.ronda;
 	// Sem barra: o teste monta o contexto e abre os módulos diretamente

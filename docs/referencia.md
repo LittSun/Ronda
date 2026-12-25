@@ -512,6 +512,9 @@ Na tela do Atalaia, os módulos viram ícones da barra dele (abertos com `ronda.
 | `ronda.post( params )` | POST com token CSRF e a etiqueta configurada |
 | `ronda.api` | Instância de `mw.Api` (`formatversion=2`) |
 | `ronda.me` | Nome de quem está usando o Ronda (`wgUserName`; `null` deslogado). Use-o em vez de ler `mw.config` |
+| `ronda.source` | De onde o Ronda veio: `carregador` (script de usuário), `gadget` ou `outro` (console, testes) |
+| `ronda.applyUserConfig()`, `ronda.userConfigReady()` | Aplicam o `window.rondaConfig` do `common.js`; no gadget, depois de o `common.js` rodar |
+| `ronda.bootGadget( módulos )` | Partida do gadget: carrega os assistentes (gadgets ocultos), cada um à parte, e monta a barra |
 | `ronda.applyTheme( id, [folha], [base] )` | Aplica um tema: `''`, um embutido (`auto`, `claro`, `escuro`, `personalizado`) ou um da lista; põe `ronda-tema-<id>` em `<html>` e carrega a folha |
 | `ronda.themes()`, `ronda.loadThemeList()` | Temas oferecidos: os embutidos e os da lista publicada (`Ronda-temas.json`) |
 | `ronda.themeSheetUrl( folha )` | Endereço `action=raw` de uma página desta wiki ou de um site da Wikimedia; outro site: `null` |

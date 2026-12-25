@@ -44,13 +44,15 @@ Qualquer usuário registrado pode instalar o Ronda. Cada botão só aparece para
 |}
 
 == Instalação ==
-Adicione a linha abaixo à sua [[Especial:Minha página/common.js|common.js]] ou ao JavaScript do tema utilizado:
+Marque '''Ronda''' em [[Especial:Preferências#mw-prefsection-gadgets|Preferências › Gadgets]] e salve.
+
+Para receber as versões novas antes de chegarem ao gadget (canal de testes), use o script de usuário no lugar do gadget: desmarque o gadget e adicione a linha abaixo à sua [[Especial:Minha página/common.js|common.js]] ou ao JavaScript do tema utilizado:
 
 <syntaxhighlight lang="javascript" copy>
 importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
 </syntaxhighlight>
 
-Salve e recarregue a página. Se a barra não aparecer, recarregue sem o cache (Ctrl+Shift+R) ou veja [[/Problemas]]. Para desinstalar, remova a linha.
+Salve e recarregue a página. Se a barra não aparecer, recarregue sem o cache (Ctrl+Shift+R) ou veja [[/Problemas]]. Para desinstalar, desmarque o gadget ou remova a linha.
 
 == Primeiros passos ==
 # '''Experimente sem gravar nada.''' Clique em '''Ronda''', no início da barra, e marque '''Modo de simulação'''. A barra passa a mostrar "Simulação": os botões funcionam, mas nada é publicado.

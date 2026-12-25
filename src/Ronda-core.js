@@ -49,11 +49,19 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '0.22.1',
+		version: '1.0.0',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
 		me: mw.config.get( 'wgUserName' ),
+		// De onde o Ronda veio: 'carregador' (script de usuário, Ronda-loader.js), 'gadget'
+		// (MediaWiki:Gadget-Ronda-*: este arquivo roda dentro do gadget oculto Ronda-core)
+		// ou 'outro' (pacote do console, testes)
+		source: window.rondaLoader ? 'carregador'
+			: mw.loader.getState( 'ext.gadget.Ronda-core' ) === 'executing' ? 'gadget' : 'outro',
+		// Arquivos, na ordem do carregador. No gadget, cada assistente é um gadget oculto
+		// (ext.gadget.<nome sem .js>), carregado à parte: um com erro não impede os demais
+		FILES: [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda-catalogo.js', 'Ronda-patrulha.js', 'Ronda-paginas.js', 'Ronda-admin.js' ],
 		modules: [],
 		ctx: null,
 		config: {
@@ -220,6 +228,21 @@ var uid = 0,
  * ------------------------------------------------------------------ */
 
 ronda.messages = $.extend( {}, window.rondaMessages || {}, ( window.rondaConfig && window.rondaConfig.messages ) || {} );
+
+/**
+ * Aplica o window.rondaConfig do common.js por cima dos padrões e das preferências
+ * salvas (e as mensagens trocadas nele). Roda ao carregar e, no gadget, de novo depois
+ * do common.js: o ResourceLoader executa os gadgets antes dele, e sem isso a
+ * configuração (inclusive dryRun) seria ignorada.
+ */
+ronda.applyUserConfig = function () {
+	var c = window.rondaConfig || {};
+
+	$.extend( true, ronda.config, c );
+	if ( c.messages ) {
+		$.extend( ronda.messages, c.messages );
+	}
+};
 
 /**
  * Texto de interface pela chave, com $1, $2… e {{PLURAL:$n|singular|plural}}.
@@ -436,6 +459,9 @@ ronda.moduleAvailable = function ( m, ctx ) {
 };
 
 ronda.registerModule = function ( mod ) {
+	// Arquivo de origem (ronda.currentFile, posto no início de cada assistente): no gadget
+	// os assistentes carregam em paralelo, e a barra volta à ordem do carregador por ele
+	mod.file = mod.file || ronda.currentFile || 'Ronda-core.js';
 	// Um id por módulo: getModule devolveria só o primeiro
 	if ( ronda.getModule( mod.id ) ) {
 		// eslint-disable-next-line no-console
@@ -3266,7 +3292,8 @@ ronda.addons = ( function () {
 			console.warn( '[Ronda] complemento "' + def.id + '" ignorado: já existe um módulo com esse id' );
 			return false;
 		}
-		ronda.registerModule( toModule( def ) );
+		// Fora de ronda.FILES: na barra, depois dos módulos do Ronda, na ordem em que chegaram
+		ronda.registerModule( $.extend( toModule( def ), { file: 'complemento' } ) );
 		return true;
 	}
 
@@ -4452,7 +4479,8 @@ ronda.recentTags = ( function () {
 }() );
 
 ronda.defaults = $.extend( true, {}, ronda.config );
-$.extend( true, ronda.config, ronda.savedPrefs, window.rondaConfig || {} );
+$.extend( true, ronda.config, ronda.savedPrefs );
+ronda.applyUserConfig();
 
 /*
  * Modo de simulação (window.rondaConfig = { dryRun: true }):
@@ -5001,6 +5029,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '1.0.0', 'Ronda 1.0: primeira versão estável, também como gadget (Preferências › Gadgets › Ronda)' ],
 		[ '0.22.1', 'Mover: o domínio MediaWiki aparece para quem edita a interface' ],
 		[ '0.22.0', 'Configuração inicial: tema, links de reversão, vigilância, filas e simulação numa janela só (meta-painel › Configuração inicial)' ],
 		[ '0.21.3', 'Painel do usuário: contador de edições e páginas criadas (XTools) e direito ao voto' ],
@@ -5292,7 +5321,13 @@ function loadState() {
 		failed = L && L.failed ? Object.keys( L.failed ) : [],
 		rows = [];
 
-	rows.push( [ ronda.msg( 'core-diag-carregamento' ), L ? ronda.msg( 'core-diag-pelo-carregador' ) : ronda.msg( 'core-diag-outro-caminho' ), true ] );
+	rows.push( [ ronda.msg( 'core-diag-carregamento' ), L ? ronda.msg( 'core-diag-pelo-carregador' )
+		: ronda.source === 'gadget' ? ronda.msg( 'core-diag-pelo-gadget' ) : ronda.msg( 'core-diag-outro-caminho' ), true ] );
+	if ( ronda.gadgetFailed && Object.keys( ronda.gadgetFailed ).length ) {
+		rows.push( [ ronda.msg( 'core-diag-falhas' ), Object.keys( ronda.gadgetFailed ).map( function ( g ) {
+			return g + ': ' + ronda.gadgetFailed[ g ];
+		} ).join( ' / ' ), false ] );
+	}
 	if ( L && L.loaded ) {
 		rows.push( [ ronda.msg( 'core-diag-arquivos' ), L.loaded.length + '/' + L.files.filter( function ( f ) {
 			return /\.js$/.test( f );
@@ -5323,7 +5358,7 @@ function loadState() {
  * Resolve com { version, timestamp } (version null se o resumo não a trouxer).
  */
 ronda.publishedVersion = function () {
-	var base = ( window.rondaLoader && window.rondaLoader.base ) || DEFAULT_FILES.base;
+	var base = ronda.source === 'gadget' ? ronda.GADGET_BASE : ( window.rondaLoader && window.rondaLoader.base ) || DEFAULT_FILES.base;
 
 	return ronda.api.get( { action: 'query', titles: base + 'Ronda-core.js', prop: 'revisions', rvprop: 'timestamp|comment', rvlimit: 1 } )
 		.then( function ( data ) {
@@ -5360,7 +5395,7 @@ ronda.openDiagnostics = function () {
 			( p.version || '?' ) + ( p.timestamp ? ' (' + ronda.util.formatDate( p.timestamp ) + ')' : '' ) +
 			( behind ? ' — ' + ronda.msg( 'core-diag-desatualizado' ) : p.version ? ' — ' + ronda.msg( 'core-diag-em-dia' ) : '' ),
 			p.version ? !behind : null ) );
-		if ( behind && $dlg ) {
+		if ( behind && $dlg && ronda.canRefresh() ) {
 			$dlg.parent().find( '.ronda-diag-atualizar' ).show();
 		}
 	}, function () {
@@ -5392,6 +5427,14 @@ ronda.openDiagnostics = function () {
  * mesmos endereços) e recarrega a página. Depois de recarregar, avisa se a versão mudou.
  * O que estiver nos servidores de cache da Wikimedia não muda por aqui.
  */
+/** Prefixo das páginas do gadget: MediaWiki:Gadget-Ronda-core.js etc. */
+ronda.GADGET_BASE = 'MediaWiki:Gadget-';
+
+/** "Atualizar o Ronda" só faz sentido pelo carregador: no gadget, o ResourceLoader cuida da versão */
+ronda.canRefresh = function () {
+	return ronda.source !== 'gadget';
+};
+
 var REFRESH_KEY = 'ronda-atualizar-de',
 	DEFAULT_FILES = { base: 'Usuário:Little Sunshine/Scripts/',
 		files: [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda-catalogo.js', 'Ronda-patrulha.js', 'Ronda-paginas.js', 'Ronda-admin.js', 'Ronda.css' ] };
@@ -5651,7 +5694,9 @@ ronda.openMeta = function () {
 		page( mw.util.getUrl( ronda.DOC_PAGE ), ronda.msg( 'core-meta-documentacao' ) );
 		page( mw.util.getUrl( ronda.CHANGELOG_PAGE ), ronda.msg( 'core-meta-historico' ) );
 		item( ronda.msg( 'core-meta-informar-erro' ), ronda.openReport, true );
-		item( ronda.msg( 'core-atualizar' ), ronda.refresh );
+		if ( ronda.canRefresh() ) {
+			item( ronda.msg( 'core-atualizar' ), ronda.refresh );
+		}
 		item( ronda.msg( 'core-diag-titulo' ), ronda.openDiagnostics );
 		page( ronda.REPO_URL, ronda.msg( 'core-meta-github' ), true );
 		if ( ronda.toggleBar && !ronda.barInMenu ) {
@@ -6133,6 +6178,7 @@ ronda.start = function () {
 		return;
 	}
 	ronda.started = true;
+	ronda.sortModulesByFile();
 
 	mw.user.getRights().then( function ( rights ) {
 		return resolveMobileDiff( ronda.buildContext( rights ) );
@@ -6289,9 +6335,11 @@ ronda.palette = ( function () {
 				location.href = mw.util.getUrl( ronda.CHANGELOG_PAGE );
 			} },
 			{ id: 'erro', label: ronda.msg( 'core-meta-informar-erro' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openReport },
-			{ id: 'atualizar', label: ronda.msg( 'core-atualizar' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.refresh },
 			{ id: 'diagnostico', label: ronda.msg( 'core-diag-titulo' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.openDiagnostics }
 		);
+		if ( ronda.canRefresh() ) {
+			list.push( { id: 'atualizar', label: ronda.msg( 'core-atualizar' ), group: ronda.msg( 'core-paleta-grupo-ronda' ), run: ronda.refresh } );
+		}
 		ronda.themes().forEach( function ( t ) {
 			if ( t[ 0 ] !== ( ronda.config.theme || '' ) && t[ 0 ] !== 'personalizado' ) {
 				list.push( { id: 'tema:' + t[ 0 ], label: ronda.msg( 'core-paleta-tema', t[ 1 ] ), group: ronda.msg( 'core-paleta-grupo-temas' ), run: function () {
@@ -6642,9 +6690,74 @@ ronda.shortcuts = ( function () {
 	return { parse: parse, matches: matches, labelFor: labelFor, actionFor: actionFor, run: run };
 }() );
 
-// jQuery 3 executa isto depois do código síncrono: todos os arquivos já se registraram
+/**
+ * Módulos na ordem dos arquivos (ronda.FILES) e, dentro de cada arquivo, na ordem de
+ * registro. Pelo carregador já estão assim; no gadget, os assistentes chegam em qualquer ordem.
+ */
+ronda.sortModulesByFile = function () {
+	var pos = ronda.modules.map( function ( m, i ) {
+		var k = ronda.FILES.indexOf( m.file );
+
+		return { m: m, k: k === -1 ? ronda.FILES.length : k, i: i };
+	} ).sort( function ( a, b ) {
+		return ( a.k - b.k ) || ( a.i - b.i );
+	} );
+
+	pos.forEach( function ( x, i ) {
+		ronda.modules[ i ] = x.m;
+	} );
+};
+
+/**
+ * Espera o common.js (módulo "user") quando ele está a caminho; depois aplica o
+ * window.rondaConfig. Só espera se a página já o pediu: forçar a carga o executaria em
+ * páginas em que o MediaWiki não roda scripts de usuário (ex.: Especial:Preferências).
+ */
+ronda.userConfigReady = function () {
+	var state = mw.loader.getState( 'user' ),
+		done = $.Deferred();
+
+	if ( state === 'loading' || state === 'loaded' || state === 'executing' ) {
+		mw.loader.using( 'user' ).always( done.resolve );
+	} else {
+		done.resolve();
+	}
+	return done.then( function () {
+		ronda.applyUserConfig();
+	} );
+};
+
+/**
+ * Partida pelo gadget (MediaWiki:Gadget-Ronda-gadget.js, no gadget visível "Ronda"):
+ * carrega os assistentes, cada um num gadget oculto, todos de uma vez; um que falhe fica
+ * registrado (diagnóstico) e não impede os demais. Depois espera o common.js e monta a barra.
+ * @param {string[]} helpers nomes dos módulos (ex.: 'ext.gadget.Ronda-patrulha')
+ * @return {jQuery.Promise}
+ */
+ronda.bootGadget = function ( helpers ) {
+	if ( ronda.source !== 'gadget' || ronda.booted ) {
+		return $.Deferred().resolve().promise();
+	}
+	ronda.booted = true;
+	ronda.gadgetFailed = {};
+	return $.when.apply( $, helpers.map( function ( name ) {
+		return mw.loader.using( name ).then( null, function ( e ) {
+			// eslint-disable-next-line no-console
+			console.error( '[Ronda] não foi possível carregar ' + name, e );
+			ronda.gadgetFailed[ name ] = String( ( e && e.message ) || e || '?' );
+			return $.Deferred().resolve().promise();
+		} );
+	} ) ).then( ronda.userConfigReady ).then( function () {
+		$( ronda.start );
+	} );
+};
+
+// jQuery 3 executa isto depois do código síncrono: todos os arquivos já se registraram.
+// No gadget, quem dá a partida é ronda.bootGadget, depois de os assistentes carregarem.
 $( function () {
-	ronda.start();
+	if ( ronda.source !== 'gadget' ) {
+		ronda.start();
+	}
 } );
 
 }() );

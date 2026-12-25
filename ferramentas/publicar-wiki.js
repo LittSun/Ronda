@@ -26,11 +26,14 @@
  * dela foi feita por esta publicação (resumo começando por "Atualização do Ronda");
  * se não, é pulada com um aviso, para que a mudança seja levada antes para o
  * repositório (docs/documentacao.wiki ou CHANGELOG.md).
+ * Só grava em subpáginas do domínio Usuário (ferramentas/destino.js): o gadget
+ * (MediaWiki:Gadget-*) nunca é publicado por aqui, só à mão.
  */
 'use strict';
 
 const fs = require( 'fs' );
 const path = require( 'path' );
+const { permitido } = require( './destino' );
 
 const dir = path.resolve( __dirname, '..', process.argv[ 2 ] || 'wiki' );
 const API = process.env.WIKI_API || 'https://pt.wikipedia.org/w/api.php';
@@ -130,6 +133,13 @@ async function current( title ) {
 }
 
 async function main() {
+	// Antes de qualquer acesso à wiki: um destino fora do domínio Usuário interrompe tudo
+	const proibidos = FILES.map( ( p ) => p.title ).filter( ( t ) => !permitido( t ) );
+
+	if ( proibidos.length ) {
+		throw new Error( 'Destino fora do domínio Usuário (o gadget é publicado à mão): ' + proibidos.join( ', ' ) );
+	}
+
 	let version = '', token, changed = 0;
 
 	if ( !USER || !PASS ) {
