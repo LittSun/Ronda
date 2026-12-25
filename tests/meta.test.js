@@ -96,7 +96,7 @@ test( 'Informar erro: seção nova com o relato e as informações técnicas', a
 	await a.esperar();
 	const e = a.escritas( 'edit' )[ 0 ];
 
-	assert.strictEqual( e.title, 'Wikipédia Discussão:Ronda' );
+	assert.strictEqual( e.title, 'Wikipédia Discussão:Scripts/Ronda' );
 	assert.strictEqual( e.section, 'new' );
 	assert.strictEqual( e.sectiontitle, 'Mover falha' );
 	assert.match( e.text, /^Cliquei e nada\.\n\n\* Versão: <nowiki>/ );

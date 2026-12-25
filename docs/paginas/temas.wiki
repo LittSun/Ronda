@@ -1,5 +1,5 @@
-{{Wikipédia:Ronda/Navegação}}
-Esta página explica como fazer um tema para o Ronda: uma folha de estilo (CSS) que muda a aparência da barra, dos painéis e das janelas. Para escolher um tema pronto, veja [[Wikipédia:Ronda/Interface#Temas|Interface › Temas]].
+{{Wikipédia:Scripts/Ronda/Navegação}}
+Esta página explica como fazer um tema para o Ronda: uma folha de estilo (CSS) que muda a aparência da barra, dos painéis e das janelas. Para escolher um tema pronto, veja [[Wikipédia:Scripts/Ronda/Interface#Temas|Interface › Temas]].
 
 == Em resumo ==
 # Copie o [[Usuário:Little Sunshine/Scripts/Ronda-modelo-de-tema.css|modelo de tema]] para uma página sua terminada em <code>.css</code>, por exemplo <code>Usuário:Você/Ronda-tema.css</code>.
@@ -52,7 +52,7 @@ O modelo traz todas, com os valores do tema padrão e um comentário em cada uma
 * '''Só CSS.''' Fontes da web e imagens só de sites da Wikimedia (como o Commons); de outros sites não são carregadas.
 * '''Os links rápidos''' (reverter, +comentário, reverter todas) ficam no meio das listas e dos diffs e seguem as cores da página, não do tema. Se quiser mudá-los, use <code>html.ronda-tema-personalizado .ronda-quick</code>.
 * '''Testar sem salvar:''' no console do navegador, <code>ronda.applyTheme( 'personalizado', 'Usuário:Você/Ronda-tema.css' )</code>; para voltar, <code>ronda.applyTheme( '' )</code>. Depois de editar a folha, recarregue a página (o navegador guarda a versão anterior por alguns minutos).
-* '''Inspirações:''' os [[Wikipédia:Ronda/Interface#Temas|temas prontos]] estão em <code>Usuário:Little Sunshine/Scripts/Ronda-tema-<nome>.css</code>; o código-fonte, com comentários, está na pasta <code>temas/</code> do [https://github.com/LittSun/Ronda repositório]. Eles usam a classe do próprio tema (<code>ronda-tema-<nome></code>); para aproveitar um deles, troque-a por <code>ronda-tema-personalizado</code>.
+* '''Inspirações:''' os [[Wikipédia:Scripts/Ronda/Interface#Temas|temas prontos]] estão em <code>Usuário:Little Sunshine/Scripts/Ronda-tema-<nome>.css</code>; o código-fonte, com comentários, está na pasta <code>temas/</code> do [https://github.com/LittSun/Ronda repositório]. Eles usam a classe do próprio tema (<code>ronda-tema-<nome></code>); para aproveitar um deles, troque-a por <code>ronda-tema-personalizado</code>.
 
 == Compartilhar o seu tema ==
-Para o tema aparecer na lista de todo mundo, peça a inclusão em [[Wikipédia Discussão:Ronda]], com o nome do tema e a página. A lista fica numa página da wiki, e o tema pode continuar na sua página: você segue editando, e as mudanças chegam a quem o usa, sem uma versão nova do Ronda. Os temas da lista seguem as mesmas regras: só CSS, restrito às classes do Ronda, sem imagens, logotipos ou marcas de terceiros.
+Para o tema aparecer na lista de todo mundo, peça a inclusão em [[Wikipédia Discussão:Scripts/Ronda]], com o nome do tema e a página. A lista fica numa página da wiki, e o tema pode continuar na sua página: você segue editando, e as mudanças chegam a quem o usa, sem uma versão nova do Ronda. Os temas da lista seguem as mesmas regras: só CSS, restrito às classes do Ronda, sem imagens, logotipos ou marcas de terceiros.

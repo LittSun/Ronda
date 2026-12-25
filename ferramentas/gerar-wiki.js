@@ -27,7 +27,7 @@
  *   ou: node ferramentas/gerar-wiki.js [pasta de saída]   (padrão: wiki/ na raiz)
  * Opções (variáveis de ambiente):
  *   RONDA_BASE   prefixo das páginas (padrão: "Usuário:Little Sunshine/Scripts/")
- *   RONDA_DOC    página de documentação (padrão: "Wikipédia:Ronda")
+ *   RONDA_DOC    página de documentação (padrão: "Wikipédia:Scripts/Ronda")
  */
 'use strict';
 
@@ -47,7 +47,7 @@ const root = path.resolve( __dirname, '..' );
 const dir = path.join( root, 'src' );
 const out = path.resolve( root, process.argv[ 2 ] || 'wiki' );
 const BASE = process.env.RONDA_BASE || 'Usuário:Little Sunshine/Scripts/';
-const DOC = process.env.RONDA_DOC || 'Wikipédia:Ronda';
+const DOC = process.env.RONDA_DOC || 'Wikipédia:Scripts/Ronda';
 
 // Ordem do carregador; a descrição vai na segunda linha do cabeçalho
 const FILES = {
@@ -166,7 +166,7 @@ const GADGETS = [
 const GADGET_DESC = {
 	'Ronda.js': 'Ronda — partida do gadget'
 };
-const GADGET_DOC = process.env.RONDA_GADGET_DOC || 'Wikipédia:Ronda';
+const GADGET_DOC = process.env.RONDA_GADGET_DOC || 'Wikipédia:Scripts/Ronda';
 
 ( function gadget() {
 	const gout = path.join( out, 'gadget' ),
@@ -298,7 +298,7 @@ function inlineWiki( line ) {
 
 function changelogWiki( md, docPage ) {
 	const out = [
-		'{{Wikipédia:Ronda/Navegação}}',
+		'{{Wikipédia:Scripts/Ronda/Navegação}}',
 		'Histórico de versões do [[' + docPage + '|Ronda]]. Cada versão tem uma âncora com o próprio número, por exemplo <code><nowiki>[[/Changelog#' + version + ']]</nowiki></code>.',
 		'',
 		'<small>Página gerada automaticamente a partir do [https://github.com/LittSun/Ronda/blob/main/CHANGELOG.md CHANGELOG.md] do repositório; edições feitas aqui são substituídas na próxima atualização.</small>',
@@ -336,7 +336,7 @@ function changelogWiki( md, docPage ) {
 
 // Histórico de versões e documentação, para as páginas da wiki
 ( function () {
-	const docPage = process.env.RONDA_DOC_PAGE || 'Wikipédia:Ronda',
+	const docPage = process.env.RONDA_DOC_PAGE || 'Wikipédia:Scripts/Ronda',
 		changelog = path.join( root, 'CHANGELOG.md' ),
 		doc = path.join( root, 'docs', 'documentacao.wiki' );
 	let text;
@@ -376,7 +376,7 @@ function changelogWiki( md, docPage ) {
 		}
 		// %RONDA_VERSAO% → versão atual, ligada ao histórico
 		fs.writeFileSync( path.join( out, dest ), fs.readFileSync( src, 'utf8' )
-			.replace( /%RONDA_VERSAO%/g, '[[Wikipédia:Ronda/Changelog#' + version + '|' + version + ']]' ) );
+			.replace( /%RONDA_VERSAO%/g, '[[Wikipédia:Scripts/Ronda/Changelog#' + version + '|' + version + ']]' ) );
 		published.push( { file: dest, subpage: list[ f ] } );
 		console.log( 'docs/paginas/' + f + ' → ' + dest + ' (/' + list[ f ] + ')' );
 	} );

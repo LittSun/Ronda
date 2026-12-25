@@ -1,6 +1,6 @@
 /**
  * Publicação automática (ferramentas/publicar-wiki.js): só grava em subpáginas do domínio
- * Usuário e em Wikipédia:Ronda (e subpáginas). O gadget (MediaWiki:Gadget-*) nunca é publicado pelo CI, mesmo com RONDA_BASE
+ * Usuário e em Wikipédia:Scripts/Ronda (e subpáginas). O gadget (MediaWiki:Gadget-*) nunca é publicado pelo CI, mesmo com RONDA_BASE
  * apontando para lá: a publicação para antes de entrar na wiki.
  */
 'use strict';
@@ -11,13 +11,13 @@ const path = require( 'path' );
 const { spawnSync } = require( 'child_process' );
 const { permitido } = require( '../ferramentas/destino' );
 
-test( 'Destino: subpáginas do domínio Usuário e Wikipédia:Ronda com as subpáginas', () => {
+test( 'Destino: subpáginas do domínio Usuário e Wikipédia:Scripts/Ronda com as subpáginas', () => {
 	for ( const t of [ 'Usuário:Little Sunshine/Scripts/Ronda-core.js', 'Usuário:Little Sunshine/Ronda', 'User:X/a.js',
-		'Wikipédia:Ronda', 'Wikipédia:Ronda/Changelog', 'Wikipédia:Ronda/Patrulha' ] ) {
+		'Wikipédia:Scripts/Ronda', 'Wikipédia:Scripts/Ronda/Changelog', 'Wikipédia:Scripts/Ronda/Patrulha' ] ) {
 		assert.ok( permitido( t ), t );
 	}
 	for ( const t of [ 'MediaWiki:Gadget-Ronda-core.js', 'MediaWiki:Gadgets-definition', 'MediaWiki:Gadget-Ronda', 'Wikipédia:Esplanada',
-		'Wikipédia:Rondas', 'Wikipédia Discussão:Ronda', 'Usuário:Little Sunshine', 'Predefinição:Ronda', '', null ] ) {
+		'Wikipédia:Rondas', 'Wikipédia:Ronda', 'Wikipédia:Ronda/Changelog', 'Wikipédia:Scripts/FastButtons', 'Wikipédia Discussão:Scripts/Ronda', 'Usuário:Little Sunshine', 'Predefinição:Ronda', '', null ] ) {
 		assert.ok( !permitido( t ), String( t ) );
 	}
 } );

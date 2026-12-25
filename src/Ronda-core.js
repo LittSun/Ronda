@@ -5019,8 +5019,8 @@ function addControls( $bar ) {
 
 ronda.NEWS_OPTION = 'userjs-ronda-novidades';  // última versão cujas novidades foram vistas
 ronda.STRIPS_OPTION = 'userjs-ronda-faixas';   // 'off' = nunca mais abrir faixas sozinho
-ronda.REPORT_PAGE = 'Wikipédia Discussão:Ronda';
-ronda.CHANGELOG_PAGE = 'Wikipédia:Ronda/Changelog';
+ronda.REPORT_PAGE = 'Wikipédia Discussão:Scripts/Ronda';
+ronda.CHANGELOG_PAGE = 'Wikipédia:Scripts/Ronda/Changelog';
 ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 
 /*
@@ -5029,7 +5029,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
-		[ '1.0.2', 'A documentação mudou para Wikipédia:Ronda' ],
+		[ '1.0.2', 'A documentação mudou para Wikipédia:Scripts/Ronda' ],
 		[ '1.0.1', 'Gadget: a partida fica em MediaWiki:Gadget-Ronda.js' ],
 		[ '1.0.0', 'Ronda 1.0: primeira versão estável, também como gadget (Preferências › Gadgets › Ronda)' ],
 		[ '0.22.1', 'Mover: o domínio MediaWiki aparece para quem edita a interface' ],
@@ -5835,7 +5835,7 @@ ronda.meta = { environment: environment, showNews: showNews };
  * própria, gravada mesmo no modo de simulação). Quem já salvou preferências não a vê.
  */
 ronda.WELCOME_OPTION = 'userjs-ronda-boasvindas';
-ronda.DOC_PAGE = 'Wikipédia:Ronda';
+ronda.DOC_PAGE = 'Wikipédia:Scripts/Ronda';
 
 /** A faixa não volta; quem acabou de conhecer o Ronda não precisa das novidades desta versão */
 function welcomeDone() {

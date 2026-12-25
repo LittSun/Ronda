@@ -10,7 +10,7 @@ A barra fica acima do título de cada página, muda conforme a página aberta e 
 
 ## Usar
 
-A documentação para usuários fica na wiki: **[Wikipédia:Ronda](https://pt.wikipedia.org/wiki/Wikipédia:Ronda)** (o texto-fonte está em [docs/documentacao.wiki](docs/documentacao.wiki) e nas subpáginas de [docs/paginas/](docs/paginas/)).
+A documentação para usuários fica na wiki: **[Wikipédia:Scripts/Ronda](https://pt.wikipedia.org/wiki/Wikipédia:Ronda)** (o texto-fonte está em [docs/documentacao.wiki](docs/documentacao.wiki) e nas subpáginas de [docs/paginas/](docs/paginas/)).
 
 Para instalar, marque **Ronda** em [Preferências › Gadgets](https://pt.wikipedia.org/wiki/Especial:Preferências#mw-prefsection-gadgets). Para receber as versões novas antes (canal de testes), use o script de usuário no lugar do gadget, acrescentando à sua [common.js](https://pt.wikipedia.org/wiki/Especial:Minha_página/common.js):
 

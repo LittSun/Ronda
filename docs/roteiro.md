@@ -36,7 +36,7 @@
 | Ações em massa | Lista para conferir, confirmação a partir de 15 páginas e limite de 50 por operação. Acima disso, nada parcial sem consentimento: o Ronda pergunta se processa as 50 primeiras (na ordem da lista) ou volta para ajustar a seleção; com a parcial, as restantes aparecem no fim num bloco para copiar. Administradores podem passar do limite, com a confirmação do número final |
 | Marcas ocultas nos avisos | Deixam de ser gravadas; as já existentes continuam sendo lidas |
 | Celular | O gadget também carrega no site móvel |
-| Documentação | Passa para Wikipédia:Ronda (a página atual vira redirecionamento) |
+| Documentação | Passa para Wikipédia:Scripts/Ronda (a página atual vira redirecionamento) |
 
 Ainda a decidir: se a documentação continua ensinando a instalar o script como versão de testes.
 
