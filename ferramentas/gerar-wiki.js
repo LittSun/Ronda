@@ -155,7 +155,7 @@ Object.keys( FILES ).forEach( ( f ) => {
  * Os temas continuam nas páginas de usuário (ronda.config.themePath).
  */
 const GADGETS = [
-	{ name: 'Ronda', files: [ 'Ronda-gadget.js' ], deps: [ 'ext.gadget.Ronda-core' ] },
+	{ name: 'Ronda', files: [ 'Ronda.js' ], deps: [ 'ext.gadget.Ronda-core' ] },
 	{ name: 'Ronda-core', hidden: true, files: [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda.css' ],
 		deps: [ 'jquery.ui', 'mediawiki.api', 'mediawiki.util', 'mediawiki.user', 'mediawiki.storage', 'mediawiki.notification' ] },
 	{ name: 'Ronda-catalogo', hidden: true, files: [ 'Ronda-catalogo.js' ], deps: [ 'ext.gadget.Ronda-core' ] },
@@ -164,7 +164,7 @@ const GADGETS = [
 	{ name: 'Ronda-admin', hidden: true, files: [ 'Ronda-admin.js' ], deps: [ 'ext.gadget.Ronda-core' ] }
 ];
 const GADGET_DESC = {
-	'Ronda-gadget.js': 'Ronda — partida do gadget'
+	'Ronda.js': 'Ronda — partida do gadget'
 };
 const GADGET_DOC = process.env.RONDA_GADGET_DOC || 'Wikipédia:Ronda';
 

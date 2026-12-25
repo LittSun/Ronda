@@ -137,3 +137,17 @@ test( 'Gadget: complemento de outro script fica depois dos módulos do Ronda, qu
 	assert.strictEqual( ids[ ids.length - 1 ], 'meu-botao' );
 	assert.strictEqual( a.ronda.getModule( 'meu-botao' ).file, 'complemento' );
 } );
+
+test( 'Gadget: a partida é MediaWiki:Gadget-Ronda.js (gadget visível "Ronda")', () => {
+	const fs = require( 'fs' ), os = require( 'os' ), path = require( 'path' );
+	const out = fs.mkdtempSync( path.join( os.tmpdir(), 'ronda-gadget-' ) );
+
+	require( 'child_process' ).execFileSync( process.execPath, [ path.join( __dirname, '..', 'ferramentas', 'gerar-wiki.js' ), out ], { stdio: 'pipe' } );
+	const def = fs.readFileSync( path.join( out, 'gadget', 'Gadgets-definition.txt' ), 'utf8' );
+
+	assert.match( def, /^\* Ronda\[ResourceLoader\|dependencies=ext\.gadget\.Ronda-core\]\|Ronda\.js$/m );
+	assert.ok( fs.existsSync( path.join( out, 'gadget', 'Gadget-Ronda.js' ) ) );
+	assert.ok( !fs.existsSync( path.join( out, 'gadget', 'Gadget-Ronda-gadget.js' ) ) );
+	assert.ok( !fs.existsSync( path.join( out, 'Ronda.js' ) ), 'a partida do gadget não vira página de usuário' );
+	fs.rmSync( out, { recursive: true } );
+} );
