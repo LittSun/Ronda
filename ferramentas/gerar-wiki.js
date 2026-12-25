@@ -8,7 +8,11 @@
  *   a ligação para a documentação, as ligações para todos os arquivos e o <nowiki>
  *   (no CSS, as mesmas linhas como comentários de CSS);
  * - confere se o resultado continua sendo JavaScript válido.
- * Também grava:
+ * Também grava, em gadget/, o Ronda como gadget (ver gadget() abaixo):
+ * - Gadget-<arquivo>, o conteúdo de cada página MediaWiki:Gadget-<arquivo>;
+ * - Gadgets-definition.txt, as linhas para MediaWiki:Gadgets-definition;
+ * - Gadget-Ronda.txt, a descrição exibida nas preferências (MediaWiki:Gadget-Ronda).
+ * E ainda:
  * - Ronda-Versao.wiki, com a versão de ronda.version;
  * - Ronda-Changelog.wiki, o CHANGELOG.md convertido em wikitexto (cada versão
  *   com uma âncora de mesmo nome, ex.: [[/Changelog#0.7.13]]);
@@ -142,6 +146,68 @@ Object.keys( FILES ).forEach( ( f ) => {
 	fs.writeFileSync( path.join( out, f ), text );
 	console.log( f.padEnd( 20 ) + String( code.length ).padStart( 7 ) + ' → ' + text.length );
 } );
+
+/**
+ * Gadget: um gadget visível ("Ronda", só a partida) e gadgets ocultos para o resto, para
+ * que um arquivo com erro não impeça os demais (pelo carregador, cada arquivo já roda à
+ * parte). As dependências seguem o que cada arquivo precisa ao carregar: patrulha e
+ * páginas leem o catálogo; a administração, só o núcleo (tests/gadget.test.js confere).
+ * Os temas continuam nas páginas de usuário (ronda.config.themePath).
+ */
+const GADGETS = [
+	{ name: 'Ronda', files: [ 'Ronda-gadget.js' ], deps: [ 'ext.gadget.Ronda-core' ] },
+	{ name: 'Ronda-core', hidden: true, files: [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda.css' ],
+		deps: [ 'jquery.ui', 'mediawiki.api', 'mediawiki.util', 'mediawiki.user', 'mediawiki.storage', 'mediawiki.notification' ] },
+	{ name: 'Ronda-catalogo', hidden: true, files: [ 'Ronda-catalogo.js' ], deps: [ 'ext.gadget.Ronda-core' ] },
+	{ name: 'Ronda-patrulha', hidden: true, files: [ 'Ronda-patrulha.js' ], deps: [ 'ext.gadget.Ronda-catalogo' ] },
+	{ name: 'Ronda-paginas', hidden: true, files: [ 'Ronda-paginas.js' ], deps: [ 'ext.gadget.Ronda-catalogo' ] },
+	{ name: 'Ronda-admin', hidden: true, files: [ 'Ronda-admin.js' ], deps: [ 'ext.gadget.Ronda-core' ] }
+];
+const GADGET_DESC = {
+	'Ronda-gadget.js': 'Ronda — partida do gadget'
+};
+const GADGET_DOC = process.env.RONDA_GADGET_DOC || 'Wikipédia:Ronda';
+
+( function gadget() {
+	const gout = path.join( out, 'gadget' ),
+		all = [].concat.apply( [], GADGETS.map( ( g ) => g.files ) ),
+		gLinks = [ 'Documentação: [[' + GADGET_DOC + ']]', 'Definição: [[MediaWiki:Gadgets-definition]]' ]
+			.concat( all.map( ( f ) => '[[MediaWiki:Gadget-' + f + ']]' ) ),
+		ES5 = { ecmaVersion: 5 };
+
+	fs.mkdirSync( gout, { recursive: true } );
+	all.forEach( ( f ) => {
+		const src = path.join( dir, f ),
+			desc = FILES[ f ] ? FILES[ f ] + ' (gadget)' : GADGET_DESC[ f ];
+		let code, text;
+
+		if ( !fs.existsSync( src ) ) {
+			throw new Error( 'Arquivo ausente: ' + f );
+		}
+		code = fs.readFileSync( src, 'utf8' );
+		if ( f.endsWith( '.css' ) ) {
+			text = '/* ' + desc + ' */\n' + gLinks.map( ( l ) => '/* ' + l + ' */\n' ).join( '' ) + '/* <nowiki> */\n'
+				+ stripCss( code ) + '\n/* </nowiki> */\n';
+		} else {
+			text = '// ' + desc + '\n' + gLinks.map( ( l ) => '// ' + l + '\n' ).join( '' )
+				+ '//<nowiki>\n' + stripJs( code, f ) + '\n//</nowiki>\n';
+			// O ResourceLoader pode recusar sintaxe mais nova que ES5 num gadget
+			try {
+				acorn.parse( text, ES5 );
+			} catch ( e ) {
+				throw new Error( f + ': não é ES5, o gadget pode ser recusado (' + e.message + ')' );
+			}
+		}
+		fs.writeFileSync( path.join( gout, 'Gadget-' + f ), text );
+	} );
+
+	fs.writeFileSync( path.join( gout, 'Gadgets-definition.txt' ), GADGETS.map( ( g ) =>
+		'* ' + g.name + '[ResourceLoader' + ( g.hidden ? '|hidden' : '' ) + '|dependencies=' + g.deps.join( ',' ) + ']|' + g.files.join( '|' )
+	).join( '\n' ) + '\n' );
+	fs.writeFileSync( path.join( gout, 'Gadget-Ronda.txt' ),
+		'[[' + GADGET_DOC + '|Ronda]]: patrulha, avisos, eliminação, manutenção e administração numa barra acima do título das páginas.\n' );
+	console.log( 'gadget/: ' + all.length + ' arquivos, Gadgets-definition.txt e Gadget-Ronda.txt' );
+}() );
 
 // Lista de temas: temas/temas.json → Ronda-temas.json (lida pelo Ronda para oferecer os temas;
 // incluir um tema é só pôr o CSS em temas/ e uma linha aqui, sem mudar o código)

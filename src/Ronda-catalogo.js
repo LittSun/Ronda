@@ -19,6 +19,9 @@
  *   sameEditor  só avisa se o criador for o único editor
  *   listing     após marcar, abre seção em WP:Páginas precisando de manutenção
  */
+/* Arquivo de origem dos módulos registrados a seguir (no gadget, a barra os ordena por ele) */
+window.ronda.currentFile = 'Ronda-catalogo.js';
+
 ( function ( ronda ) {
 'use strict';
 
@@ -597,7 +600,7 @@ ronda.catalog.requests = [
  *   config  chave em config.adminQueues (desligável nas preferências)
  */
 
-const wpPedidosP = 'Wikipédia:Pedidos/';
+var wpPedidosP = 'Wikipédia:Pedidos/';
 	
 ronda.catalog.requestQueues = [
 	{ id: 'PPROT', page: wpPedidosP + 'Proteção', right: 'protect', config: 'protection',
