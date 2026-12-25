@@ -202,7 +202,8 @@ const GADGET_DOC = process.env.RONDA_GADGET_DOC || 'Wikipédia:Scripts/Ronda';
 	} );
 
 	fs.writeFileSync( path.join( gout, 'Gadgets-definition.txt' ), GADGETS.map( ( g ) =>
-		'* ' + g.name + '[ResourceLoader' + ( g.hidden ? '|hidden' : '' ) + '|dependencies=' + g.deps.join( ',' ) + ']|' + g.files.join( '|' )
+		// Sem "ResourceLoader": todo gadget já passa por ele, e a opção está obsoleta (o filtro de edições a acusa)
+		'* ' + g.name + '[' + ( g.hidden ? 'hidden|' : '' ) + 'dependencies=' + g.deps.join( ',' ) + ']|' + g.files.join( '|' )
 	).join( '\n' ) + '\n' );
 	// Descrição nas preferências, no mesmo formato dos outros gadgets ({{Descrição do gadget}})
 	fs.writeFileSync( path.join( gout, 'Gadget-Ronda.txt' ), [

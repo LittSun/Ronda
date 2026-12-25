@@ -152,12 +152,12 @@ O carregador pede todos os arquivos ao mesmo tempo, executa as mensagens, o núc
 2. Acrescente as linhas de `wiki/gadget/Gadgets-definition.txt` a `MediaWiki:Gadgets-definition`, numa seção:
 
    ```
-   * Ronda[ResourceLoader|dependencies=ext.gadget.Ronda-core]|Ronda.js
-   * Ronda-core[ResourceLoader|hidden|dependencies=jquery.ui,mediawiki.api,mediawiki.util,mediawiki.user,mediawiki.storage,mediawiki.notification]|Ronda-mensagens.js|Ronda-core.js|Ronda.css
-   * Ronda-catalogo[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-core]|Ronda-catalogo.js
-   * Ronda-patrulha[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-patrulha.js
-   * Ronda-paginas[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-paginas.js
-   * Ronda-admin[ResourceLoader|hidden|dependencies=ext.gadget.Ronda-core]|Ronda-admin.js
+   * Ronda[dependencies=ext.gadget.Ronda-core]|Ronda.js
+   * Ronda-core[hidden|dependencies=jquery.ui,mediawiki.api,mediawiki.util,mediawiki.user,mediawiki.storage,mediawiki.notification]|Ronda-mensagens.js|Ronda-core.js|Ronda.css
+   * Ronda-catalogo[hidden|dependencies=ext.gadget.Ronda-core]|Ronda-catalogo.js
+   * Ronda-patrulha[hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-patrulha.js
+   * Ronda-paginas[hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-paginas.js
+   * Ronda-admin[hidden|dependencies=ext.gadget.Ronda-core]|Ronda-admin.js
    ```
 
 3. Crie `MediaWiki:Gadget-Ronda` com `wiki/gadget/Gadget-Ronda.txt` (a descrição nas preferências).
