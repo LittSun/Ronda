@@ -705,7 +705,6 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			? ctx.page : '', ronda.msg( 'patrulha-pagina-relacionada-ao-aviso' ) ),
 		// O foco começa no filtro: digitar "vand" e Enter já marca o aviso
 		$filter = ronda.ui.text( '', ronda.msg( 'patrulha-filtrar-avisos' ) ).addClass( 'ronda-filtro' ).attr( 'autofocus', 'autofocus' ),
-		cbWelcome = ronda.ui.checkbox( ronda.msg( 'patrulha-incluir-boas-vindas', isIP ? ronda.catalog.welcome.ip : ronda.catalog.welcome.user ), !talk.exists ),
 		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
 		$log = $( '<ul class="ronda-log"></ul>' ),
 		$content = $( '<div></div>' );
@@ -840,7 +839,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		}
 
 		ronda.catalog.warnings.forEach( function ( item, order ) {
-			var cb, prev, sug, $params, $level, fields, report, vreport, k, $note, $star, done, war;
+			var cb, prev, sug, $params, $level, fields, report, vreport, k, $note, $star, done, war, fresh;
 
 			if ( ( item.ip === true && !isIP ) || ( item.ip === false && isIP ) ) {
 				return;
@@ -859,8 +858,11 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			done = notified( item, talk );
 
 			war = item.id === 'ge' && standing.reverts >= WAR_LIMIT;
+			// Boas-vindas (newTalk no catálogo): sugeridas quando a discussão ainda não existe
+			fresh = !!item.newTalk && !talk.exists;
 			cb = ronda.ui.checkbox( item.label + ( prev ? ' · ' + prev.level : '' ) + ( done ? ' · ' + ronda.msg( 'patrulha-ja-notificado' ) : '' ) +
-				( war ? ' · ' + ronda.msg( 'patrulha-guerra-sugerido', standing.reverts ) : '' ), false );
+				( war ? ' · ' + ronda.msg( 'patrulha-guerra-sugerido', standing.reverts ) : '' ) +
+				( fresh ? ' · ' + ronda.msg( 'patrulha-boas-vindas-sugerido' ) : '' ), fresh );
 			$params = $( '<div class="ronda-tag-params"></div>' ).hide();
 
 			if ( item.levels ) {
@@ -913,7 +915,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			}
 
 			cb.$element
-				.addClass( 'ronda-tag ronda-warn' + ( prev ? ' ronda-warn-prior' : '' ) + ( done ? ' ronda-warn-done' : '' ) + ( war ? ' ronda-warn-sugerido' : '' ) )
+				.addClass( 'ronda-tag ronda-warn' + ( prev ? ' ronda-warn-prior' : '' ) + ( done ? ' ronda-warn-done' : '' ) + ( war || fresh ? ' ronda-warn-sugerido' : '' ) )
 				.attr( 'title', item.title + ( prev
 					? ronda.msg( 'patrulha-ultimo-aviso-em', LEVEL_ORDINAL[ prev.level ], formatDate( prev.time ) )
 					: '' ) + ( done ? ' — ' + ronda.msg( 'patrulha-ja-notificado-dica', done.category ) : '' ) )
@@ -959,7 +961,6 @@ function showForm( ctx, mode, talk, plan, standing ) {
 		}
 	} );
 
-	$warnBox.append( cbWelcome.$element );
 	// Esconde os grupos vazios (os favoritos, se não houver nenhum)
 	setTimeout( function () {
 		$filter.trigger( 'input' );
@@ -1044,13 +1045,14 @@ function showForm( ctx, mode, talk, plan, standing ) {
 	}
 
 	/** Texto da edição na discussão: { top, parts, summary } */
-	function warningEdit( chosen, welcome ) {
+	function warningEdit( chosen ) {
 		var built = function ( c ) {
 				var t = build( c.item, c.level, c.values );
 
 				return c.item.header ? '== ' + c.item.header + ' ==\n' + t : t;
 			},
-			// "top": no início da discussão (ex.: Vandalismo repetido), como no FastButtons
+			// "top": no início da discussão (ex.: Vandalismo repetido e as boas-vindas, antes de tudo,
+			// como no FastButtons e no Reversão e Avisos)
 			top = chosen.filter( function ( c ) {
 				return c.item.top;
 			} ).map( built ),
@@ -1061,11 +1063,6 @@ function showForm( ctx, mode, talk, plan, standing ) {
 				return summaryFor( c.item, c.level );
 			} ).join( '; ' );
 
-		// Boas-vindas no topo da discussão, antes de tudo, como no FastButtons e no Reversão e Avisos
-		if ( welcome ) {
-			top.unshift( '{{subst:' + ( isIP ? ronda.catalog.welcome.ip : ronda.catalog.welcome.user ) + '}} ~~' + '~~' );
-			summary = 'Bem vindo + ' + summary;
-		}
 		return { top: top, parts: parts, summary: summary };
 	}
 
@@ -1078,7 +1075,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 			mw.notify( ronda.msg( 'patrulha-escolha-ao-menos-um-aviso' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
 			return;
 		}
-		w = warningEdit( chosen, cbWelcome.isChecked() );
+		w = warningEdit( chosen );
 		ronda.api.post( {
 			action: 'parse',
 			title: talkTitle( user ),
@@ -1224,8 +1221,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 
 	function execute( chosen ) {
 		var tasks = [],
-			doRevert = canRevert && !revertedEarly && ( !cbForce || cbForce.isChecked() ),
-			welcome = chosen && chosen.length && cbWelcome.isChecked();
+			doRevert = canRevert && !revertedEarly && ( !cbForce || cbForce.isChecked() );
 
 		if ( !chosen ) {
 			return;
@@ -1269,7 +1265,7 @@ function showForm( ctx, mode, talk, plan, standing ) {
 
 		if ( chosen.length ) {
 			tasks.push( { label: ronda.msg( 'patrulha-avisando', user ), fn: function () {
-				var w = warningEdit( chosen, welcome );
+				var w = warningEdit( chosen );
 
 				return ronda.post( $.extend( {
 					action: 'edit',

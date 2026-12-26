@@ -141,11 +141,13 @@ ronda.catalog.maintenance = [
  *             ou, para várias caixas de seleção, checks: [ [ valor, rótulo, dica ] ];
  *             o valor do campo é a lista dos marcados ("2.2, 3.1 e 3.5")
  *   ip        true = só para IPs; false = só para contas
- *   welcome   false = não oferece boas-vindas junto (ex.: avisos que já são de boas-vindas)
+ *   welcome   false = (sem efeito desde a 1.0.4) marcava os avisos que não levavam a antiga opção
+ *             "Incluir boas-vindas" do Avisar; as boas-vindas agora são um aviso (newTalk)
  *   subst     false = transclui em vez de substituir
  *   sign      false = não acrescenta ~~~~ (a predefinição já assina)
  *   report    'default' | 'optional' = oferece o pedido em WP:Pedidos/Revisão de nomes de usuário
- *   top       true = vai no topo da discussão (ex.: Vandalismo repetido)
+ *   top       true = vai no topo da discussão (ex.: Vandalismo repetido, boas-vindas)
+ *   newTalk   true = sugerido no Avisar quando a discussão do usuário ainda não existe (as boas-vindas)
  *   header    título de seção posto antes do aviso (ex.: Notificação de bloqueio)
  *   blocked   true = feito para quem já está bloqueado (notificações de bloqueio): o Avisar
  *             não pede a confirmação de usuário bloqueado quando só ele é escolhido
@@ -167,8 +169,8 @@ function serie( prefixo, extra ) {
 }
 
 ronda.catalog.welcome = {
-	user: 'bem-vindo(a)',  // usado com "Incluir boas-vindas" para contas
-	ip: 'bem-vindo IP'     // e para IPs
+	user: 'bem-vindo(a)',  // boas-vindas junto dos avisos dos painéis (ER, ESR, Consenso…) para contas
+	ip: 'bem-vindo IP'     // e para IPs (no Avisar, são os avisos "bv" e "bv-ip")
 };
 
 /** Observação opcional dos avisos de nome impróprio, como no FastButtons (parâmetro 1 da predefinição) */
@@ -176,9 +178,9 @@ var OBS_NOME = [ { key: 'obs', label: 'Observação (opcional)' } ];
 
 ronda.catalog.warnings = [
 	/* ---------------- Boas-vindas ---------------- */
-	{ id: 'bv', group: 'Boas-vindas', label: 'Boas-vindas', code: 'bem-vindo(a)', ip: false, welcome: false,
+	{ id: 'bv', group: 'Boas-vindas', label: 'Boas-vindas', code: 'bem-vindo(a)', ip: false, welcome: false, newTalk: true, top: true,
 		title: 'Boas-vindas à Wikipédia (conta registrada)', summary: 'Mensagem de boas-vindas a novo usuário' },
-	{ id: 'bv-ip', group: 'Boas-vindas', label: 'Boas-vindas (IP)', code: 'bem-vindo IP', ip: true, welcome: false,
+	{ id: 'bv-ip', group: 'Boas-vindas', label: 'Boas-vindas (IP)', code: 'bem-vindo IP', ip: true, welcome: false, newTalk: true, top: true,
 		title: 'Boas-vindas para usuário não registrado', summary: 'Mensagem de boas-vindas a novo usuário' },
 	{ id: 'av-bv', group: 'Boas-vindas', label: 'Erro em artigo + boas-vindas', code: 'bv-av-registrado|$pagina', ip: false, welcome: false,
 		title: 'Aviso sobre erro em artigo e boas-vindas (conta registrada)', summary: 'Aviso sobre erro em artigo e boas-vindas' },
