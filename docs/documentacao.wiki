@@ -154,5 +154,3 @@ Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight la
 * [[Usuário:Little Sunshine/Scripts/Ronda.css|Ronda.css]]
 
 O código-fonte de tudo, com o histórico, fica no [https://github.com/LittSun/Ronda GitHub].
-
-{{Usuário:Little Sunshine/Scripts/Navbox}}
