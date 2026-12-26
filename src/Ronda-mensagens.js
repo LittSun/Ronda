@@ -347,7 +347,7 @@ window.rondaMessages = {
 	'patrulha-contribuicoes': 'contribuições',
 	'patrulha-pagina-relacionada-ao-aviso': 'Página relacionada ao aviso',
 	'patrulha-filtrar-avisos': 'Filtrar avisos…',
-	'patrulha-incluir-boas-vindas': 'Incluir boas-vindas ($1)',
+	'patrulha-boas-vindas-sugerido': 'sugerido (discussão ainda não criada)',
 	'patrulha-usuario': 'Usuário: ',
 	'patrulha-discussao-ainda-nao-criada': ' — discussão ainda não criada',
 	'patrulha-reversao': 'Reversão',

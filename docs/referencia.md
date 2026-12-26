@@ -411,7 +411,7 @@ Cada item de `ronda.catalog.warnings` aceita:
 | `report` | `'default'` ou `'optional'`: oferece o pedido de revisão de nome de usuário |
 | `blocked` | `true` para avisos feitos para quem já está bloqueado (notificações de bloqueio): não pedem a confirmação de usuário bloqueado |
 
-As predefinições de boas-vindas usadas com "Incluir boas-vindas" ficam em `ronda.catalog.welcome`.
+As predefinições de boas-vindas que o Ronda põe sozinho (nos painéis de ER, ESR e Consenso) ficam em `ronda.catalog.welcome`. No Avisar, as boas-vindas são avisos do catálogo (`bv` e `bv-ip`, com `newTalk: true`), sugeridos e já marcados quando a discussão ainda não existe.
 
 ## Cache
 
