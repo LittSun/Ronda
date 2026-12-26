@@ -202,10 +202,23 @@ const GADGET_DOC = process.env.RONDA_GADGET_DOC || 'Wikipédia:Scripts/Ronda';
 	} );
 
 	fs.writeFileSync( path.join( gout, 'Gadgets-definition.txt' ), GADGETS.map( ( g ) =>
-		'* ' + g.name + '[ResourceLoader' + ( g.hidden ? '|hidden' : '' ) + '|dependencies=' + g.deps.join( ',' ) + ']|' + g.files.join( '|' )
+		// Sem "ResourceLoader": todo gadget já passa por ele, e a opção está obsoleta (o filtro de edições a acusa)
+		'* ' + g.name + '[' + ( g.hidden ? 'hidden|' : '' ) + 'dependencies=' + g.deps.join( ',' ) + ']|' + g.files.join( '|' )
 	).join( '\n' ) + '\n' );
-	fs.writeFileSync( path.join( gout, 'Gadget-Ronda.txt' ),
-		'[[' + GADGET_DOC + '|Ronda]]: patrulha, avisos, eliminação, manutenção e administração numa barra acima do título das páginas.\n' );
+	// Descrição nas preferências, no mesmo formato dos outros gadgets ({{Descrição do gadget}})
+	fs.writeFileSync( path.join( gout, 'Gadget-Ronda.txt' ), [
+		'{{Descrição do gadget',
+		'|nome      = Ronda',
+		'|desc      = adiciona uma barra acima do título da página para patrulha, avisos, propostas de eliminação, marcações de manutenção, pedidos e, para quem tem os direitos, administração; a barra muda conforme a página e os direitos de quem a usa.',
+		'|skin      = ',
+		'|padrão    = ',
+		'|grupo     = ',
+		'|status    = ',
+		'|doc       = ' + GADGET_DOC,
+		'|exemplo   = ',
+		'|discussão = ' + GADGET_DOC.replace( /^([^:]+):/, '$1 Discussão:' ),
+		'}}'
+	].join( '\n' ) + '\n' );
 	console.log( 'gadget/: ' + all.length + ' arquivos, Gadgets-definition.txt e Gadget-Ronda.txt' );
 }() );
 

@@ -145,9 +145,25 @@ test( 'Gadget: a partida é MediaWiki:Gadget-Ronda.js (gadget visível "Ronda")'
 	require( 'child_process' ).execFileSync( process.execPath, [ path.join( __dirname, '..', 'ferramentas', 'gerar-wiki.js' ), out ], { stdio: 'pipe' } );
 	const def = fs.readFileSync( path.join( out, 'gadget', 'Gadgets-definition.txt' ), 'utf8' );
 
-	assert.match( def, /^\* Ronda\[ResourceLoader\|dependencies=ext\.gadget\.Ronda-core\]\|Ronda\.js$/m );
+	assert.match( def, /^\* Ronda\[dependencies=ext\.gadget\.Ronda-core\]\|Ronda\.js$/m );
+	// Sem opções obsoletas (o filtro de edições acusa ResourceLoader, requiresES6, targets e top)
+	assert.doesNotMatch( def, /[[|](ResourceLoader|requiresES6|targets|top)\b/ );
 	assert.ok( fs.existsSync( path.join( out, 'gadget', 'Gadget-Ronda.js' ) ) );
 	assert.ok( !fs.existsSync( path.join( out, 'gadget', 'Gadget-Ronda-gadget.js' ) ) );
 	assert.ok( !fs.existsSync( path.join( out, 'Ronda.js' ) ), 'a partida do gadget não vira página de usuário' );
+	fs.rmSync( out, { recursive: true } );
+} );
+
+test( 'Gadget: a descrição usa {{Descrição do gadget}}, com a documentação e a discussão', () => {
+	const fs = require( 'fs' ), os = require( 'os' ), path = require( 'path' );
+	const out = fs.mkdtempSync( path.join( os.tmpdir(), 'ronda-gadget-' ) );
+
+	require( 'child_process' ).execFileSync( process.execPath, [ path.join( __dirname, '..', 'ferramentas', 'gerar-wiki.js' ), out ], { stdio: 'pipe' } );
+	const desc = fs.readFileSync( path.join( out, 'gadget', 'Gadget-Ronda.txt' ), 'utf8' );
+
+	assert.match( desc, /^\{\{Descrição do gadget\n\|nome {6}= Ronda\n/ );
+	assert.match( desc, /^\|doc {7}= Wikipédia:Scripts\/Ronda$/m );
+	assert.match( desc, /^\|discussão = Wikipédia Discussão:Scripts\/Ronda$/m );
+	assert.match( desc, /\n\}\}\n$/ );
 	fs.rmSync( out, { recursive: true } );
 } );
