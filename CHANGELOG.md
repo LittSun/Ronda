@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 1.0.3 — 26/12/2026
+- **Dados de diagnóstico**: removido o compartilhamento de agente de usuários como parte dos dados de diagnóstico.
+
 ## 1.0.2 — 25/12/2026
 - **Documentação em `Wikipédia:Scripts/Ronda`**, como aprovado na Esplanada: as ligações do Ronda (documentação, histórico de versões, Informar erro) apontam para `Wikipédia:Scripts/Ronda`, `Wikipédia:Scripts/Ronda/Changelog` e `Wikipédia Discussão:Scripts/Ronda`. As páginas antigas, em `Usuário:Little Sunshine/Ronda`, viram redirecionamentos.
 
