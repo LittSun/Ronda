@@ -78,7 +78,7 @@ Três recursos para guardar:
 |-
 | [[/Administração]] || Eliminar, restaurar, desligar, bloquear, proteger e Lote; quem vê cada ferramenta; páginas blindadas.
 |-
-| [[/Interface]] || A barra e os botões, meta-painel, paleta de comandos, Desfazer e histórico, preferências, vigilância, simulação, temas e configuração pelo common.js.
+| [[/Interface]] || A barra e os botões, meta-painel, paleta de comandos, Desfazer e histórico, preferências, vigilância, simulação, temas e configuração pela common.js.
 |-
 | [[/Problemas]] || O que fazer quando algo não funciona, e perguntas frequentes.
 |-
@@ -133,7 +133,18 @@ Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight la
 * Verificação de cópia (Detectar VDA) pela [[Interface de programação de aplicações|API]] de [https://copyvios.toolforge.org/ '''Earwig's Copyvio Detector'''], de The Earwig.
 
 == Códigos-fontes ==
-* [[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Ronda-loader.js]]
+'''Gadget''' (versões estáveis; [[MediaWiki:Gadgets-definition|definição]] e [[MediaWiki:Gadget-Ronda|descrição]]):
+* [[MediaWiki:Gadget-Ronda.js|Gadget-Ronda.js]] (partida)
+* [[MediaWiki:Gadget-Ronda-mensagens.js|Gadget-Ronda-mensagens.js]]
+* [[MediaWiki:Gadget-Ronda-core.js|Gadget-Ronda-core.js]]
+* [[MediaWiki:Gadget-Ronda-catalogo.js|Gadget-Ronda-catalogo.js]]
+* [[MediaWiki:Gadget-Ronda-patrulha.js|Gadget-Ronda-patrulha.js]]
+* [[MediaWiki:Gadget-Ronda-paginas.js|Gadget-Ronda-paginas.js]]
+* [[MediaWiki:Gadget-Ronda-admin.js|Gadget-Ronda-admin.js]]
+* [[MediaWiki:Gadget-Ronda.css|Gadget-Ronda.css]]
+
+'''Script de usuário''' (canal de testes, com as versões novas antes do gadget):
+* [[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Ronda-loader.js]] (carregador)
 * [[Usuário:Little Sunshine/Scripts/Ronda-mensagens.js|Ronda-mensagens.js]]
 * [[Usuário:Little Sunshine/Scripts/Ronda-core.js|Ronda-core.js]]
 * [[Usuário:Little Sunshine/Scripts/Ronda-catalogo.js|Ronda-catalogo.js]]
@@ -141,5 +152,7 @@ Se você gostar do Ronda, pode usar a [[WP:Userbox|userbox]] <syntaxhighlight la
 * [[Usuário:Little Sunshine/Scripts/Ronda-paginas.js|Ronda-paginas.js]]
 * [[Usuário:Little Sunshine/Scripts/Ronda-admin.js|Ronda-admin.js]]
 * [[Usuário:Little Sunshine/Scripts/Ronda.css|Ronda.css]]
+
+O código-fonte de tudo, com o histórico, fica no [https://github.com/LittSun/Ronda GitHub].
 
 {{Usuário:Little Sunshine/Scripts/Navbox}}

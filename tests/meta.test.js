@@ -128,9 +128,10 @@ test( 'Novidades por versão: a faixa mostra só as versões ainda não vistas; 
 	assert.ok( a.ronda.compareVersions( '0.14.10', '0.14.2' ) > 0 );
 } );
 
-test( 'Diagnóstico: arquivos e falhas do carregador, módulos e versão publicada (desatualizado → botão Atualizar)', async () => {
+test( 'Diagnóstico: arquivos e falhas do carregador, módulos e versão publicada, lida do código (desatualizado → botão Atualizar)', async () => {
 	const a = comBarra( { responder: ( p ) => p.prop === 'revisions' && /Ronda-core\.js$/.test( p.titles )
-		? { query: { pages: [ { revisions: [ { timestamp: '2026-12-02T03:00:00Z', comment: 'Atualização do Ronda 99.0.0' } ] } ] } } : undefined } );
+		? { query: { pages: [ { revisions: [ { timestamp: '2026-12-02T03:00:00Z', comment: 'Atualização do Ronda 1.0.0',
+			slots: { main: { content: "var ronda = {\n\t\tversion: '99.0.0',\n" } } } ] } ] } } : undefined } );
 
 	a.window.rondaLoader = { base: 'Usuário:Little Sunshine/Scripts/', files: [ 'Ronda-core.js', 'Ronda-admin.js', 'Ronda.css' ],
 		loaded: [ 'Ronda-core.js' ], failed: { 'Ronda-admin.js': 'x is not defined' } };
@@ -151,4 +152,22 @@ test( 'Diagnóstico: arquivos e falhas do carregador, módulos e versão publica
 	a.ronda.openReport();
 	await a.ate( () => /Versão publicada/.test( a.$( '.ronda-report-env' ).text() ) );
 	assert.match( a.$( '.ronda-report-env' ).text(), /Arquivos com falha: Ronda-admin\.js/ );
+} );
+
+test( 'Versão publicada: do código; sem ele (ou sem a versão no código), do resumo', async () => {
+	const com = ( rev ) => comBarra( { responder: ( p ) => p.prop === 'revisions' && /Ronda-core\.js$/.test( p.titles )
+		? { query: { pages: [ { revisions: [ rev ] } ] } } : undefined } );
+	const ler = async ( a ) => {
+		let r;
+
+		a.ronda.publishedVersion().then( ( p ) => {
+			r = p;
+		} );
+		await a.ate( () => r );
+		return r;
+	};
+
+	assert.strictEqual( ( await ler( com( { comment: 'publicação manual', slots: { main: { content: "\t\tversion: '1.2.3'," } } } ) ) ).version, '1.2.3' );
+	assert.strictEqual( ( await ler( com( { comment: 'Atualização do Ronda 1.0.0', slots: { main: { content: '// sem versão' } } } ) ) ).version, '1.0.0' );
+	assert.strictEqual( ( await ler( com( { comment: 'publicação manual', slots: { main: { content: '' } } } ) ) ).version, null );
 } );

@@ -17,7 +17,9 @@
 *[https://home.lsbunkr.org/ronda/ Estatísticas de uso]
 <!--*[[U:LS/RQ|Questionário]]-->
 *[[Wikipédia:Scripts/Ronda/Userbox|Userbox]]
-*[[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Ronda-loader.js]]
+*[[Especial:Preferências#mw-prefsection-gadgets|Ativar o gadget]]
+*[[MediaWiki:Gadget-Ronda-core.js|Código do gadget]]
+*[[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Canal de testes]]
 *[https://github.com/LittSun/Ronda Código no GitHub]
 }}
 {{Caixa de pesquisa

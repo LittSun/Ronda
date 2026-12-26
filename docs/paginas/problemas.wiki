@@ -9,8 +9,9 @@ Esta página reúne o que fazer quando algo não funciona como esperado e as dú
 
 == O Ronda está numa versão antiga ==
 Uma versão nova pode demorar alguns minutos para chegar, porque os servidores de cache da Wikimedia guardam cópias dos scripts.
-* '''Forçar atualização do Ronda''' (no meta-painel e na paleta de comandos) baixa de novo todos os arquivos, sem o cache do navegador, e recarrega a página. Depois, avisa se a versão mudou ou se continua a mesma.
-* '''Diagnóstico''' (no meta-painel e na paleta) mostra a versão em uso e a versão publicada; quando a sua está atrás, oferece a atualização.
+* '''Diagnóstico''' (no meta-painel e na paleta de comandos) mostra a versão em uso, de onde ela veio (gadget ou script de usuário) e a versão publicada.
+* '''No gadget''', as versões chegam pelo próprio MediaWiki, e o gadget recebe só as versões estáveis: o [[Wikipédia:Scripts/Ronda/Changelog|histórico de versões]] pode ter versões mais novas, que ainda estão no canal de testes. Se a versão publicada no gadget não chegou, recarregue a página sem cache (Ctrl+Shift+R).
+* '''No canal de testes''', '''Forçar atualização do Ronda''' (no meta-painel e na paleta) baixa de novo todos os arquivos, sem o cache do navegador, e recarrega a página. Depois, avisa se a versão mudou ou se continua a mesma; quando a sua está atrás, o Diagnóstico também oferece a atualização.
 * Se nem assim a versão nova chegar, espere alguns minutos e tente de novo.
 
 == Um botão não aparece ==
@@ -29,7 +30,7 @@ Cada botão só aparece onde pode ser usado. Confira:
 Se você sair da conta em outra aba ou a sessão expirar, o Ronda não grava nada como usuário não registrado: ele avisa para entrar de novo e repetir a ação.
 
 == Uma parte do Ronda não funciona ==
-O carregador tenta carregar todas as partes do Ronda; se uma falhar, as demais continuam funcionando. O '''Diagnóstico''' mostra os arquivos que foram executados e os que falharam, com o erro. Forçar a atualização costuma resolver falhas de download; se a falha continuar, informe o erro.
+Cada parte do Ronda é carregada à parte (no gadget, cada módulo é um gadget oculto); se uma falhar, as demais continuam funcionando. O '''Diagnóstico''' mostra os arquivos que foram executados e os que falharam, com o erro. Recarregar a página sem cache (ou, no canal de testes, forçar a atualização) costuma resolver falhas de download; se a falha continuar, informe o erro.
 
 == Os motivos de eliminação ou de bloqueio estão desatualizados ==
 Os motivos vêm dos formulários oficiais e ficam guardados por uma semana. O botão de atualização ao lado do menu de motivos busca os mais recentes; veja [[Wikipédia:Scripts/Ronda/Administração#Motivos e cuidados|Motivos e cuidados]].
@@ -43,7 +44,7 @@ Os motivos vêm dos formulários oficiais e ficam guardados por uma semana. O bo
 
 '''As minhas preferências valem em outro computador?''' Sim: as preferências, os avisos favoritos e o que já foi visto nas filas ficam salvos na conta. O histórico de ações, os rascunhos, a barra recolhida e a opção de boa-fé do +comentário ficam só no navegador.
 
-'''Como mudo um texto da interface ou um resumo?''' Pela <code>window.rondaConfig</code> na common.js; veja [[Wikipédia:Scripts/Ronda/Interface#Configuração pelo common.js|Configuração pelo common.js]]. A identificação <code>(via … #Ronda)</code> no fim dos resumos não pode ser alterada nas preferências.
+'''Como mudo um texto da interface ou um resumo?''' Pela <code>window.rondaConfig</code> na common.js; veja [[Wikipédia:Scripts/Ronda/Interface#Configuração pela common.js|Configuração pela common.js]]. A identificação <code>(via … #Ronda)</code> no fim dos resumos não pode ser alterada nas preferências.
 
 == Como relatar um erro ==
 No meta-painel (clique em '''Ronda''', no início da barra), '''Informar erro''' abre um formulário e publica o relato numa seção nova de [[Wikipédia Discussão:Scripts/Ronda]]. Diga em que página estava e o que aconteceu; as informações técnicas (versão, página, tema, navegador, erros recentes e o estado do carregamento) são opcionais e ajudam a encontrar a causa. Se o formulário fechar antes do envio, o texto volta na próxima vez que for aberto.

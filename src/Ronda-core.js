@@ -5362,10 +5362,14 @@ function loadState() {
 ronda.publishedVersion = function () {
 	var base = ronda.source === 'gadget' ? ronda.GADGET_BASE : ( window.rondaLoader && window.rondaLoader.base ) || DEFAULT_FILES.base;
 
-	return ronda.api.get( { action: 'query', titles: base + 'Ronda-core.js', prop: 'revisions', rvprop: 'timestamp|comment', rvlimit: 1 } )
+	// A versão vem do próprio código publicado (version: 'x.y.z'), não do resumo: no gadget,
+	// publicado à mão, o resumo pode não trazê-la. O resumo fica como alternativa.
+	return ronda.api.get( { action: 'query', titles: base + 'Ronda-core.js', prop: 'revisions',
+		rvprop: 'timestamp|comment|content', rvslots: 'main', rvlimit: 1 } )
 		.then( function ( data ) {
 			var rev = ( ( data.query.pages[ 0 ] || {} ).revisions || [] )[ 0 ] || {},
-				m = /(\d+\.\d+\.\d+)/.exec( rev.comment || '' );
+				code = ( ( rev.slots || {} ).main || {} ).content || rev.content || '',
+				m = /\bversion\s*:\s*'(\d+\.\d+\.\d+[^']*)'/.exec( code ) || /(\d+\.\d+\.\d+)/.exec( rev.comment || '' );
 
 			return { version: m ? m[ 1 ] : null, timestamp: rev.timestamp || null };
 		} );
