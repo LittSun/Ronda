@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '1.0.2',
+		version: '1.0.3',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -5029,6 +5029,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '1.0.3', 'Remoção de user agent como parte dos dados de diagnóstico opcionais' ],
 		[ '1.0.2', 'A documentação mudou para Wikipédia:Scripts/Ronda' ],
 		[ '1.0.1', 'Gadget: a partida fica em MediaWiki:Gadget-Ronda.js' ],
 		[ '1.0.0', 'Ronda 1.0: primeira versão estável, também como gadget (Preferências › Gadgets › Ronda)' ],
