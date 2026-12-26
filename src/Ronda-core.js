@@ -5304,7 +5304,6 @@ function environment() {
 		[ 'Contexto', ctx.type || '?' ],
 		[ 'Tema', mw.config.get( 'skin' ) || '?' ],
 		[ 'Simulação', ronda.config.dryRun ? 'sim' : 'não' ],
-		[ 'Navegador', navigator.userAgent ],
 		[ 'Erros recentes', ronda.errors.length ? ronda.errors.join( ' / ' ) : 'nenhum' ]
 	].concat( loadState().map( function ( row ) {
 		return [ row[ 0 ], row[ 1 ] ];
