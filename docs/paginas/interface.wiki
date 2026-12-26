@@ -1,5 +1,5 @@
 {{Wikipédia:Scripts/Ronda/Navegação}}
-Esta página descreve a interface do Ronda, os recursos que valem em todas as páginas e como personalizá-lo: barra, meta-painel, paleta de comandos, Desfazer, preferências, vigilância, simulação, temas e configuração pelo common.js.
+Esta página descreve a interface do Ronda, os recursos que valem em todas as páginas e como personalizá-lo: barra, meta-painel, paleta de comandos, Desfazer, preferências, vigilância, simulação, temas e configuração pela common.js.
 
 == A barra e os botões ==
 A barra fica acima do título da página. Os botões mudam conforme a página e as permissões:
@@ -66,12 +66,12 @@ Clicar no nome '''Ronda''', no início da barra, abre o meta-painel, com:
 * '''Comandos…''' (a paleta de comandos), '''Histórico de ações''' e '''Recolher a barra''';
 * a documentação, o histórico de versões e o código no GitHub;
 * '''Informar erro''': publica o relato numa seção nova de [[Wikipédia Discussão:Scripts/Ronda]], com informações técnicas opcionais (versão, página, tema, navegador, erros recentes e o estado do carregamento);
-* '''Diagnóstico''' e '''Forçar atualização do Ronda''': veja [[Wikipédia:Scripts/Ronda/Problemas|Problemas]].
+* '''Diagnóstico''' e, no canal de testes, '''Forçar atualização do Ronda''': veja [[Wikipédia:Scripts/Ronda/Problemas|Problemas]].
 
 '''Novidades e boas-vindas.''' Na primeira vez que a barra aparece, uma faixa de boas-vindas mostra onde ficam essas opções e oferece '''Configurar em 1 minuto''' (veja [[#Configuração inicial|Configuração inicial]]). Depois de cada atualização, uma faixa com as novidades se abre sozinha uma vez, só com as versões que você ainda não viu, e o nome '''Ronda''' ganha o selo '''novo''' até que o meta-painel seja aberto. Em qualquer uma dessas faixas, '''Não mostrar mais''' impede que elas voltem a se abrir sozinhas; o selo continua avisando das versões novas. Para que voltem, marque '''Mostrar as novidades depois de cada atualização''' no meta-painel (vale na hora) ou em '''Preferências › Geral'''.
 
 == Paleta de comandos ==
-Pressione '''Ctrl+K''' (no Mac, '''Cmd+K''') em qualquer página para abrir a paleta: digite o que quer fazer ("rev", "avisar", "alertas", "tema"…) e pressione Enter. A lista traz só o que vale na página atual: os botões do Ronda (inclusive os guardados no menu '''Mais''' ou escondidos), cada fila, '''Desfazer''' (quando houver), as preferências, o meta-painel, ligar ou desligar a simulação, a documentação, '''Informar erro''', '''Diagnóstico''', '''Forçar atualização do Ronda''' e a troca de tema. Os comandos mais usados sobem na lista. ↑ e ↓ escolhem, Esc fecha.
+Pressione '''Ctrl+K''' (no Mac, '''Cmd+K''') em qualquer página para abrir a paleta: digite o que quer fazer ("rev", "avisar", "alertas", "tema"…) e pressione Enter. A lista traz só o que vale na página atual: os botões do Ronda (inclusive os guardados no menu '''Mais''' ou escondidos), cada fila, '''Desfazer''' (quando houver), as preferências, o meta-painel, ligar ou desligar a simulação, a documentação, '''Informar erro''', '''Diagnóstico''', '''Forçar atualização do Ronda''' (no canal de testes) e a troca de tema. Os comandos mais usados sobem na lista. ↑ e ↓ escolhem, Esc fecha.
 
 A paleta também entende o que você digita como alvo:
 * '''Usuário:Nome''' (ou um IP): ir para a página do usuário ou as contribuições, abrir '''Informações''' do usuário (sem sair da página atual), '''Avisar''' e, para quem pode, '''Bloquear''';
@@ -162,10 +162,10 @@ File:Userscript Ronda Theme Newton screenshot.png|'''Newton''': janelas arredond
 File:Userscript Ronda Theme Pregao screenshot.png|'''Pregão''': mesa de operações com fita de cotações, setas de alta e baixa nos botões e gráfico no título das janelas.
 </gallery>
 
-== Configuração pelo common.js ==
+== Configuração pela common.js ==
 ''Opcional, para usuários familiarizados com JavaScript.''
 
-Defina <code>window.rondaConfig</code> '''antes''' de importar o script. Esses valores têm prioridade sobre as preferências salvas, e as preferências avisam quando há configuração no common.js:
+Defina <code>window.rondaConfig</code> na sua [[Especial:Minha página/common.js|common.js]]. Esses valores têm prioridade sobre as preferências salvas, e as preferências avisam quando há configuração na common.js. Com o '''gadget''', basta a definição: o Ronda espera a common.js antes de montar a barra. No '''canal de testes''', defina-a '''antes''' da linha que importa o script:
 
 <syntaxhighlight lang="javascript" copy>
 window.rondaConfig = {
@@ -174,7 +174,8 @@ window.rondaConfig = {
 	warnings: { window: 30 },
 	revert: { confirm: true }
 };
-importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
+// Só no canal de testes (sem o gadget):
+// importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js')
 </syntaxhighlight>
 
 {| class="wikitable"
