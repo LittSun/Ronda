@@ -1,0 +1,34 @@
+<templatestyles src="AutoWikiBrowser/styles.css"/><div class="awb">
+{{navbar-header|1=<span class="awb-title">[[File:Ronda word logo.svg|75px|link=Wikipédia:Scripts/Ronda]] [[Wikipédia:Scripts/Ronda/Changelog#1.0.3|1.0.3]]</span>|2=Wikipédia:Scripts/Ronda/Navegação}}
+<ul class="awb-main">
+<li>'''[[Wikipédia:Scripts/Ronda|Início]]'''<br />O que é, quem pode usar, instalação e primeiros passos</li>
+<li>'''[[Wikipédia:Scripts/Ronda/Patrulha|Patrulha]]'''<br />Reversão, avisos, filas e o painel do usuário</li>
+<li>'''[[Wikipédia:Scripts/Ronda/Páginas|Páginas]]'''<br />Manutenção, mover, eliminação e o painel da página</li>
+<li>'''[[Wikipédia:Scripts/Ronda/Administração|Administração]]'''<br />Ferramentas para eliminadores e administradores</li>
+<li>'''[[Wikipédia:Scripts/Ronda/Interface|Interface e preferências]]'''<br />Barra, paleta, Desfazer, preferências e temas</li>
+<li>'''[[Wikipédia:Scripts/Ronda/Temas|Temas]]'''<br />Como fazer o seu próprio tema</li>
+</ul>
+<div class="awb-second">
+{{flatlist|1=
+
+*[[Wikipédia:Scripts/Ronda/Problemas|Problemas e dúvidas]]
+*[[Wikipédia:Scripts/Ronda/Changelog|Histórico de versões]]
+*[[Wikipédia Discussão:Scripts/Ronda|Discussão e relatos de erros]]
+*[https://home.lsbunkr.org/ronda/ Estatísticas de uso]
+<!--*[[U:LS/RQ|Questionário]]-->
+*[[Wikipédia:Scripts/Ronda/Userbox|Userbox]]
+*[[Especial:Preferências#mw-prefsection-gadgets|Ativar o gadget]]
+*[[MediaWiki:Gadget-Ronda-core.js|Código do gadget]]
+*[[Usuário:Little Sunshine/Scripts/Ronda-loader.js|Canal de testes]]
+*[https://github.com/LittSun/Ronda Código no GitHub]
+}}
+{{Caixa de pesquisa
+ |prefixo = Wikipédia:Scripts/Ronda
+ |largura = 30
+ |local do botão = direita
+ |mensagem = Pesquisar em Ronda
+}}
+</div>
+</div><noinclude>
+Caixa de navegação da documentação do [[Wikipédia:Scripts/Ronda|Ronda]], no topo de cada subpágina. Usa os estilos da [[Predefinição:AutoWikiBrowser|navegação do AutoWikiBrowser]]. A versão é preenchida pela publicação automática; o texto-fonte está em <code>docs/paginas/navegacao.wiki</code>, no [https://github.com/LittSun/Ronda repositório].
+</noinclude>

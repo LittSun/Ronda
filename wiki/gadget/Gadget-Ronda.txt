@@ -1,0 +1,11 @@
+{{Descrição do gadget
+|nome      = Ronda
+|desc      = adiciona uma barra acima do título da página para patrulha, avisos, propostas de eliminação, marcações de manutenção, pedidos e, para quem tem os direitos, administração; a barra muda conforme a página e os direitos de quem a usa.
+|skin      = 
+|padrão    = 
+|grupo     = 
+|status    = 
+|doc       = Wikipédia:Scripts/Ronda
+|exemplo   = 
+|discussão = Wikipédia Discussão:Scripts/Ronda
+}}

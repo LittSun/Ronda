@@ -1,0 +1,6 @@
+* Ronda[dependencies=ext.gadget.Ronda-core]|Ronda.js
+* Ronda-core[hidden|dependencies=jquery.ui,mediawiki.api,mediawiki.util,mediawiki.user,mediawiki.storage,mediawiki.notification]|Ronda-mensagens.js|Ronda-core.js|Ronda.css
+* Ronda-catalogo[hidden|dependencies=ext.gadget.Ronda-core]|Ronda-catalogo.js
+* Ronda-patrulha[hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-patrulha.js
+* Ronda-paginas[hidden|dependencies=ext.gadget.Ronda-catalogo]|Ronda-paginas.js
+* Ronda-admin[hidden|dependencies=ext.gadget.Ronda-core]|Ronda-admin.js

@@ -1,0 +1,338 @@
+/**
+ * Ronda — modelo de tema
+ *
+ * Copie este arquivo para uma página sua (ex.: Usuário:Você/Ronda-tema.css) e escolha
+ * Preferências › Geral › Tema › Outra folha de estilo, com o nome da página. O guia está em
+ * [[Wikipédia:Scripts/Ronda/Temas]].
+ *
+ * Tudo aqui começa com html.ronda-tema-personalizado, a classe que o Ronda põe em <html>
+ * quando uma folha própria está em uso: assim o tema não vaza para o resto da página.
+ *
+ * Três partes, todas opcionais:
+ *   A. As cores: as variáveis que o estilo do Ronda usa. Só esta parte já é um tema.
+ *   B. Os componentes, um por um, para mudar a forma (cantos, fontes, espaçamento…).
+ *   C. Só para fundos escuros: as correções dos campos, avisos e ícones do jQuery UI.
+ * Apague o que não usar. Os valores abaixo são os do tema padrão (claro).
+ */
+
+/* ======================================================================
+ * A. CORES
+ * Valem para a barra, as janelas, as dicas, os menus e as prévias.
+ * ====================================================================== */
+html.ronda-tema-personalizado #ronda-toolbar,
+html.ronda-tema-personalizado .ronda-dialog,
+html.ronda-tema-personalizado .ronda-tooltip,
+html.ronda-tema-personalizado .ronda-menu,
+html.ronda-tema-personalizado .ronda-hover-preview,
+html.ronda-tema-personalizado .ronda-overlay {
+
+	/* Fundos */
+	--background-color-base:                      #ffffff; /* fundo das janelas, dos painéis da barra (Informações, Filas…) e da prévia das filas */
+	--background-color-neutral-subtle:            #f8f9fa; /* fundo da barra (o cartão), da barra de título e do rodapé das janelas */
+	--background-color-neutral:                   #eaecf0; /* trilho da barra de progresso */
+	--background-color-interactive-subtle--hover: #eaecf0; /* botão sob o mouse ou com foco */
+	--background-color-inverted:                  #202122; /* aba "Ronda" na barra e nas janelas */
+	--background-color-progressive:               #3366cc; /* botão principal (azul), selos e item escolhido na paleta */
+	--background-color-progressive-subtle:        #eaf3ff; /* opção escolhida (ex.: tipo de eliminação) */
+	--background-color-destructive:               #d73333; /* botão de ação perigosa (vermelho) */
+	--background-color-error:                     #d73333; /* selo "!" de alerta na barra */
+	--background-color-error-subtle:              #fee7e6; /* caixas e campos com erro */
+	--background-color-warning-subtle:            #fef6e7; /* caixas de atenção (ex.: "artigo antigo") */
+
+	/* Textos */
+	--color-base:                                 #202122; /* texto */
+	--color-subtle:                               #54595d; /* textos secundários: notas, títulos de grupos, rótulos das tabelas */
+	--color-emphasized:                           #101418; /* item de menu sob o mouse */
+	--color-inverted:                             #ffffff; /* texto da aba "Ronda" e do item escolhido na paleta */
+	--color-inverted-fixed:                       #ffffff; /* texto sobre o azul e o vermelho (botões, selos) */
+	--color-progressive:                          #3366cc; /* links, botão do painel aberto, aba ativa das Preferências */
+	--color-visited:                              #6a60b0; /* links já visitados nas caixas de aviso */
+	--color-destructive:                          #d73333; /* ações administrativas na barra, "reverter todas" */
+	--color-error:                                #d73333; /* erros nos registros, no diagnóstico e nos links rápidos */
+	--color-success:                              #14866d; /* o que está bem (verde): "conta antiga", proposta eliminada, feito */
+	--color-warning:                              #886425; /* atenção: estrela dos favoritos, sinais de marcação removida */
+
+	/* Bordas */
+	--border-color-base:                          #a2a9b1; /* botões e campos */
+	--border-color-subtle:                        #c8ccd1; /* barra, janelas, grupos e separadores */
+	--border-color-muted:                         #eaecf0; /* linhas das tabelas e grupos dentro de grupos */
+	--border-color-interactive:                   #72777d; /* campos e listas de escolha */
+	--border-color-progressive:                   #3366cc; /* opção escolhida; marcação removida sem sinal */
+	--border-color-warning:                       #ab7f2a; /* marcação removida com um sinal */
+	--border-color-error:                         #d73333; /* marcação removida com dois sinais ou mais */
+
+	/* Campos, listas e barras de rolagem do navegador: light ou dark */
+	color-scheme: light;
+}
+
+/* ======================================================================
+ * B. COMPONENTES
+ * Regras vazias, com o que cada uma pega: preencha as que quiser mudar.
+ * As cores ficam melhores na parte A (assim valem em todos os lugares).
+ * ====================================================================== */
+
+/* --- BARRA --- */
+
+/* A barra inteira (o cartão): fundo, borda, cantos, fonte, tamanho da letra */
+html.ronda-tema-personalizado #ronda-toolbar {
+}
+
+/* A aba "Ronda" à esquerda (abre o meta-painel) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-brand {
+}
+
+/* Os botões da barra. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-btn.ui-button {
+}
+
+/* Botão sob o mouse ou com foco. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-btn.ui-button.ui-state-hover,
+html.ronda-tema-personalizado #ronda-toolbar .ronda-btn.ui-button.ui-state-focus {
+}
+
+/* Botão do painel aberto (no padrão: texto azul e traço embaixo). O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-btn.ronda-btn-on.ui-button {
+}
+
+/* Ações administrativas (no padrão: vermelho). O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-btn-admin.ui-button {
+}
+
+/* Grupo das ações administrativas, à direita (separador) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-toolbar-admin {
+}
+
+/* Selo "!" (alerta de recriação, guerra de edições) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-btn-alert.ui-button .ui-button-text::after,
+html.ronda-tema-personalizado #ronda-toolbar .ronda-alert-badge {
+}
+
+/* Selo "novo" no nome, até as novidades serem vistas */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-news-badge {
+}
+
+/* --- PAINÉIS DA BARRA (Informações, Filas, Busca, meta-painel) --- */
+
+/* A faixa aberta abaixo dos botões */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-userpanel {
+}
+
+/* Tabela de informações (rótulo e valor) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-up-table th,
+html.ronda-tema-personalizado #ronda-toolbar .ronda-up-table td {
+}
+
+/* Títulos pequenos dos grupos (ex.: AÇÕES) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-up-heading {
+}
+
+/* O que está bem (verde) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-ok {
+}
+
+/* O que falta ou preocupa (vermelho) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-bad {
+}
+
+/* Um item das filas */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-feed li {
+}
+
+/* Título de cada coluna das filas com coluna ao lado */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-fila-col-titulo {
+}
+
+/* Marcação removida (a borda muda com a gravidade: -aviso, -perigo) */
+html.ronda-tema-personalizado #ronda-toolbar .ronda-er-removida {
+}
+
+/* --- JANELAS --- */
+
+/* A janela inteira: fundo, borda, cantos, sombra. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog.ui-dialog {
+}
+
+/* Barra de título. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-titlebar {
+}
+
+/* A aba "Ronda" antes do título (content: 'Ronda') */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-titlebar::before {
+}
+
+/* O título */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-title {
+}
+
+/* O botão de fechar (✕). O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-titlebar-close {
+}
+
+/* O conteúdo. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-content {
+}
+
+/* Grupos (cartões dentro da janela). O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ronda-form fieldset {
+}
+
+/* Título de cada grupo. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ronda-form legend {
+}
+
+/* Campos e listas de escolha */
+html.ronda-tema-personalizado .ronda-dialog .ronda-form input[ type="text" ],
+html.ronda-tema-personalizado .ronda-dialog .ronda-form input[ type="number" ],
+html.ronda-tema-personalizado .ronda-dialog .ronda-form textarea,
+html.ronda-tema-personalizado .ronda-dialog .ronda-form select {
+}
+
+/* Botões dentro do formulário (ex.: "Outra regra"). O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ronda-form .ui-button {
+}
+
+/* Caixas de aviso e de erro (com .ui-state-highlight ou .ui-state-error) */
+html.ronda-tema-personalizado .ronda-dialog .ronda-msg {
+}
+
+/* O rodapé com os botões. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-buttonpane {
+}
+
+/* Botões do rodapé. O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-buttonpane .ui-button {
+}
+
+/* Botão principal (azul). O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-blue,
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-priority-primary {
+}
+
+/* Botão de ação perigosa (vermelho). O jQuery UI usa !important aqui: use também. */
+html.ronda-tema-personalizado .ronda-dialog .ui-dialog-buttonpane .ui-button.ui-button-red {
+}
+
+/* --- PREFERÊNCIAS, PALETA (Ctrl+K) E DEMAIS --- */
+
+/* Abas das Preferências */
+html.ronda-tema-personalizado .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li a {
+}
+
+/* Aba aberta */
+html.ronda-tema-personalizado .ronda-dialog .ronda-prefs-abas .ui-tabs-nav li.ui-tabs-active a {
+}
+
+/* Item escolhido na paleta de comandos */
+html.ronda-tema-personalizado .ronda-paleta-lista li.ronda-paleta-sel {
+}
+
+/* Dicas ao passar o mouse */
+html.ronda-tema-personalizado .ronda-tooltip.ui-tooltip {
+}
+
+/* Menus de sugestão (autocompletar) */
+html.ronda-tema-personalizado .ronda-menu.ui-menu {
+}
+
+/* Prévia de um item das filas, ao passar o mouse */
+html.ronda-tema-personalizado .ronda-hover-preview {
+}
+
+/* Véu atrás das janelas */
+html.ronda-tema-personalizado .ronda-overlay.ui-widget-overlay {
+}
+
+/* ======================================================================
+ * C. SÓ PARA FUNDOS ESCUROS
+ * O tema do jQuery UI da wiki só tem cores claras: estas regras fazem campos,
+ * avisos, barras de progresso, ícones e menus seguirem as cores da parte A.
+ * Num tema claro, apague esta parte.
+ * ====================================================================== */
+
+html.ronda-tema-personalizado .ronda-overlay.ui-widget-overlay {
+	background: #000;
+	opacity: 0.6;
+}
+
+html.ronda-tema-personalizado .ronda-tooltip.ui-tooltip,
+html.ronda-tema-personalizado .ronda-menu.ui-menu {
+	background: var( --background-color-base, #101418 );
+	border-color: var( --border-color-base, #72777d );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-personalizado .ronda-dialog .ronda-list.ui-widget-content {
+	background: transparent;
+	border-color: var( --border-color-subtle, #54595d );
+	color: inherit;
+}
+
+html.ronda-tema-personalizado .ronda-form input[ type="text" ],
+html.ronda-tema-personalizado .ronda-form input[ type="number" ],
+html.ronda-tema-personalizado .ronda-form textarea,
+html.ronda-tema-personalizado .ronda-form select {
+	background: var( --background-color-base, #101418 );
+	border: 1px solid var( --border-color-interactive, #72777d );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-personalizado .ronda-form .ui-state-error,
+html.ronda-tema-personalizado .ronda-form input.ui-state-error,
+html.ronda-tema-personalizado .ronda-form select.ui-state-error,
+html.ronda-tema-personalizado .ronda-form textarea.ui-state-error {
+	background: var( --background-color-error-subtle, #3c1a19 );
+	border-color: var( --color-error, #fd7865 );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-personalizado .ronda-form .ui-state-highlight,
+html.ronda-tema-personalizado #ronda-toolbar .ui-state-highlight {
+	background: var( --background-color-warning-subtle, #2f2610 );
+	border-color: var( --border-color-subtle, #54595d );
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-personalizado .ronda-form .ui-state-highlight a,
+html.ronda-tema-personalizado .ronda-form .ui-state-error a {
+	color: var( --color-progressive, #88a3e8 );
+}
+
+html.ronda-tema-personalizado .ronda-form .ronda-log .ui-state-error,
+html.ronda-tema-personalizado .ronda-form .ronda-log .ui-state-highlight {
+	background: transparent;
+}
+
+html.ronda-tema-personalizado .ronda-form .ronda-log .ui-state-error {
+	color: var( --color-error, #fd7865 );
+}
+
+html.ronda-tema-personalizado .ronda-form .ui-progressbar {
+	background: var( --background-color-neutral, #27292d );
+	border-color: var( --border-color-subtle, #54595d );
+}
+
+html.ronda-tema-personalizado .ronda-form .ui-progressbar-value {
+	background: var( --background-color-progressive, #36c );
+	border-color: var( --background-color-progressive, #36c );
+}
+
+html.ronda-tema-personalizado .ronda-dialog .ui-icon,
+html.ronda-tema-personalizado #ronda-toolbar .ui-icon {
+	filter: invert( 1 );
+}
+
+html.ronda-tema-personalizado .ronda-dialog .ui-button-blue .ui-icon,
+html.ronda-tema-personalizado .ronda-dialog .ui-button-red .ui-icon {
+	filter: none;
+}
+
+html.ronda-tema-personalizado .ronda-menu.ui-menu .ui-menu-item a {
+	color: var( --color-base, #eaecf0 );
+}
+
+html.ronda-tema-personalizado .ronda-menu.ui-menu .ui-menu-item a.ui-state-focus,
+html.ronda-tema-personalizado .ronda-menu.ui-menu .ui-menu-item a.ui-state-hover {
+	background: var( --background-color-interactive-subtle--hover, #3a3d42 );
+	border-color: var( --border-color-base, #72777d );
+	color: var( --color-emphasized, #f8f9fa );
+}
