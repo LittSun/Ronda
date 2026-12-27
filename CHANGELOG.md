@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 1.0.5 — 27/12/2026
+- **Filas**: os links das páginas listadas levam `redirect=no`. Uma página que virou redirecionamento abre ela mesma, e não o alvo. Vale para todos os tipos de link (página, diff, rcid).
+
 ## 1.0.4 — 26/12/2026
 - **Avisar**: sai a opção **Incluir boas-vindas**. Quando a discussão do usuário ainda não existe, o aviso **Boas-vindas** (ou **Boas-vindas (IP)**) aparece em destaque como "sugerido (discussão ainda não criada)" e já vem marcado, como vinha a opção antiga; dá para desmarcá-lo. Marcado, ele entra no topo da discussão. Antes, com um aviso de boas-vindas marcado numa discussão nova, as boas-vindas saíam duas vezes. Campo novo no catálogo: `newTalk`; o `welcome: false` deixa de ter efeito.
 
