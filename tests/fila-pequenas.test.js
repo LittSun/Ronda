@@ -112,6 +112,11 @@ test( 'Fila: o tamanho vem das preferências; sem o direito de patrulhar, todas 
 
 	assert.strictEqual( a.consultas.find( ( p ) => p.rctype === 'new' ).rcshow, '!redirect' );
 	assert.strictEqual( linhas.length, 2 );
+	// Links das filas sem seguir redirecionamentos
+	assert.strictEqual( a.$( '#ronda-toolbar .ronda-feed li > a:first-child' ).length, 2 );
+	a.$( '#ronda-toolbar .ronda-feed li > a:first-child' ).each( ( n, el ) => {
+		assert.match( a.$( el ).attr( 'href' ), /[?&]redirect=no(&|$)/ );
+	} );
 } );
 
 test( 'Preferências: o tamanho das Páginas novas pequenas é salvo', async () => {

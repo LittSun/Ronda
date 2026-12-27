@@ -4027,9 +4027,10 @@ function render( $out, def, list, only ) {
 	}
 
 	list.slice( 0, MAX ).forEach( function ( item ) {
-		var params = def.link === 'diff' ? { diff: 'cur', oldid: item.old_revid || 'prev' }
-				: def.link === 'rcid' ? { redirect: 'no', rcid: item.rcid }
-					: def.link === 'revid' ? ( item.revid ? { diff: item.revid } : null ) : null,
+		// redirect=no em todas: um redirecionamento abre ele mesmo, não o alvo
+		var params = $.extend( { redirect: 'no' }, def.link === 'diff' ? { diff: 'cur', oldid: item.old_revid || 'prev' }
+				: def.link === 'rcid' ? { rcid: item.rcid }
+					: def.link === 'revid' && item.revid ? { diff: item.revid } : {} ),
 			$link = $( '<a></a>' ).attr( 'href', item.href || mw.util.getUrl( item.title, params ) ).text( item.title ),
 			$li = $( '<li></li>' ).append( $link ),
 			dano = def.scores ? prob( item, 'damaging' ) : null,
