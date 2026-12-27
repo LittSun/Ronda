@@ -9,7 +9,7 @@ set -euo pipefail
 
 versao_em() {
 	{ git show "$1:src/Ronda-core.js" 2>/dev/null || git show "$1:Ronda-core.js" 2>/dev/null || true; } \
-		| grep -m1 -oP "^\t\tversion: '\K[0-9]+\.[0-9]+\.[0-9]+" || true
+		| grep -m1 -oP "^\t\tversion: '\K[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?" || true
 }
 
 marcar() {

@@ -22,8 +22,8 @@ test( 'Destino: subpáginas do domínio Usuário e Wikipédia:Scripts/Ronda com 
 	}
 } );
 
-function publicar( env ) {
-	return spawnSync( process.execPath, [ path.join( __dirname, '..', 'ferramentas', 'publicar-wiki.js' ) ], {
+function publicar( env, pasta ) {
+	return spawnSync( process.execPath, [ path.join( __dirname, '..', 'ferramentas', 'publicar-wiki.js' ) ].concat( pasta ? [ pasta ] : [] ), {
 		env: Object.assign( {}, process.env, { WIKI_BOT_USER: '', WIKI_BOT_PASSWORD: '', WIKI_API: 'http://127.0.0.1:9/api.php' }, env ),
 		encoding: 'utf8'
 	} );
@@ -44,4 +44,36 @@ test( 'Publicação: com os destinos padrão, segue normalmente (sem segredos, n
 
 	assert.strictEqual( r.status, 0, r.stderr );
 	assert.match( r.stdout, /nada foi publicado/ );
+} );
+
+test( 'Documentação: só em versão fechada, a menos que pedida', () => {
+	const { publicaDocumentacao } = require( '../ferramentas/publicar-wiki' );
+
+	assert.strictEqual( publicaDocumentacao( '1.1.0', 'auto' ), true );
+	assert.strictEqual( publicaDocumentacao( '1.1.0-beta.2', 'auto' ), false, 'versão de teste: só o canal de testes' );
+	assert.strictEqual( publicaDocumentacao( '1.1.0-beta.2', undefined ), false, 'auto é o padrão' );
+	assert.strictEqual( publicaDocumentacao( '1.1.0-beta.2', 'sim' ), true, 'pedida no workflow' );
+	assert.strictEqual( publicaDocumentacao( '1.1.0', 'nao' ), false );
+} );
+
+test( 'Publicação de uma versão de teste: avisa que a documentação fica como está', () => {
+	const fs = require( 'fs' );
+	const os = require( 'os' );
+	const pasta = fs.mkdtempSync( path.join( os.tmpdir(), 'ronda-pub-' ) );
+
+	try {
+		fs.writeFileSync( path.join( pasta, 'Ronda-Versao.wiki' ), '1.1.0-beta.1' );
+		let r = publicar( {}, pasta );
+		assert.strictEqual( r.status, 0, r.stderr );
+		assert.match( r.stdout, /Versão de teste 1\.1\.0-beta\.1: só o canal de testes/ );
+
+		r = publicar( { PUBLICAR_DOC: 'sim' }, pasta );
+		assert.doesNotMatch( r.stdout, /só o canal de testes/ );
+
+		fs.writeFileSync( path.join( pasta, 'Ronda-Versao.wiki' ), '1.1.0' );
+		r = publicar( {}, pasta );
+		assert.doesNotMatch( r.stdout, /só o canal de testes/, 'versão fechada publica tudo' );
+	} finally {
+		fs.rmSync( pasta, { recursive: true, force: true } );
+	}
 } );

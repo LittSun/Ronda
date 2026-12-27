@@ -5058,15 +5058,44 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
 		[ '0.19.0', 'Página já marcada para eliminação ou já eliminada: o aviso traz o botão Recarregar' ],
 ];
 
-/** Compara versões "a.b.c": negativo se a < b */
+/**
+ * Compara versões "a.b.c" ou "a.b.c-pre" (pré-lançamento, ex.: "1.1.0-beta.2"): negativo se a < b.
+ * O pré-lançamento vem antes da versão fechada (1.1.0-beta.2 < 1.1.0); entre dois, compara parte
+ * a parte, os números como números (beta.2 < beta.10).
+ */
 function compareVersions( a, b ) {
-	var x = String( a || '0' ).split( '.' ).map( Number ),
-		y = String( b || '0' ).split( '.' ).map( Number ),
-		i;
+	function parts( v ) {
+		var s = String( v || '0' ),
+			i = s.indexOf( '-' );
+
+		return {
+			n: ( i < 0 ? s : s.slice( 0, i ) ).split( '.' ).map( function ( x ) {
+				return parseInt( x, 10 ) || 0;
+			} ),
+			pre: i < 0 ? [] : s.slice( i + 1 ).split( '.' )
+		};
+	}
+	var x = parts( a ), y = parts( b ), i, p, q;
 
 	for ( i = 0; i < 3; i++ ) {
-		if ( ( x[ i ] || 0 ) !== ( y[ i ] || 0 ) ) {
-			return ( x[ i ] || 0 ) - ( y[ i ] || 0 );
+		if ( ( x.n[ i ] || 0 ) !== ( y.n[ i ] || 0 ) ) {
+			return ( x.n[ i ] || 0 ) - ( y.n[ i ] || 0 );
+		}
+	}
+	if ( !x.pre.length || !y.pre.length ) {
+		return y.pre.length - x.pre.length;
+	}
+	for ( i = 0; i < Math.max( x.pre.length, y.pre.length ); i++ ) {
+		p = x.pre[ i ];
+		q = y.pre[ i ];
+		if ( p === undefined || q === undefined ) {
+			return p === undefined ? -1 : 1;
+		}
+		if ( p !== q ) {
+			if ( /^\d+$/.test( p ) && /^\d+$/.test( q ) ) {
+				return Number( p ) - Number( q );
+			}
+			return p < q ? -1 : 1;
 		}
 	}
 	return 0;

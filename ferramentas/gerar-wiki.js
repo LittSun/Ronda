@@ -324,11 +324,13 @@ function changelogWiki( md, docPage ) {
 		let m;
 
 		if ( h ) {
-			m = /^(\d+(?:\.\d+)+)\b/.exec( h[ 1 ] );
+			m = /^(\d+(?:\.\d+)+(-[0-9A-Za-z.]+)?)/.exec( h[ 1 ] );
 			// Só seções de versão; as demais (ex.: "Repositório") são de interesse do desenvolvimento
 			skip = !m;
 			if ( !skip ) {
-				out.push( '== <span id="' + m[ 1 ] + '"></span>' + inlineWiki( h[ 1 ] ) + ' ==' );
+				// Versão de teste (1.1.0-beta.2): marcada, para não ser confundida com uma do gadget
+				out.push( '== <span id="' + m[ 1 ] + '"></span>' + inlineWiki( h[ 1 ] )
+					+ ( m[ 2 ] ? ' <small>(pré-lançamento, canal de testes)</small>' : '' ) + ' ==' );
 			}
 			return;
 		}
