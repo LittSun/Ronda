@@ -16,6 +16,10 @@
  *   WIKI_SUMMARY        resumo das edições (padrão: "Atualização do Ronda <versão>")
  *   DRY_RUN             "true" = só mostra o que mudaria, sem editar
  *   FORCE_DOC           "true" = substitui a documentação e o histórico mesmo se editados na wiki
+ *   PUBLICAR_DOC        quando publicar a documentação e o histórico (padrão: "auto"):
+ *                       "auto" = só em versão fechada (1.1.0); numa versão de teste (1.1.0-beta.2)
+ *                       atualiza só o canal de testes, e a documentação segue descrevendo o gadget;
+ *                       "sim" = publica mesmo numa versão de teste; "nao" = nunca
  *
  * A senha de robô precisa das permissões "Editar páginas existentes",
  * "Criar, editar e mover páginas" (para criar o /Changelog na primeira vez) e
@@ -44,6 +48,7 @@ const FORCE_DOC = /^(1|true|sim)$/i.test( process.env.FORCE_DOC || '' );
 const USER = process.env.WIKI_BOT_USER;
 const PASS = process.env.WIKI_BOT_PASSWORD;
 const DRY = /^(1|true|sim)$/i.test( process.env.DRY_RUN || '' );
+const DOC_MODE = process.env.PUBLICAR_DOC || 'auto';
 const UA = 'RondaPublisher/1.0 (https://github.com/LittSun/ronda; User:Little Sunshine)';
 
 // Ordem de publicação: o carregador por último, para que ele só peça arquivos já atualizados;
@@ -67,6 +72,20 @@ function docSubpages() {
 	return JSON.parse( fs.readFileSync( list, 'utf8' ) ).map( ( p ) => ( {
 		file: p.file, title: DOC + '/' + p.subpage, guard: true, optional: true
 	} ) );
+}
+
+/**
+ * A documentação e o histórico vão para a wiki nesta publicação? Em "auto", só em versão
+ * fechada: uma versão com sufixo de pré-lançamento ("1.1.0-beta.2") é de teste.
+ */
+function publicaDocumentacao( versao, modo ) {
+	if ( /^(1|true|sim)$/i.test( modo || '' ) ) {
+		return true;
+	}
+	if ( /^(0|false|n[aã]o)$/i.test( modo || '' ) ) {
+		return false;
+	}
+	return !String( versao || '' ).includes( '-' );
 }
 
 const cookies = {};
@@ -140,15 +159,21 @@ async function main() {
 		throw new Error( 'Destino fora das páginas permitidas (o gadget é publicado à mão): ' + proibidos.join( ', ' ) );
 	}
 
-	let version = '', token, changed = 0;
+	let version = '', token, changed = 0, pages = FILES;
 
+	try {
+		version = fs.readFileSync( path.join( dir, 'Ronda-Versao.wiki' ), 'utf8' ).trim();
+	} catch ( e ) {}
+	if ( !publicaDocumentacao( version, DOC_MODE ) ) {
+		pages = FILES.filter( ( p ) => !p.guard );
+		console.log( '::notice::' + ( version.includes( '-' ) ? 'Versão de teste ' + version + ': s' : 'S' )
+			+ 'ó o canal de testes é atualizado; a documentação e o histórico ficam como estão. Eles vão para a wiki '
+			+ 'na versão fechada, ou rodando o workflow com "Publicar a documentação mesmo numa versão de teste".' );
+	}
 	if ( !USER || !PASS ) {
 		console.log( '::notice::WIKI_BOT_USER/WIKI_BOT_PASSWORD não definidos; nada foi publicado.' );
 		return;
 	}
-	try {
-		version = fs.readFileSync( path.join( dir, 'Ronda-Versao.wiki' ), 'utf8' ).trim();
-	} catch ( e ) {}
 
 	const summary = process.env.WIKI_SUMMARY || ( 'Atualização do Ronda' + ( version ? ' ' + version : '' ) );
 
@@ -157,7 +182,7 @@ async function main() {
 		token = ( await api( { action: 'query', meta: 'tokens', type: 'csrf' } ) ).query.tokens.csrftoken;
 	}
 
-	for ( const page of FILES ) {
+	for ( const page of pages ) {
 		const title = page.title;
 		const file = path.join( dir, page.file );
 
@@ -202,7 +227,11 @@ async function main() {
 	console.log( changed ? changed + ' página(s) ' + ( DRY ? 'mudariam' : 'atualizada(s)' ) + '.' : 'Tudo já estava atualizado.' );
 }
 
-main().catch( ( e ) => {
-	console.error( '::error::' + e.message );
-	process.exit( 1 );
-} );
+if ( require.main === module ) {
+	main().catch( ( e ) => {
+		console.error( '::error::' + e.message );
+		process.exit( 1 );
+	} );
+}
+
+module.exports = { publicaDocumentacao };

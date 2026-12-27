@@ -1,7 +1,8 @@
 /**
  * Verificações rápidas, sem navegador:
  * - sintaxe de todos os arquivos do Ronda e das ferramentas;
- * - a versão do package.json é a mesma de ronda.version (src/Ronda-core.js);
+ * - a versão do package.json é a mesma de ronda.version (src/Ronda-core.js), no formato
+ *   MAIOR.MENOR.CORREÇÃO ou, numa versão de teste, MAIOR.MENOR.CORREÇÃO-beta.N;
  * - toda chave usada em ronda.msg( '…' ) existe em src/Ronda-mensagens.js.
  *
  * Uso (na raiz do repositório):  npm run verificar
@@ -42,6 +43,8 @@ if ( !versao ) {
 	erro( 'ronda.version não encontrada em src/Ronda-core.js' );
 } else if ( pkg.version !== versao ) {
 	erro( 'versões diferentes: package.json ' + pkg.version + ', src/Ronda-core.js ' + versao );
+} else if ( !/^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$/.test( versao ) ) {
+	erro( 'versão fora do formato MAIOR.MENOR.CORREÇÃO ou MAIOR.MENOR.CORREÇÃO-teste.N (ex.: 1.1.0-beta.2): ' + versao );
 }
 
 // 3. Mensagens

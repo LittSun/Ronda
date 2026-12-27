@@ -13,8 +13,13 @@
 # no ambiente "wiki" (que pode exigir aprovação), publica na wiki as páginas que
 # mudaram, com a senha de robô dos segredos WIKI_BOT_USER e WIKI_BOT_PASSWORD
 # (sem eles, a publicação é pulada).
+# Numa versão de teste (ronda.version com sufixo, ex.: 1.1.0-beta.2), a publicação atualiza só
+# o canal de testes: a documentação e o histórico seguem descrevendo o gadget e só vão para a
+# wiki na versão fechada (1.1.0), ou rodando à mão com "Publicar a documentação mesmo numa
+# versão de teste" (ferramentas/publicar-wiki.js, PUBLICAR_DOC).
 # Em tags v* (ex.: v1.0.0) enviadas por uma pessoa, ou rodado à mão numa tag, anexa os
-# arquivos à versão no GitHub (as tags do workflow "Tags de versão" não o disparam).
+# arquivos à versão no GitHub (as tags do workflow "Tags de versão" não o disparam); as de
+# versões de teste (v1.1.0-beta.2) ficam marcadas como pré-lançamento.
 name: Construir
 
 on:
@@ -43,6 +48,10 @@ on:
         default: false
       forcar_doc:
         description: 'Substituir a documentação e o histórico mesmo se editados na wiki'
+        type: boolean
+        default: false
+      publicar_doc:
+        description: 'Publicar a documentação mesmo numa versão de teste (ex.: 1.1.0-beta.2)'
         type: boolean
         default: false
 
@@ -105,6 +114,7 @@ jobs:
             Ronda-wiki.zip
             dist/Ronda-console.js
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
   # Publicação num trabalho separado, no ambiente "wiki": com revisores obrigatórios
   # configurados em Settings › Environments › wiki, cada publicação espera aprovação.
@@ -134,6 +144,7 @@ jobs:
           WIKI_BOT_PASSWORD: ${{ secrets.WIKI_BOT_PASSWORD }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.simular }}
           FORCE_DOC: ${{ github.event_name == 'workflow_dispatch' && inputs.forcar_doc }}
+          PUBLICAR_DOC: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar_doc && 'sim' || 'auto' }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           versao=$(cat wiki/Ronda-Versao.wiki)

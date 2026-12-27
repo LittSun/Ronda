@@ -80,6 +80,21 @@ Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget 
 - **MENOR** (1.0.x → 1.1.0): função, botão, painel, opção ou tema novo, ou mudança de comportamento que quem usa percebe.
 - **CORREÇÃO** (1.1.0 → 1.1.1): erro corrigido, texto ajustado, entrada nova num catálogo que já existe, ajuste visual pequeno.
 - O script de usuário (canal de testes) recebe cada versão assim que sai; o gadget, só as versões fechadas (1.1, 1.2…) e as correções urgentes.
+
+### Versões de teste (pré-lançamento)
+
+Uma versão em preparo leva um sufixo: `1.1.0-beta.1`, `1.1.0-beta.2`… (o `npm run verificar` aceita `MAIOR.MENOR.CORREÇÃO-<nome>.<n>`).
+
+| Versão no main | Canal de testes | Documentação e histórico na wiki | Gadget |
+|---|---|---|---|
+| `1.1.0-beta.N` | atualizado a cada merge | **ficam como estão** (descrevem o gadget) | não muda |
+| `1.1.0` | atualizado | publicados | publicado à mão, com os mesmos arquivos |
+
+1. Ao começar a 1.1.0, ponha `version: '1.1.0-beta.1'` (e no `package.json`). Cada rodada de correções sobe o número final (`-beta.2`…). As novidades vão para `ronda.news` com o número do beta, e quem usa o canal de testes as vê.
+2. No CHANGELOG, cada beta pode ter sua seção (`## 1.1.0-beta.1 — data`); na wiki, elas aparecem marcadas como pré-lançamento. Ao fechar, escreva a seção `## 1.1.0` com o resumo do que muda para quem usa o gadget.
+3. Para fechar, troque para `1.1.0` e faça o merge: a documentação e o histórico vão para a wiki, e o gadget é publicado à mão.
+
+As tags dos betas (`v1.1.0-beta.1`) são criadas como as outras e, no painel Releases, ficam marcadas como pré-lançamento. Para corrigir a documentação durante um beta: aba Actions › Construir › Run workflow, com **Publicar a documentação mesmo numa versão de teste**. Atenção: publica a documentação do main, já com o que estiver no beta.
 - Várias mudanças juntas: vale a maior. Ferramentas de desenvolvimento (como o modo de teste) não sobem a versão.
 
 ## Integração contínua
@@ -89,9 +104,9 @@ O workflow [`.github/workflows/construir.yml`](../.github/workflows/construir.ym
 | Quando | O que faz |
 |---|---|
 | Pull request | Verifica e gera; os arquivos ficam para download na aba *Actions* |
-| Push no `main` que mexa em `src/`, `ferramentas/`, `package*.json`, `CHANGELOG.md`, `docs/documentacao.wiki` ou `docs/paginas/` | Verifica, gera, grava `wiki/` e `dist/` num único commit do robô (se mudaram) e publica na wiki |
-| *Run workflow* | O mesmo, sob demanda; com **Só simular**, mostra o que mudaria na wiki, sem editar |
-| Tag `v*` | Anexa os arquivos gerados à versão |
+| Push no `main` que mexa em `src/`, `ferramentas/`, `package*.json`, `CHANGELOG.md`, `docs/documentacao.wiki` ou `docs/paginas/` | Verifica, gera, grava `wiki/` e `dist/` num único commit do robô (se mudaram) e publica na wiki: o canal de testes sempre; a documentação e o histórico só em versão fechada (sem `-beta`) |
+| *Run workflow* | O mesmo, sob demanda; com **Só simular**, mostra o que mudaria na wiki, sem editar; com **Publicar a documentação mesmo numa versão de teste**, publica a documentação também num beta |
+| Tag `v*` | Anexa os arquivos gerados à versão (pré-lançamento, se a tag tiver `-`) |
 
 Como o robô grava no `main` depois de cada push, rode `git pull --rebase` antes do próximo `git push`.
 

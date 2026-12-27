@@ -126,6 +126,15 @@ test( 'Novidades por versão: a faixa mostra só as versões ainda não vistas; 
 	assert.match( a.$( '.ronda-meta .ronda-news-older' ).text(), /Versões anteriores/ );
 	assert.strictEqual( $v.filter( '.ronda-news-new' ).length, 2, 'as não lidas destacadas' );
 	assert.ok( a.ronda.compareVersions( '0.14.10', '0.14.2' ) > 0 );
+	// Pré-lançamentos: antes da versão fechada; números como números
+	const c = a.ronda.compareVersions;
+	assert.ok( c( '1.1.0-beta.1', '1.1.0' ) < 0 );
+	assert.ok( c( '1.1.0', '1.1.0-beta.1' ) > 0 );
+	assert.ok( c( '1.1.0-beta.10', '1.1.0-beta.2' ) > 0 );
+	assert.ok( c( '1.1.0-alpha.3', '1.1.0-beta.1' ) < 0 );
+	assert.ok( c( '1.1.0-beta', '1.1.0-beta.1' ) < 0 );
+	assert.ok( c( '1.1.0-beta.1', '1.0.9' ) > 0 );
+	assert.strictEqual( c( '1.1.0-beta.2', '1.1.0-beta.2' ), 0 );
 } );
 
 test( 'Diagnóstico: arquivos e falhas do carregador, módulos e versão publicada, lida do código (desatualizado → botão Atualizar)', async () => {
