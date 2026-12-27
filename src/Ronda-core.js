@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '1.1.0-beta.1',
+		version: '1.1.0-beta.2',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -5029,6 +5029,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '1.1.0-beta.2', 'Redirecionar: novo modo Criar redirecionamentos para esta página, com vários títulos de uma vez (um por linha); os que já existem ficam como estão' ],
 		[ '1.1.0-beta.1', 'Manutenção: nova marcação Expandir por tradução (idioma e página de origem, até duas origens; data automática)' ],
 		[ '1.0.5', 'Filas: os links das páginas não seguem mais redirecionamentos (redirect=no)' ],
 		[ '1.0.4', 'Avisar: no lugar da opção "Incluir boas-vindas", o aviso Boas-vindas aparece sugerido e já marcado quando a discussão do usuário ainda não existe' ],
