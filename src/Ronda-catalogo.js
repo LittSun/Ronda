@@ -85,6 +85,14 @@ ronda.catalog.maintenance = [
 	{ id: 'm-traducao', group: 'Conteúdo', label: 'Má tradução', template: 'Má tradução', action: 'subst:m-tradução', groupable: false,
 		title: 'O conteúdo da página está possivelmente mal traduzido',
 		params: [ { name: '1', label: 'Página original, ex.: consulte [[:en:Título]] (inglês)' } ] },
+	// Convite a ampliar (não é problema): fora de {{Múltiplos problemas}}; data em data=
+	{ id: 'expandir-traducao', group: 'Conteúdo', label: 'Expandir por tradução', template: 'Expandir por tradução', action: 'Expandir por tradução',
+		extra: '|data={{subst:DATA}}', groupable: false,
+		title: 'O artigo pode ser ampliado com conteúdo traduzido de outra Wikipédia',
+		params: [ { name: 'idioma', label: 'Idioma de origem (código, ex.: en)', required: true },
+			{ name: 'página', label: 'Página de origem (vazio: a do Wikidata)' },
+			{ name: 'idioma2', label: 'Segundo idioma (opcional, ex.: fr)' },
+			{ name: 'página2', label: 'Segunda página' } ] },
 	{ id: 'criado-ia', group: 'Conteúdo', label: 'Criado por IA', template: 'Criado por IA', action: 'subst:criado-ia',
 		title: 'O conteúdo da página foi possivelmente criado por IA' },
 	// No FastButtons, templatename estava como "publicidade" (erro): corrigido

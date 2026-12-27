@@ -90,3 +90,16 @@ test( 'Manutenção: resumo com {{[[Pre:…]]}} e a marcação entra nas recente
 	const op = a.escritas( 'options' ).find( ( c ) => c.optionname === 'userjs-ronda-recentes' );
 	assert.deepStrictEqual( JSON.parse( op.optionvalue ), [ 's-fontes' ] );
 } );
+
+test( 'Manutenção: Expandir por tradução com idioma, página e data; fora de {{Múltiplos problemas}}', () => {
+	const a = criar();
+	const item = a.ronda.catalog.maintenance.find( ( m ) => m.id === 'expandir-traducao' );
+
+	assert.ok( item );
+	assert.strictEqual( item.groupable, false );
+	assert.strictEqual( a.ronda.tags.buildTemplate( item, { idioma: 'en', 'página': 'Slavery and religion' } ),
+		'{{Expandir por tradução|idioma=en|página=Slavery and religion|data={{subst:DATA}}}}' );
+	assert.strictEqual( a.ronda.tags.buildTemplate( item, { idioma: 'en', 'página': 'Slavery and religion', idioma2: 'fr', 'página2': 'Esclavage' } ),
+		'{{Expandir por tradução|idioma=en|página=Slavery and religion|idioma2=fr|página2=Esclavage|data={{subst:DATA}}}}' );
+	assert.ok( item.params.find( ( p ) => p.name === 'idioma' ).required );
+} );

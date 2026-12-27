@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 1.1.0-beta.1 — 27/12/2026
+- **Manutenção**: nova marcação **Expandir por tradução** (grupo Conteúdo), com os campos idioma (obrigatório), página e uma segunda origem (idioma2, página2). A data entra sozinha (`data={{subst:DATA}}`). Por ser um convite a ampliar, e não um problema, fica fora de {{Múltiplos problemas}}.
+
 ## 1.0.5 — 27/12/2026
 - **Filas**: os links das páginas listadas levam `redirect=no`. Uma página que virou redirecionamento abre ela mesma, e não o alvo. Vale para todos os tipos de link (página, diff, rcid).
 
