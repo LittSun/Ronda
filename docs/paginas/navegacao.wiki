@@ -14,7 +14,7 @@
 *[[Wikipédia:Scripts/Ronda/Problemas|Problemas e dúvidas]]
 *[[Wikipédia:Scripts/Ronda/Changelog|Histórico de versões]]
 *[[Wikipédia Discussão:Scripts/Ronda|Discussão e relatos de erros]]
-*[https://home.lsbunkr.org/ronda/ Estatísticas de uso]
+*[https://ronda.toolforge.org Estatísticas de uso]
 <!--*[[U:LS/RQ|Questionário]]-->
 *[[Wikipédia:Scripts/Ronda/Userbox|Userbox]]
 *[[Especial:Preferências#mw-prefsection-gadgets|Ativar o gadget]]
