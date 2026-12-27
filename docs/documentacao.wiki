@@ -48,7 +48,7 @@ Qualquer usuário registrado pode instalar o Ronda. Cada botão só aparece para
 |}
 
 == Instalação ==
-Marque '''Ronda''' em [[Especial:Preferências#mw-prefsection-gadgets|Preferências › Gadgets]] e salve.
+Ative o gadget em {{Preferências|gadget=Ronda}}.
 
 Para receber as versões novas antes de chegarem ao gadget (canal de testes), use o script de usuário no lugar do gadget: desmarque o gadget e adicione a linha abaixo à sua [[Especial:Minha página/common.js|common.js]] ou ao JavaScript do tema utilizado:
 
