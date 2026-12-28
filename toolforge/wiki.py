@@ -159,6 +159,84 @@ def comparar_versoes( a, b ):
 
 # ---------------------------------------------------------------- canal de testes e uso
 
+GADGET_NOME = 'Ronda'
+GADGET_USAGE = WIKI + '/w/index.php?title=Especial:GadgetUsage&uselang=en'
+MESES_EN = [ 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october',
+	'november', 'december' ]
+
+
+class _TabelaGadgets( __import__( 'html.parser' ).parser.HTMLParser ):
+	"""Linhas (lista de textos das células) das tabelas da página"""
+
+	def __init__( self ):
+		super().__init__()
+		self.linhas, self._linha, self._celula = [], None, None
+
+	def handle_starttag( self, tag, attrs ):
+		if tag == 'tr':
+			self._linha = []
+		elif tag in ( 'td', 'th' ) and self._linha is not None:
+			self._celula = []
+
+	def handle_endtag( self, tag ):
+		if tag in ( 'td', 'th' ) and self._celula is not None:
+			self._linha.append( ' '.join( ''.join( self._celula ).split() ) )
+			self._celula = None
+		elif tag == 'tr' and self._linha is not None:
+			self.linhas.append( self._linha )
+			self._linha = None
+
+	def handle_data( self, dados ):
+		if self._celula is not None:
+			self._celula.append( dados )
+
+
+def ler_gadget_usage( html, nome=GADGET_NOME ):
+	"""
+	( contas com o gadget, quando o MediaWiki contou: 'AAAAMMDDhhmmss' ) da Especial:GadgetUsage
+	em inglês. O número é None se o gadget não está na tabela (ainda não contado) ou é padrão.
+	"""
+	p = _TabelaGadgets()
+	p.feed( html )
+	contas = None
+	for linha in p.linhas:
+		if len( linha ) >= 2 and linha[ 0 ] == nome:
+			digitos = re.sub( r'\D', '', linha[ 1 ] )
+			contas = int( digitos ) if digitos else None
+			break
+	quando = None
+	m = re.search( r'last updated (?:at )?(\d{1,2}):(\d{2}), (\d{1,2}) ([A-Za-z]+) (\d{4})', html )
+	if m and m.group( 4 ).lower() in MESES_EN:
+		quando = '%s%02d%02d%02d%s00' % ( m.group( 5 ), MESES_EN.index( m.group( 4 ).lower() ) + 1, int( m.group( 3 ) ),
+			int( m.group( 1 ) ), m.group( 2 ) )
+	else:
+		m = re.search( r'last updated (\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})', html )
+		if m:
+			quando = ''.join( m.groups() )
+	return contas, quando
+
+
+def usuarios_do_gadget():
+	"""
+	( contas com o gadget, quando o MediaWiki contou ), da Especial:GadgetUsage.
+
+	O número não está nas réplicas do banco (as preferências dos usuários são privadas e o
+	cache das páginas especiais não é replicado), então vem da própria página, que o MediaWiki
+	reconta de tempos em tempos. ( None, None ) se a leitura falhar.
+	"""
+	def ler():
+		r = _sessao().get( GADGET_USAGE, timeout=20 )
+		r.raise_for_status()
+		return ler_gadget_usage( r.text )
+
+	try:
+		return em_cache( 'gadget-usage', ler, 3600 )
+	except Exception as erro:
+		import sys
+
+		print( 'GadgetUsage: não foi possível ler a página:', repr( erro ), file=sys.stderr )
+		return None, None
+
 def contar_script():
 	"""Contas que carregam o canal de testes (common.js com Ronda-loader.js); None se falhar"""
 	try:

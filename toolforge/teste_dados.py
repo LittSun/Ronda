@@ -34,8 +34,6 @@ class CursorFalso:
 		s = ' '.join( sql.split() )
 		if 'change_tag_def' in s:
 			self.linhas = [] if self.sem_etiqueta else [ ( 7, ) ]
-		elif 'querycache' in s:
-			self.linhas = [ ( 12, ) ]
 		elif 'SELECT actor_name' in s and 'actor_revision' in s:
 			self.linhas = [ ( b'Fulano', 10, TS ), ( b'Beltrana', 3, '20200101000000' ) ]
 		elif 'SELECT actor_name' in s and 'actor_logging' in s:
@@ -74,7 +72,8 @@ class TesteDados( unittest.TestCase ):
 		cur = CursorFalso( **kw )
 		conn = ConexaoFalsa( cur )
 		with mock.patch.object( dados, '_conectar', return_value=conn ), \
-				mock.patch.object( dados, 'contar_script', return_value=4 ):
+				mock.patch.object( dados, 'contar_script', return_value=4 ), \
+				mock.patch.object( dados, 'usuarios_do_gadget', return_value=( 12, '20261228064400' ) ):
 			e = dados.coletar_banco()
 		self.assertTrue( conn.fechada, 'a conexão é fechada' )
 		return e, cur
@@ -93,7 +92,7 @@ class TesteDados( unittest.TestCase ):
 		self.assertEqual( len( e[ 'dias' ] ), 30 )
 		self.assertEqual( e[ 'dias' ][ -1 ][ 'edicoes' ], 13, 'hoje é o último dia' )
 		# Toda consulta filtra pela etiqueta encontrada
-		self.assertTrue( all( c[ 1 ][ :1 ] == ( 7, ) for c in cur.consultas[ 1: ] if 'querycache' not in c[ 0 ] ) )
+		self.assertTrue( all( c[ 1 ][ :1 ] == ( 7, ) for c in cur.consultas[ 1: ] ) )
 
 	def test_sem_etiqueta( self ):
 		e, cur = self.coletar( sem_etiqueta=True )
@@ -160,40 +159,41 @@ class TesteApp( unittest.TestCase ):
 		self.assertIn( 'cdx-message--error', r.get_data( as_text=True ) )
 
 
-if __name__ == '__main__':
-	unittest.main()
 
 
 class TesteGadgetUsage( unittest.TestCase ):
-	"""O número do gadget vem do querycache da Especial:GadgetUsage, pela preferência gadget-Ronda"""
+	"""O número do gadget vem da Especial:GadgetUsage (em inglês), lida pela página"""
 
-	class Cursor:
-		def __init__( self, titulos ):
-			self.titulos = titulos
-			self.linhas = []
+	PAGINA = '''<div class="mw-spcontent"><p>The following data is cached, and was last updated 06:44, 28 December 2026.
+	A maximum of 5,000 results are available in the cache.</p>
+	<table class="sortable wikitable"><thead><tr><th>Gadget</th><th data-sort-type="number">Number of users</th>
+	<th data-sort-type="number">Active users</th></tr></thead><tbody>
+	<tr><td><a href="/wiki/Especial:Gadgets#gadget-HotCat">HotCat</a></td><td>1,234</td><td>210</td></tr>
+	<tr><td>Ronda-core</td><td>99</td><td>9</td></tr>
+	<tr><td>Ronda</td><td>7</td><td>5</td></tr>
+	<tr><td>Navigation popups</td><td>Default</td><td>Default</td></tr>
+	</tbody></table></div>'''
 
-		def execute( self, sql, args=() ):
-			import fnmatch
+	def test_le_o_numero_e_a_data( self ):
+		import wiki
 
-			if 'querycache_info' in sql:
-				self.linhas = [ ( b'20261228031500', ) ]
-				return
-			exato, padrao = args
-			self.linhas = [ ( n, ) for t, n in self.titulos
-				if t == exato or fnmatch.fnmatchcase( t, padrao.replace( '%', '*' ) ) ]
+		self.assertEqual( wiki.ler_gadget_usage( self.PAGINA ), ( 7, '20261228064400' ) )
+		self.assertEqual( wiki.ler_gadget_usage( self.PAGINA, 'HotCat' )[ 0 ], 1234, 'separador de milhar' )
+		self.assertIsNone( wiki.ler_gadget_usage( self.PAGINA, 'Navigation popups' )[ 0 ], 'gadget padrão: sem número' )
 
-		def fetchall( self ):
-			return self.linhas
+	def test_sem_o_gadget( self ):
+		import wiki
 
-	def test_formato_atual( self ):
-		cur = self.Cursor( [ ( '{name=gadget-Ronda-core,optin=0,optout=0}', 99 ), ( '{name=gadget-Ronda,optin=7,optout=0}', 7 ),
-			( '{name=gadget-HotCat,optin=500,optout=3}', 500 ) ] )
-		self.assertEqual( dados.usuarios_do_gadget( cur ), ( 7, '20261228031500' ) )
+		self.assertEqual( wiki.ler_gadget_usage( self.PAGINA.replace( '<tr><td>Ronda</td><td>7</td><td>5</td></tr>', '' ) ),
+			( None, '20261228064400' ), 'ainda não contado: sem número, não zero' )
 
-	def test_formato_antigo( self ):
-		cur = self.Cursor( [ ( 'gadget-Ronda', 5 ), ( 'gadget-Ronda-core', 1 ) ] )
-		self.assertEqual( dados.usuarios_do_gadget( cur )[ 0 ], 5 )
+	def test_falha_na_leitura( self ):
+		import wiki
 
-	def test_sem_o_gadget_no_cache( self ):
-		cur = self.Cursor( [ ( '{name=gadget-HotCat,optin=500,optout=3}', 500 ) ] )
-		self.assertIsNone( dados.usuarios_do_gadget( cur )[ 0 ], 'ainda não contado: sem número, não zero' )
+		wiki.limpar_cache()
+		with mock.patch.object( wiki, '_sessao', side_effect=RuntimeError( 'rede' ) ):
+			self.assertEqual( wiki.usuarios_do_gadget(), ( None, None ) )
+
+
+if __name__ == '__main__':
+	unittest.main()

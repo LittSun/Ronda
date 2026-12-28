@@ -106,37 +106,21 @@ def coletar_banco( usuario=None ):
 				JOIN logging ON log_id = ct_log_id
 				JOIN actor_logging ON actor_id = log_actor
 				WHERE ct_tag_id = %s''' + so_ele + ' GROUP BY 1', args( tag ) )
-			gadget = usuarios_do_gadget( cur )[ 0 ] if not usuario else None
+			gadget = None
 	finally:
 		conn.close()
 
+	if not usuario:
+		gadget = usuarios_do_gadget()[ 0 ]
 	return montar( edicoes_mes, registros_mes, edicoes_dia, registros_dia, dominios,
 		usuarios_edicoes, usuarios_registros, gadget, None if usuario else contar_script() )
 
 
-GADGET = 'Ronda'
+def usuarios_do_gadget():
+	"""( contas com o gadget, quando o MediaWiki contou ), lidos da Especial:GadgetUsage (wiki.py)"""
+	import wiki
 
-
-def usuarios_do_gadget( cur ):
-	"""
-	( contas com o gadget, quando o MediaWiki contou ) pelo cache da Especial:GadgetUsage.
-
-	A réplica não tem as preferências dos usuários (user_properties é privada): o número vem
-	do querycache que o MediaWiki grava de tempos em tempos para a página especial. O título
-	de cada linha é a preferência do gadget, não o nome: "gadget-Ronda" nas versões antigas
-	da extensão e "{name=gadget-Ronda,optin=N,optout=M}" nas atuais; qc_value é quantas
-	contas o ativaram. ( None, None ) se o gadget ainda não aparece ou a leitura falha.
-	"""
-	try:
-		linhas = _consultar( cur, '''
-			SELECT qc_value FROM querycache
-			WHERE qc_type = 'GadgetUsage' AND ( qc_title = %s OR qc_title LIKE %s )''',
-			( 'gadget-' + GADGET, '{name=gadget-' + GADGET + ',%' ) )
-		quando = _consultar( cur, "SELECT qci_timestamp FROM querycache_info WHERE qci_type = 'GadgetUsage'" )
-	except Exception as erro:
-		print( 'GadgetUsage: não foi possível ler o cache:', repr( erro ), file=sys.stderr )
-		return None, None
-	return ( int( linhas[ 0 ][ 0 ] ) if linhas else None ), ( str( quando[ 0 ][ 0 ] ) if quando else None )
+	return wiki.usuarios_do_gadget()
 
 
 def contar_script():

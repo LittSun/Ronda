@@ -106,5 +106,5 @@ Para trocar a versão do Codex, mude `VERSAO` em `codex.py` e rode de novo.
 
 ## Usuários
 
-- Gadget: o número de `Especial:GadgetUsage` (tabela `querycache`, atualizada pelo MediaWiki de tempos em tempos).
+- Gadget: o número da `Especial:GadgetUsage`, lido da própria página (em inglês, `uselang=en`). Ele não está nas réplicas: as preferências dos usuários são privadas e o cache das páginas especiais não é replicado. O MediaWiki reconta a página de tempos em tempos; até o gadget aparecer nela, o número fica vazio.
 - Canal de testes: contas cuja `common.js` carrega `Ronda-loader.js` (busca na API).

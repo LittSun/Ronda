@@ -158,7 +158,7 @@ class TesteAdocao( unittest.TestCase ):
 		self.assertIsNone( adocao.grafico( [] ) )
 
 	def test_foto( self ):
-		with mock.patch.object( adocao, 'usuarios_do_gadget', return_value=( 12, '20261226000000' ) ), \
+		with mock.patch.object( wiki, 'usuarios_do_gadget', return_value=( 12, '20261226000000' ) ), \
 				mock.patch.object( wiki, 'contar_script', return_value=4 ), \
 				mock.patch.object( wiki, 'versao_publicada', side_effect=lambda t: { 'versao': '1.0.2' if t == wiki.GADGET else '1.0.3' } ):
 			f = adocao.foto()
@@ -243,12 +243,13 @@ class TesteApp( unittest.TestCase ):
 
 		os.environ.pop( 'RONDA_FALSO' )
 		cur = teste_dados.CursorFalso()
-		with mock.patch.object( dados, '_conectar', return_value=teste_dados.ConexaoFalsa( cur ) ):
+		with mock.patch.object( dados, '_conectar', return_value=teste_dados.ConexaoFalsa( cur ) ), \
+				mock.patch.object( dados, 'usuarios_do_gadget' ) as gadget:
 			dados.coletar_banco( 'Fulano' )
 
 		consultas = [ c for c in cur.consultas if 'change_tag_def' not in c[ 0 ] ]
 		self.assertTrue( all( 'actor_name = %s' in sql and args[ -1 ] == 'Fulano' for sql, args in consultas ) )
-		self.assertFalse( any( 'querycache' in sql for sql, _ in consultas ), 'a página pessoal não lê o uso do gadget' )
+		self.assertFalse( gadget.called, 'a página pessoal não lê o uso do gadget' )
 
 
 if __name__ == '__main__':

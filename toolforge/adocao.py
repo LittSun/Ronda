@@ -78,25 +78,9 @@ class Armazem:
 
 # ---------------------------------------------------------------- foto do dia
 
-def usuarios_do_gadget():
-	"""( contas com o gadget, quando o MediaWiki contou ) pela réplica; ( None, None ) se falhar"""
-	try:
-		import dados
-
-		conn = dados._conectar()
-		try:
-			with conn.cursor() as cur:
-				return dados.usuarios_do_gadget( cur )
-		finally:
-			conn.close()
-	except Exception as erro:
-		print( 'GadgetUsage: sem conexão com a réplica:', repr( erro ), file=sys.stderr )
-		return None, None
-
-
 def foto():
 	"""Situação de hoje: usuários e versões"""
-	gadget, atualizado = usuarios_do_gadget()
+	gadget, atualizado = wiki.usuarios_do_gadget()
 	return {
 		'dia': datetime.datetime.now( datetime.timezone.utc ).date().isoformat(),
 		'gadget': gadget,
