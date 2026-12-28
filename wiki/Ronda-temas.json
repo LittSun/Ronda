@@ -1,0 +1,86 @@
+[
+	{
+		"id": "original",
+		"nome": "Ronda original (jQuery UI)"
+	},
+	{
+		"id": "codex",
+		"nome": "Codex (wiki moderna)"
+	},
+	{
+		"id": "previsao",
+		"nome": "Previsão do tempo"
+	},
+	{
+		"id": "prova",
+		"nome": "Prova (preto e branco)"
+	},
+	{
+		"id": "passaporte",
+		"nome": "Passaporte"
+	},
+	{
+		"id": "volante",
+		"nome": "Volante de aposta"
+	},
+	{
+		"id": "bula",
+		"nome": "Bula"
+	},
+	{
+		"id": "bauhaus",
+		"nome": "Bauhaus"
+	},
+	{
+		"id": "planta",
+		"nome": "Planta baixa"
+	},
+	{
+		"id": "synthwave",
+		"nome": "s y n t h w a v e"
+	},
+	{
+		"id": "brutalismo",
+		"nome": "Brutalismo"
+	},
+	{
+		"id": "relevo",
+		"nome": "Clássico em relevo"
+	},
+	{
+		"id": "listrado",
+		"nome": "Retrô listrado"
+	},
+	{
+		"id": "terminal",
+		"nome": "Terminal"
+	},
+	{
+		"id": "metro",
+		"nome": "Metrô"
+	},
+	{
+		"id": "ocorrencia",
+		"nome": "Boletim de ocorrência"
+	},
+	{
+		"id": "onibus",
+		"nome": "Ônibus"
+	},
+	{
+		"id": "web1",
+		"nome": "Web 1.0"
+	},
+	{
+		"id": "azulejo",
+		"nome": "Azulejo português"
+	},
+	{
+		"id": "newton",
+		"nome": "Newton"
+	},
+	{
+		"id": "pregao",
+		"nome": "Pregão"
+	}
+]

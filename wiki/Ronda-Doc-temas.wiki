@@ -1,0 +1,58 @@
+{{Wikipédia:Scripts/Ronda/Navegação}}
+Esta página explica como fazer um tema para o Ronda: uma folha de estilo (CSS) que muda a aparência da barra, dos painéis e das janelas. Para escolher um tema pronto, veja [[Wikipédia:Scripts/Ronda/Interface#Temas|Interface › Temas]].
+
+== Em resumo ==
+# Copie o [[Usuário:Little Sunshine/Scripts/Ronda-modelo-de-tema.css|modelo de tema]] para uma página sua terminada em <code>.css</code>, por exemplo <code>Usuário:Você/Ronda-tema.css</code>.
+# Em '''Preferências › Geral › Tema''', escolha '''Outra folha de estilo''' e digite o nome da página. A prévia aparece na hora; '''Salvar''' guarda a escolha.
+# Edite as cores no começo da página e recarregue para ver o resultado.
+
+A folha também pode ficar em outro site da Wikimedia (por exemplo, no Meta, para usar em todas as wikis): nesse caso, use o endereço completo da página, como <code><nowiki>https://meta.wikimedia.org/wiki/Usuário:Você/Ronda-tema.css</nowiki></code>. Folhas de sites de fora da Wikimedia não são carregadas, para não expor quem usa o Ronda a terceiros.
+
+== Como o tema funciona ==
+Quando uma folha própria está em uso, o Ronda põe a classe <code>ronda-tema-personalizado</code> em <code>&lt;html&gt;</code>. Todas as regras do tema devem começar com <code>html.ronda-tema-personalizado</code>: assim o tema muda só o Ronda e não vaza para o resto da página.
+
+A folha vem '''por cima do estilo do Ronda''' (o cartão com título). Para começar do zero, desmarque '''Usar o estilo do Ronda por baixo''': ficam só a sua folha e o jQuery UI da wiki, como no tema Ronda original.
+
+O modelo tem três partes, todas opcionais:
+* '''A. Cores.''' O estilo do Ronda tira todas as cores de cerca de trinta variáveis (as mesmas do [[mw:Codex|Codex]], o sistema de design da wiki). Trocar só essas variáveis já faz um tema completo, que vale em todos os lugares, inclusive nos que surgirem em versões futuras. É o caminho recomendado.
+* '''B. Componentes.''' Uma regra vazia para cada peça da interface (a barra, a aba "Ronda", os botões, o botão do painel aberto, as janelas, a barra de título, os grupos, os campos, o rodapé, o botão principal e o vermelho, as abas das Preferências, a paleta, as dicas e os menus), com um comentário sobre o que cada uma pega. Use para mudar a forma: cantos, fontes, espaçamento, sombras. Nos botões e nas janelas, o jQuery UI usa <code>!important</code>; use também, onde o modelo indica.
+* '''C. Fundos escuros.''' O tema do jQuery UI da wiki só tem cores claras. Num tema escuro, mantenha esta parte: ela faz campos, caixas de aviso, barras de progresso, ícones e menus seguirem as cores da parte A. Num tema claro, apague-a.
+
+=== As variáveis ===
+{| class="wikitable"
+! Variável !! Onde aparece
+|-
+| <code>--background-color-base</code> || Fundo das janelas, dos painéis da barra e da prévia das filas
+|-
+| <code>--background-color-neutral-subtle</code> || Fundo da barra (o cartão), da barra de título e do rodapé das janelas
+|-
+| <code>--background-color-interactive-subtle--hover</code> || Botão sob o mouse ou com foco
+|-
+| <code>--background-color-inverted</code>, <code>--color-inverted</code> || A aba "Ronda" na barra e nas janelas
+|-
+| <code>--background-color-progressive</code>, <code>--color-inverted-fixed</code> || Botão principal (azul), selos; o texto sobre eles
+|-
+| <code>--background-color-destructive</code> || Botão de ação perigosa (vermelho)
+|-
+| <code>--color-base</code>, <code>--color-subtle</code> || Texto; textos secundários (notas, títulos de grupos, rótulos)
+|-
+| <code>--color-progressive</code> || Links, botão do painel aberto, aba ativa
+|-
+| <code>--color-destructive</code> || Ações administrativas na barra
+|-
+| <code>--color-success</code>, <code>--color-warning</code>, <code>--color-error</code> || O que está bem, o que pede atenção e os erros
+|-
+| <code>--border-color-base</code>, <code>--border-color-subtle</code>, <code>--border-color-muted</code> || Bordas de botões e campos; da barra, das janelas e dos grupos; das tabelas
+|}
+O modelo traz todas, com os valores do tema padrão e um comentário em cada uma.
+
+== Dicas ==
+* '''Teste nos dois modos da wiki''' (claro e escuro) e no celular. Um tema com paleta própria pode ignorar o modo da wiki; nesse caso, defina todas as cores, para nada ficar com a cor do modo escuro sobre o seu fundo claro, ou o contrário.
+* '''Contraste.''' Texto sobre fundo precisa ser legível, inclusive o texto secundário (<code>--color-subtle</code>) e o branco sobre o azul e o vermelho.
+* '''Só CSS.''' Fontes da web e imagens só de sites da Wikimedia (como o Commons); de outros sites não são carregadas.
+* '''Os links rápidos''' (reverter, +comentário, reverter todas) ficam no meio das listas e dos diffs e seguem as cores da página, não do tema. Se quiser mudá-los, use <code>html.ronda-tema-personalizado .ronda-quick</code>.
+* '''Testar sem salvar:''' no console do navegador, <code>ronda.applyTheme( 'personalizado', 'Usuário:Você/Ronda-tema.css' )</code>; para voltar, <code>ronda.applyTheme( '' )</code>. Depois de editar a folha, recarregue a página (o navegador guarda a versão anterior por alguns minutos).
+* '''Inspirações:''' os [[Wikipédia:Scripts/Ronda/Interface#Temas|temas prontos]] estão em <code>Usuário:Little Sunshine/Scripts/Ronda-tema-<nome>.css</code>; o código-fonte, com comentários, está na pasta <code>temas/</code> do [https://github.com/LittSun/Ronda repositório]. Eles usam a classe do próprio tema (<code>ronda-tema-<nome></code>); para aproveitar um deles, troque-a por <code>ronda-tema-personalizado</code>.
+
+== Compartilhar o seu tema ==
+Para o tema aparecer na lista de todo mundo, peça a inclusão em [[Wikipédia Discussão:Scripts/Ronda]], com o nome do tema e a página. A lista fica numa página da wiki, e o tema pode continuar na sua página: você segue editando, e as mudanças chegam a quem o usa, sem uma versão nova do Ronda. Os temas da lista seguem as mesmas regras: só CSS, restrito às classes do Ronda, sem imagens, logotipos ou marcas de terceiros.
