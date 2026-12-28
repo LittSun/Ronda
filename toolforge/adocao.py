@@ -12,6 +12,7 @@ import configparser
 import datetime
 import os
 import sqlite3
+import sys
 
 import wiki
 
@@ -88,7 +89,8 @@ def usuarios_do_gadget():
 				return dados.usuarios_do_gadget( cur )
 		finally:
 			conn.close()
-	except Exception:
+	except Exception as erro:
+		print( 'GadgetUsage: sem conexão com a réplica:', repr( erro ), file=sys.stderr )
 		return None, None
 
 

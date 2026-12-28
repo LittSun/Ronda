@@ -8,6 +8,7 @@ para que cada visita não repita as consultas.
 Fora do Toolforge, RONDA_FALSO=1 usa dados simulados (desenvolvimento e testes).
 """
 import datetime
+import sys
 import json
 import os
 import tempfile
@@ -132,7 +133,8 @@ def usuarios_do_gadget( cur ):
 			WHERE qc_type = 'GadgetUsage' AND ( qc_title = %s OR qc_title LIKE %s )''',
 			( 'gadget-' + GADGET, '{name=gadget-' + GADGET + ',%' ) )
 		quando = _consultar( cur, "SELECT qci_timestamp FROM querycache_info WHERE qci_type = 'GadgetUsage'" )
-	except Exception:
+	except Exception as erro:
+		print( 'GadgetUsage: não foi possível ler o cache:', repr( erro ), file=sys.stderr )
 		return None, None
 	return ( int( linhas[ 0 ][ 0 ] ) if linhas else None ), ( str( quando[ 0 ][ 0 ] ) if quando else None )
 
