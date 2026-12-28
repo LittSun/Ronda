@@ -3,6 +3,9 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 1.1.0-beta.4 — 27/12/2026
+- **Versão de teste à vista**: numa versão de teste (número com sufixo, ex.: `1.1.0-beta.4`), o nome **Ronda** na barra ganha o selo **beta**, e o meta-painel, abaixo da versão, um aviso com o caminho de volta para a estável. Pelo gadget com **Usar a versão de teste (beta)**: desmarcar a opção (com um atalho para as preferências). Pelo script de usuário: ativar o gadget e tirar o Ronda da common.js (com as ligações para as duas páginas). Numa versão fechada, nada disso aparece.
+
 ## 1.1.0-beta.3 — 27/12/2026
 - **Gadget: versão de teste pelas preferências.** Em **Preferências › Geral**, quem usa o gadget pode marcar **Usar a versão de teste (beta)**: na próxima carga, a partida do gadget (`MediaWiki:Gadget-Ronda.js`) carrega o canal de testes (o mesmo `Ronda-loader.js` do script de usuário) no lugar do núcleo do gadget, sem mexer na common.js. Se o canal de testes não baixar, volta para a versão do gadget. Opção à parte, `userjs-ronda-canal` = `beta`; a dica do nome "Ronda" e o Diagnóstico dizem "versão de teste". Com o script de usuário na common.js, nada muda.
 - **Definição do gadget**: o gadget "Ronda" deixa de depender de `Ronda-core` (agora `dependencies=mediawiki.user`): a partida decide o que carregar. Ao publicar a 1.1.0 no gadget, atualize também `MediaWiki:Gadgets-definition`.

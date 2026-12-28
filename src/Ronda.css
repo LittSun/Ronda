@@ -774,6 +774,23 @@ html:not( .ronda-tema-original ) #ronda-toolbar .ronda-brand-toggle:focus {
 	vertical-align: middle;
 }
 
+/* Selo "beta" no nome, numa versão de teste */
+#ronda-toolbar .ronda-test-badge {
+	margin-left: 0.3em;
+	padding: 0 0.45em;
+	border: 1px solid var( --border-color-warning, #ab7f2a );
+	border-radius: 0.8em;
+	background: var( --background-color-warning-subtle, #fdf2d5 );
+	color: var( --color-base, #202122 );
+	font-size: 0.75em;
+	font-weight: bold;
+	vertical-align: middle;
+}
+
+#ronda-toolbar .ronda-teste-aviso {
+	margin: 0.3em 0 0;
+}
+
 /* Faixa de novidades depois de uma atualização */
 html:not( .ronda-tema-original ) #ronda-toolbar .ronda-userpanel.ronda-news {
 	padding: 0.4em 0.8em;
