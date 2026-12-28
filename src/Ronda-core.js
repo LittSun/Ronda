@@ -5068,7 +5068,7 @@ ronda.testVersionNotice = function () {
 			} ) );
 	} else {
 		$text.append( document.createTextNode( ronda.msg( 'core-teste-aviso-script' ) + ' ' ),
-			$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Especial:Preferências' ) + '#mw-prefsection-gadgets' ).text( ronda.msg( 'core-teste-ativar-gadget' ) ),
+			$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Especial:Preferências' ) + '#mw-input-wpgadget-Ronda' ).text( ronda.msg( 'core-teste-ativar-gadget' ) ),
 			document.createTextNode( ' · ' ),
 			$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Especial:Minha página/common.js', { action: 'edit' } ) ).text( ronda.msg( 'core-teste-editar-common' ) ) );
 	}

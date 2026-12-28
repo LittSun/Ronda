@@ -190,7 +190,7 @@ test( 'Versão de teste: aviso no meta-painel com o caminho de volta para a est�
 
 	assert.strictEqual( $aviso.length, 1 );
 	assert.match( $aviso.text(), /versão de teste, do canal de testes/ );
-	assert.ok( $aviso.find( 'a' ).filter( ( i, el ) => /mw-prefsection-gadgets/.test( el.href ) ).length, 'ligação para os gadgets' );
+	assert.ok( $aviso.find( 'a' ).filter( ( i, el ) => /mw-input-wpgadget-Ronda/.test( el.href ) ).length, 'ligação para os gadgets' );
 	assert.ok( $aviso.find( 'a' ).filter( ( i, el ) => /common\.js/.test( decodeURIComponent( el.href ) ) ).length, 'ligação para a common.js' );
 
 	// Pelo gadget, com "Usar a versão de teste": desmarcar a opção
