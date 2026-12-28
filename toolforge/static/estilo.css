@@ -1,0 +1,191 @@
+/* Cores do Codex (Wikimedia), claras e escuras conforme o sistema */
+:root {
+	--fundo: #fff;
+	--fundo-suave: #f8f9fa;
+	--texto: #202122;
+	--texto-suave: #54595d;
+	--borda: #c8ccd1;
+	--link: #36c;
+	--edicoes: #36c;
+	--registros: #14866d;
+	color-scheme: light dark;
+}
+
+@media ( prefers-color-scheme: dark ) {
+	:root {
+		--fundo: #101418;
+		--fundo-suave: #1d2125;
+		--texto: #eaecf0;
+		--texto-suave: #a2a9b1;
+		--borda: #54595d;
+		--link: #88a3e8;
+		--edicoes: #6d8af0;
+		--registros: #3cc3a0;
+	}
+}
+
+body {
+	margin: 0;
+	background: var( --fundo );
+	color: var( --texto );
+	font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 1.5em 1em 3em;
+}
+
+a {
+	color: var( --link );
+}
+
+h1 {
+	margin: 0 0 0.2em;
+	font: 600 1.8em/1.2 Georgia, "Linux Libertine", serif;
+}
+
+h2 {
+	margin: 1.6em 0 0.6em;
+	font-size: 1.1em;
+	border-bottom: 1px solid var( --borda );
+	padding-bottom: 0.2em;
+}
+
+.sub,
+.nota,
+.legenda,
+footer {
+	color: var( --texto-suave );
+}
+
+.nota {
+	font-size: 0.9em;
+}
+
+.totais {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 140px, 1fr ) );
+	gap: 0.6em;
+	margin: 1.2em 0;
+}
+
+.totais div {
+	background: var( --fundo-suave );
+	border: 1px solid var( --borda );
+	border-radius: 2px;
+	padding: 0.6em 0.8em;
+}
+
+.totais b {
+	display: block;
+	font-size: 1.5em;
+	font-variant-numeric: tabular-nums;
+}
+
+.totais span {
+	font-size: 0.85em;
+	color: var( --texto-suave );
+}
+
+.cor {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin: 0 0.2em 0 0.6em;
+	vertical-align: -0.05em;
+}
+
+.cor.ed,
+.pilha .ed {
+	background: var( --edicoes );
+}
+
+.cor.rg,
+.pilha .rg {
+	background: var( --registros );
+}
+
+.barras {
+	display: flex;
+	align-items: flex-end;
+	gap: 4px;
+	height: 180px;
+	border-bottom: 1px solid var( --borda );
+	padding-bottom: 1.4em;
+	position: relative;
+}
+
+.barras .col {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	height: 100%;
+	position: relative;
+	min-width: 0;
+}
+
+.barras .pilha {
+	display: flex;
+	flex-direction: column;
+	min-height: 1px;
+}
+
+.barras .pilha span {
+	display: block;
+	flex-basis: 0;
+}
+
+.barras small {
+	position: absolute;
+	bottom: -1.5em;
+	left: 0;
+	right: 0;
+	text-align: center;
+	font-size: 0.75em;
+	color: var( --texto-suave );
+	white-space: nowrap;
+}
+
+.dias {
+	gap: 2px;
+}
+
+.dias small {
+	text-align: left;
+}
+
+.duas {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 280px, 1fr ) );
+	gap: 0 2em;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+	text-align: left;
+	padding: 0.3em 0.5em;
+	border-bottom: 1px solid var( --borda );
+}
+
+th {
+	background: var( --fundo-suave );
+}
+
+td:not( :first-child ),
+th:not( :first-child ) {
+	text-align: right;
+}
+
+footer {
+	margin-top: 2.5em;
+	font-size: 0.85em;
+}

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estatísticas do Ronda</title>
+<link rel="stylesheet" href="{{ url_for( 'static', filename='estilo.css' ) }}">
+</head>
+<body>
+<main>
+<header>
+	<h1>Estatísticas do Ronda</h1>
+	<p class="sub">Ações feitas com o <a href="https://pt.wikipedia.org/wiki/Wikip%C3%A9dia:Scripts/Ronda">Ronda</a> na Wikipédia em português, pela etiqueta <a href="https://pt.wikipedia.org/wiki/Especial:Mudan%C3%A7as_recentes?tagfilter={{ e.etiqueta }}">{{ e.etiqueta }}</a>, desde o início.</p>
+</header>
+
+<section class="totais" aria-label="Totais">
+	<div><b>{{ e.totais.acoes|milhar }}</b><span>ações</span></div>
+	<div><b>{{ e.totais.edicoes|milhar }}</b><span>edições</span></div>
+	<div><b>{{ e.totais.registros|milhar }}</b><span>registros</span></div>
+	<div><b>{{ e.totais.usuarios|milhar }}</b><span>usuários ({{ e.totais.usuarios_30_dias|milhar }} nos últimos 30 dias)</span></div>
+	<div><b>{{ e.totais.gadget|milhar }}</b><span><a href="https://pt.wikipedia.org/wiki/Especial:Uso_de_gadgets">com o gadget</a></span></div>
+	<div><b>{{ e.totais.script|milhar }}</b><span>no canal de testes (script)</span></div>
+</section>
+
+<p class="legenda"><span class="cor ed"></span> edições <span class="cor rg"></span> registros (eliminações, bloqueios, proteções, patrulhas…)</p>
+
+<section>
+	<h2>Por mês</h2>
+	{% if e.meses %}
+	<div class="barras" role="img" aria-label="Ações por mês">
+		{% for m in e.meses %}
+		<div class="col" title="{{ m.mes|mes }}: {{ m.edicoes|milhar }} edições, {{ m.registros|milhar }} registros">
+			<div class="pilha" style="height: {{ ( 100 * ( m.edicoes + m.registros ) / maior_mes )|round( 1 ) }}%">
+				<span class="rg" style="flex-grow: {{ m.registros }}"></span>
+				<span class="ed" style="flex-grow: {{ m.edicoes }}"></span>
+			</div>
+			<small>{{ m.mes|mes }}</small>
+		</div>
+		{% endfor %}
+	</div>
+	{% else %}<p>Nenhuma ação ainda.</p>{% endif %}
+</section>
+
+<section>
+	<h2>Últimos 30 dias</h2>
+	<div class="barras dias" role="img" aria-label="Ações por dia nos últimos 30 dias">
+		{% for d in e.dias %}
+		<div class="col" title="{{ d.dia|dia }}: {{ d.edicoes|milhar }} edições, {{ d.registros|milhar }} registros">
+			<div class="pilha" style="height: {{ ( 100 * ( d.edicoes + d.registros ) / maior_dia )|round( 1 ) }}%">
+				<span class="rg" style="flex-grow: {{ d.registros }}"></span>
+				<span class="ed" style="flex-grow: {{ d.edicoes }}"></span>
+			</div>
+			{% if loop.index0 % 5 == 0 or loop.last %}<small>{{ d.dia|dia }}</small>{% else %}<small>&nbsp;</small>{% endif %}
+		</div>
+		{% endfor %}
+	</div>
+</section>
+
+<div class="duas">
+<section>
+	<h2>Edições por domínio</h2>
+	<table>
+		<thead><tr><th>Domínio</th><th>Edições</th></tr></thead>
+		<tbody>{% for d in e.dominios %}<tr><td>{{ d.dominio }}</td><td>{{ d.total|milhar }}</td></tr>{% else %}<tr><td colspan="2">—</td></tr>{% endfor %}</tbody>
+	</table>
+	<p class="nota">As edições em discussões de usuário são, na maior parte, avisos e boas-vindas.</p>
+</section>
+
+<section>
+	<h2>Registros</h2>
+	<table>
+		<thead><tr><th>Tipo</th><th>Total</th></tr></thead>
+		<tbody>{% for r in e.registros %}<tr><td>{{ r.tipo }}</td><td>{{ r.total|milhar }}</td></tr>{% else %}<tr><td colspan="2">—</td></tr>{% endfor %}</tbody>
+	</table>
+</section>
+</div>
+
+<section>
+	<h2>Quem mais usa</h2>
+	<table>
+		<thead><tr><th>Usuário</th><th>Edições</th><th>Registros</th><th>Total</th></tr></thead>
+		<tbody>
+		{% for u in e.usuarios %}
+		<tr>
+			<td><a href="https://pt.wikipedia.org/wiki/Especial:Contribui%C3%A7%C3%B5es/{{ u.usuario|urlencode }}">{{ u.usuario }}</a></td>
+			<td>{{ u.edicoes|milhar }}</td><td>{{ u.registros|milhar }}</td><td>{{ u.total|milhar }}</td>
+		</tr>
+		{% else %}<tr><td colspan="4">—</td></tr>{% endfor %}
+		</tbody>
+	</table>
+</section>
+
+<footer>
+	Atualizado em {{ e.gerado.replace( 'T', ' ' ).replace( 'Z', ' UTC' ) }} (de hora em hora) ·
+	<a href="{{ url_for( 'api' ) }}">dados em JSON</a> ·
+	<a href="https://github.com/LittSun/Ronda/tree/main/toolforge">código</a> ·
+	<a href="https://pt.wikipedia.org/wiki/Wikip%C3%A9dia_Discuss%C3%A3o:Scripts/Ronda">discussão</a>
+</footer>
+</main>
+</body>
+</html>
