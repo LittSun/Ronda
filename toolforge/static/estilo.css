@@ -200,3 +200,184 @@ footer {
 footer {
 	margin-top: 32px;
 }
+
+/* Barra do topo: marca, páginas e conta */
+.topo {
+	border-bottom: 1px solid var( --border-color-subtle );
+	background-color: var( --background-color-neutral-subtle );
+}
+
+.topo__dentro {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 16px;
+	max-width: 960px;
+	margin: 0 auto;
+	padding: 0 16px;
+}
+
+.topo__marca {
+	font-family: 'Linux Libertine', 'Georgia', 'Times', 'Source Serif 4', serif;
+	font-size: var( --font-size-x-large );
+	color: var( --color-base );
+}
+
+.topo__marca:visited {
+	color: var( --color-base );
+}
+
+.topo__abas {
+	display: flex;
+	flex: 1;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.topo__abas a {
+	display: block;
+	padding: 12px 8px 10px;
+	border-bottom: 2px solid transparent;
+	color: var( --color-subtle );
+	font-weight: 700;
+}
+
+.topo__abas a:hover {
+	color: var( --color-base );
+	text-decoration: none;
+}
+
+.topo__abas a[ aria-current='page' ] {
+	border-bottom-color: var( --color-progressive );
+	color: var( --color-progressive );
+}
+
+.topo__conta {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: var( --font-size-small );
+}
+
+.topo__conta form {
+	margin: 0;
+}
+
+/* Gráfico de linhas da adoção (SVG) */
+.cor.marca {
+	background-color: var( --border-color-base );
+	width: 2px;
+}
+
+.linhas {
+	margin: 0;
+}
+
+.linhas svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.linhas__grade {
+	stroke: var( --border-color-muted );
+	stroke-width: 1;
+}
+
+.linhas__marca {
+	stroke: var( --border-color-base );
+	stroke-width: 1;
+	stroke-dasharray: 4 3;
+}
+
+.linhas__gadget,
+.linhas__script {
+	fill: none;
+	stroke-width: 2.5;
+	stroke-linejoin: round;
+}
+
+.linhas__gadget {
+	stroke: var( --color-progressive );
+}
+
+.linhas__script {
+	stroke: var( --color-success );
+}
+
+.linhas__rotulo,
+.linhas__versao {
+	fill: var( --color-subtle );
+	font-size: 12px;
+}
+
+.linhas__versao {
+	font-weight: 700;
+}
+
+/* Versões */
+.totais--tres {
+	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
+}
+
+.versao .cdx-card__text__supporting-text {
+	display: block;
+	margin-top: 8px;
+	font-size: var( --font-size-small );
+}
+
+.situacao {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.duas--larga {
+	grid-template-columns: minmax( 260px, 1fr ) minmax( 280px, 1.4fr );
+}
+
+@media ( max-width: 640px ) {
+	.duas--larga {
+		grid-template-columns: 1fr;
+	}
+}
+
+.historico {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.historico li {
+	border-bottom: 1px solid var( --border-color-muted );
+	padding: 8px 0;
+}
+
+.historico__resumo {
+	display: block;
+}
+
+.changelog {
+	max-height: 520px;
+	overflow-y: auto;
+	border: 1px solid var( --border-color-subtle );
+	border-radius: 2px;
+	padding: 0 16px;
+	font-size: var( --font-size-small );
+}
+
+.changelog h2,
+.changelog h3 {
+	margin: 16px 0 8px;
+	font-size: var( --font-size-medium );
+}
+
+.changelog ul {
+	padding-left: 20px;
+}
+
+.cdx-table td .cdx-info-chip {
+	margin-top: 2px;
+}

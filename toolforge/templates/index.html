@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% from '_tabela.html' import tabela %}
+{% from '_graficos.html' import atividade %}
 {% set wiki = 'https://pt.wikipedia.org/wiki/' %}
 {% block conteudo %}
 <header>
@@ -20,59 +21,17 @@
 	{{ cartao( e.totais.edicoes, 'edições' ) }}
 	{{ cartao( e.totais.registros, 'registros' ) }}
 	{{ cartao( e.totais.usuarios, 'usuários (' ~ e.totais.usuarios_30_dias|milhar ~ ' nos últimos 30 dias)' ) }}
-	{{ cartao( e.totais.gadget, 'com o gadget', wiki ~ 'Especial:GadgetUsage' ) }}
-	{{ cartao( e.totais.script, 'no canal de testes (script)' ) }}
+	{{ cartao( e.totais.gadget, 'com o gadget', url_for( 'adocao_pagina' ) ) }}
+	{{ cartao( e.totais.script, 'no canal de testes (script)', url_for( 'adocao_pagina' ) ) }}
 </section>
 
-<p class="legenda"><span class="cor ed"></span>edições <span class="cor rg"></span>registros (eliminações, bloqueios, proteções, patrulhas…)</p>
-
-{% macro barras( itens, chave, rotulo, maior, rotulo_a_cada=1, rotulo_nome='' ) %}
-<div class="barras{% if rotulo_a_cada > 1 %} barras--dias{% endif %}" role="img" aria-label="{{ rotulo_nome }}">
-	{% for i in itens %}
-	<div class="barras__coluna" title="{{ rotulo( i[ chave ] ) }}: {{ i.edicoes|milhar }} edições, {{ i.registros|milhar }} registros">
-		<div class="barras__pilha" style="height: {{ ( 100 * ( i.edicoes + i.registros ) / maior )|round( 1 ) }}%">
-			<span class="rg" style="flex-grow: {{ i.registros }}"></span>
-			<span class="ed" style="flex-grow: {{ i.edicoes }}"></span>
-		</div>
-		<small>{% if loop.index0 % rotulo_a_cada == 0 or loop.last %}{{ rotulo( i[ chave ] ) }}{% else %}&nbsp;{% endif %}</small>
-	</div>
-	{% endfor %}
-</div>
-{% endmacro %}
-
-<section>
-	<h2>Por mês</h2>
-	{% if e.meses %}
-	{{ barras( e.meses, 'mes', rotulo_mes, maior_mes, 1, 'Ações por mês' ) }}
-	{% else %}
-	<div class="cdx-message"><span class="cdx-message__icon"></span><div class="cdx-message__content">Nenhuma ação com a etiqueta ainda.</div></div>
-	{% endif %}
-</section>
-
-<section>
-	<h2>Últimos 30 dias</h2>
-	{{ barras( e.dias, 'dia', rotulo_dia, maior_dia, 5, 'Ações por dia nos últimos 30 dias' ) }}
-</section>
-
-<div class="duas">
-<section>
-	{{ tabela( 'Edições por domínio', [ ( 'Domínio', False ), ( 'Edições', True ) ], dominios ) }}
-	<p class="nota">As edições em discussões de usuário são, na maior parte, avisos e boas-vindas.</p>
-</section>
-<section>
-	{{ tabela( 'Registros', [ ( 'Tipo', False ), ( 'Total', True ) ], registros ) }}
-</section>
-</div>
+{{ atividade( e, maior_mes, maior_dia, rotulo_mes, rotulo_dia, dominios, registros ) }}
 
 <section>
 	{{ tabela( 'Quem mais usa', [ ( 'Usuário', False ), ( 'Edições', True ), ( 'Registros', True ), ( 'Total', True ) ], usuarios ) }}
 </section>
-
-<footer>
+{% endblock %}
+{% block rodape %}
 	Atualizado em {{ e.gerado.replace( 'T', ' ' ).replace( 'Z', ' UTC' ) }} (de hora em hora) ·
 	<a href="{{ url_for( 'api' ) }}">dados em JSON</a> ·
-	<a href="https://github.com/LittSun/Ronda/tree/main/toolforge">código</a> ·
-	<a href="{{ wiki }}Wikip%C3%A9dia_Discuss%C3%A3o:Scripts/Ronda">discussão</a> ·
-	feito com o <a href="https://doc.wikimedia.org/codex/">Codex</a>
-</footer>
 {% endblock %}

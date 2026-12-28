@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% from '_tabela.html' import tabela %}
+{% from '_graficos.html' import atividade, chip, mensagem %}
+{% block titulo %}{{ usuario }} no Ronda{% endblock %}
+{% block conteudo %}
+<header>
+	<h1>{{ usuario }}</h1>
+	<p class="sub">As suas ações com o Ronda, desde o início. <a href="{{ contribuicoes }}">Contribuições</a></p>
+</header>
+
+<section class="totais" aria-label="Totais">
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ e.totais.acoes|milhar }}</span><span class="cdx-card__text__description">ações</span></span></div>
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ e.totais.edicoes|milhar }}</span><span class="cdx-card__text__description">edições</span></span></div>
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ e.totais.registros|milhar }}</span><span class="cdx-card__text__description">registros</span></span></div>
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ avisos|selectattr( 'situacao', 'equalto', 'editou' )|list|length }}</span><span class="cdx-card__text__description">terceiros avisos com edições depois</span></span></div>
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ esr|length }}</span><span class="cdx-card__text__description">{% set vencidas = esr|selectattr( 'dias', 'le', 0 )|list|length %}ESR marcadas{% if vencidas %}, {{ vencidas }} com o prazo esgotado{% endif %}</span></span></div>
+</section>
+
+{% for f in falhas %}{{ mensagem( 'Não foi possível ler os ' ~ f ~ ' agora.', 'warning' ) }}{% endfor %}
+
+<section>
+	<h2>Terceiros avisos (últimos 30 dias)</h2>
+	<p class="nota">O terceiro aviso é o último da série: se a conta voltou a editar, o próximo passo é notificar ou bloquear.</p>
+	{% if avisos %}
+	<div class="cdx-table"><div class="cdx-table__table-wrapper"><table class="cdx-table__table">
+		<caption>Terceiros avisos</caption>
+		<thead><tr><th scope="col">Usuário</th><th scope="col">Aviso</th><th scope="col">Desde então</th></tr></thead>
+		<tbody>
+		{% for a in avisos %}
+		<tr>
+			<td><a href="{{ a.contribuicoes }}">{{ a.usuario }}</a></td>
+			<td><a href="{{ a.ligacao }}">{{ a.data|data }}</a><br><span class="nota">{{ a.resumo }}</span></td>
+			<td>{{ chip( a.rotulo, { 'editou': 'warning', 'parado': '', 'bloqueado': 'success' }[ a.situacao ] ) }}
+				{% if a.ultima %}<br><span class="nota">última edição {{ a.ultima|data }}</span>{% endif %}</td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table></div></div>
+	{% else %}{{ mensagem( 'Nenhum terceiro aviso seu com o Ronda nos últimos 30 dias.' ) }}{% endif %}
+</section>
+
+<section>
+	<h2>Eliminações semirrápidas no prazo</h2>
+	<p class="nota">Páginas que você propôs com o Ronda nos últimos 60 dias e que seguem marcadas. As já eliminadas ou desmarcadas não aparecem.</p>
+	{% if esr %}
+	<div class="cdx-table"><div class="cdx-table__table-wrapper"><table class="cdx-table__table">
+		<caption>Eliminações semirrápidas no prazo</caption>
+		<thead><tr><th scope="col">Página</th><th scope="col">Prazo</th></tr></thead>
+		<tbody>
+		{% for p in esr %}
+		<tr>
+			<td><a href="{{ p.ligacao }}">{{ p.titulo }}</a></td>
+			<td>{{ p.prazo|data }}
+				{% if p.dias < 0 %}{{ chip( 'vencida há ' ~ ( -p.dias ) ~ ( ' dia' if p.dias == -1 else ' dias' ), 'error' ) }}
+				{% elif p.dias == 0 %}{{ chip( 'vence hoje', 'warning' ) }}
+				{% else %}{{ chip( 'falta' ~ ( ' 1 dia' if p.dias == 1 else 'm ' ~ p.dias ~ ' dias' ) ) }}{% endif %}</td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table></div></div>
+	{% else %}{{ mensagem( 'Nenhuma eliminação semirrápida sua no prazo.' ) }}{% endif %}
+</section>
+
+{{ atividade( e, maior_mes, maior_dia, rotulo_mes, rotulo_dia, dominios, registros ) }}
+{% endblock %}
+{% block rodape %}Atualizado a cada 10 minutos (os avisos e as ESR, a cada 5) ·{% endblock %}

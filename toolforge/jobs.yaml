@@ -5,3 +5,9 @@
   image: python3.11
   schedule: "17 * * * *"
   emails: onfailure
+# Uma foto por dia de quantas contas usam o gadget e o canal de testes (página Adoção)
+- name: adocao
+  command: cd $HOME/www/python/src && $HOME/www/python/venv/bin/python adocao.py
+  image: python3.11
+  schedule: "43 3 * * *"
+  emails: onfailure

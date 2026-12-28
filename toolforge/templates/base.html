@@ -11,8 +11,32 @@
 <link rel="stylesheet" href="{{ url_for( 'static', filename='estilo.css' ) }}">
 </head>
 <body>
+<nav class="topo" aria-label="Páginas">
+	<div class="topo__dentro">
+		<a class="topo__marca" href="{{ url_for( 'inicio' ) }}">Ronda</a>
+		<ul class="topo__abas">
+			{% for id, rota, nome in [ ( 'inicio', 'inicio', 'Uso' ), ( 'adocao', 'adocao_pagina', 'Adoção' ), ( 'versoes', 'versoes', 'Versões' ), ( 'eu', 'eu', 'Minha página' ) ] %}
+			<li><a href="{{ url_for( rota ) }}"{% if aba == id %} aria-current="page"{% endif %}>{{ nome }}</a></li>
+			{% endfor %}
+		</ul>
+		<div class="topo__conta">
+			{% if usuario %}
+			<span class="topo__usuario">{{ usuario }}</span>
+			<form method="post" action="{{ url_for( 'oauth.sair' ) }}"><button class="cdx-button cdx-button--weight-quiet cdx-button--size-small">Sair</button></form>
+			{% elif login %}
+			<a class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--size-small" href="{{ url_for( 'oauth.entrar', voltar=request.path ) }}">Entrar</a>
+			{% endif %}
+		</div>
+	</div>
+</nav>
 <main>
 {% block conteudo %}{% endblock %}
+<footer>
+	{% block rodape %}{% endblock %}
+	<a href="https://github.com/LittSun/Ronda/tree/main/toolforge">código</a> ·
+	<a href="https://pt.wikipedia.org/wiki/Wikip%C3%A9dia_Discuss%C3%A3o:Scripts/Ronda">discussão</a> ·
+	feito com o <a href="https://doc.wikimedia.org/codex/">Codex</a>
+</footer>
 </main>
 </body>
 </html>

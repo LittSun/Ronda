@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% from '_graficos.html' import chip, mensagem %}
+{% block titulo %}Versões do Ronda{% endblock %}
+{% block conteudo %}
+<header>
+	<h1>Versões</h1>
+	<p class="sub">O canal de testes recebe cada mudança aprovada no repositório; o gadget é publicado à mão, nas versões escolhidas.</p>
+</header>
+
+{% macro canal( nome, info, explicacao ) %}
+<div class="cdx-card versao">
+	<span class="cdx-card__text">
+		<span class="cdx-card__text__title">{{ info.versao or '—' }}</span>
+		<span class="cdx-card__text__description">{{ nome }}</span>
+		<span class="cdx-card__text__supporting-text">
+			{% if info.existe %}
+			<a href="{{ info.ligacao }}">{{ info.titulo }}</a><br>
+			{{ info.data|data }}{% if info.usuario %}, por {{ info.usuario }}{% endif %}
+			{% else %}{{ info.titulo }} não existe.{% endif %}
+			<br>{{ explicacao }}
+		</span>
+	</span>
+</div>
+{% endmacro %}
+
+<section class="totais totais--tres" aria-label="Versões publicadas">
+	{{ canal( 'Gadget', gadget, 'Quem ativou nas preferências.' ) }}
+	{{ canal( 'Canal de testes', teste, 'Quem carrega o Ronda-loader.js.' ) }}
+	<div class="cdx-card versao">
+		<span class="cdx-card__text">
+			<span class="cdx-card__text__title">{{ repositorio or '—' }}</span>
+			<span class="cdx-card__text__description">Repositório</span>
+			<span class="cdx-card__text__supporting-text"><a href="https://github.com/LittSun/Ronda">LittSun/Ronda</a>, ramo main<br>A versão em desenvolvimento.</span>
+		</span>
+	</div>
+</section>
+
+<p class="situacao">
+{% if gadget.versao and teste.versao %}
+	{% set c = comparar( gadget.versao, teste.versao ) %}
+	{% if c < 0 %}{{ chip( 'O gadget está atrás do canal de testes (' ~ gadget.versao ~ ' → ' ~ teste.versao ~ ')', 'warning' ) }}
+	{% elif c == 0 %}{{ chip( 'Gadget e canal de testes na mesma versão', 'success' ) }}
+	{% else %}{{ chip( 'O gadget está à frente do canal de testes', 'warning' ) }}{% endif %}
+{% else %}{{ chip( 'Não foi possível ler a versão de um dos canais', 'error' ) }}{% endif %}
+{% if repositorio and teste.versao and comparar( teste.versao, repositorio ) < 0 %}
+	{{ chip( 'O canal de testes ainda não recebeu a ' ~ repositorio ) }}
+{% endif %}
+</p>
+
+<div class="duas duas--larga">
+<section>
+	<h2>Publicações do gadget</h2>
+	<ol class="historico">
+		{% for r in historico %}
+		<li>
+			<a href="{{ ligacao( 'Especial:Diff/' ~ r.revid ) }}">{{ r.data|data }}</a>
+			{% if r.versao %}{{ chip( r.versao, '' ) }}{% endif %}
+			<span class="historico__resumo">{{ r.resumo or '(sem resumo)' }}</span>
+			<span class="nota">{{ r.usuario }}</span>
+		</li>
+		{% else %}<li>Nenhuma edição.</li>{% endfor %}
+	</ol>
+	<p class="nota"><a href="{{ ligacao( 'Especial:Histórico/' ~ gadget.titulo ) }}">Histórico completo</a></p>
+</section>
+<section>
+	<h2>Histórico de versões</h2>
+	{% if changelog %}
+	<div class="changelog">{{ changelog }}</div>
+	{% else %}
+	{{ mensagem( 'Não foi possível ler o histórico de versões agora.', 'warning' ) }}
+	{% endif %}
+	<p class="nota"><a href="{{ ligacao( 'Wikipédia:Scripts/Ronda/Changelog' ) }}">Wikipédia:Scripts/Ronda/Changelog</a></p>
+</section>
+</div>
+{% endblock %}
+{% block rodape %}Lido da Wikipédia a cada 10 minutos ·{% endblock %}

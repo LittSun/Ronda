@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% from '_tabela.html' import tabela %}
+{% from '_graficos.html' import mensagem %}
+{% block titulo %}Adoção do Ronda{% endblock %}
+{% block conteudo %}
+<header>
+	<h1>Adoção</h1>
+	<p class="sub">Quantas contas usam o Ronda, dia a dia: com o gadget (o número de <a href="https://pt.wikipedia.org/wiki/Especial:GadgetUsage">Especial:GadgetUsage</a>) e com o canal de testes (contas cuja common.js carrega o Ronda-loader.js). As linhas verticais marcam as versões novas do gadget.</p>
+</header>
+
+{% if grafico %}
+<section class="totais" aria-label="Hoje">
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ grafico.ultimo.gadget|milhar }}</span><span class="cdx-card__text__description">com o gadget</span></span></div>
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ grafico.ultimo.script|milhar }}</span><span class="cdx-card__text__description">no canal de testes</span></span></div>
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ grafico.ultimo.versao_gadget or '—' }}</span><span class="cdx-card__text__description">versão do gadget</span></span></div>
+	<div class="cdx-card"><span class="cdx-card__text"><span class="cdx-card__text__title">{{ serie|length }}</span><span class="cdx-card__text__description">dias registrados, desde {{ serie[ 0 ].dia|data }}</span></span></div>
+</section>
+
+<p class="legenda"><span class="cor ed"></span>gadget <span class="cor rg"></span>canal de testes <span class="cor marca"></span>versão nova do gadget</p>
+<figure class="linhas">
+	<svg viewBox="0 0 {{ grafico.largura }} {{ grafico.altura }}" role="img" aria-label="Contas com o gadget e com o canal de testes por dia">
+		{% for t in grafico.eixo_y %}
+		<line class="linhas__grade" x1="{{ grafico.esquerda }}" x2="{{ grafico.direita }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+		<text class="linhas__rotulo" x="{{ grafico.esquerda - 8 }}" y="{{ t.y + 4 }}" text-anchor="end">{{ t.valor|milhar }}</text>
+		{% endfor %}
+		{% for m in grafico.marcas %}
+		<line class="linhas__marca" x1="{{ m.x }}" x2="{{ m.x }}" y1="{{ grafico.topo }}" y2="{{ grafico.base }}"/>
+		<text class="linhas__versao" x="{{ m.x + 4 }}" y="{{ grafico.topo + 12 }}">{{ m.versao }}</text>
+		{% endfor %}
+		{% if grafico.script %}<polyline class="linhas__script" points="{{ grafico.script }}"/>{% endif %}
+		{% if grafico.gadget %}<polyline class="linhas__gadget" points="{{ grafico.gadget }}"/>{% endif %}
+		{% for t in grafico.eixo_x %}
+		<text class="linhas__rotulo" x="{{ t.x }}" y="{{ grafico.base + 18 }}" text-anchor="{{ 'end' if loop.last else 'start' if loop.first else 'middle' }}">{{ t.rotulo }}</text>
+		{% endfor %}
+	</svg>
+</figure>
+<p class="nota">O MediaWiki atualiza a Especial:GadgetUsage de tempos em tempos, não a cada ativação: o número do gadget anda em degraus.</p>
+
+<div class="duas">
+	<section>
+		{{ tabela( 'Versões do gadget', [ ( 'Versão', False ), ( 'Desde', False ), ( 'Contas no dia', True ) ], tabela_versoes ) }}
+	</section>
+	<section>
+		{{ tabela( 'Últimos dias', [ ( 'Dia', False ), ( 'Gadget', True ), ( 'Canal de testes', True ) ], tabela_dias ) }}
+	</section>
+</div>
+{% else %}
+{{ mensagem( 'Ainda não há registros. O primeiro aparece depois que o job diário rodar (ou com "python adocao.py").' ) }}
+{% endif %}
+{% endblock %}
+{% block rodape %}<a href="{{ url_for( 'api_adocao' ) }}">dados em JSON</a> ·{% endblock %}

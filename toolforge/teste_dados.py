@@ -11,7 +11,7 @@ from unittest import mock
 
 import dados
 
-AGORA = datetime.datetime.utcnow()
+AGORA = dados._utc()
 MES = AGORA.strftime( '%Y%m' )
 HOJE = AGORA.strftime( '%Y%m%d' )
 TS = AGORA.strftime( '%Y%m%d%H%M%S' )
@@ -36,9 +36,9 @@ class CursorFalso:
 			self.linhas = [] if self.sem_etiqueta else [ ( 7, ) ]
 		elif 'querycache' in s:
 			self.linhas = [ ( 12, ) ]
-		elif 'actor_revision' in s:
+		elif 'SELECT actor_name' in s and 'actor_revision' in s:
 			self.linhas = [ ( b'Fulano', 10, TS ), ( b'Beltrana', 3, '20200101000000' ) ]
-		elif 'actor_logging' in s:
+		elif 'SELECT actor_name' in s and 'actor_logging' in s:
 			self.linhas = [ ( b'Fulano', 5, TS ), ( b'Sicrano', 2, TS ) ]
 		elif 'page_namespace' in s:
 			self.linhas = [ ( 0, 8 ), ( 3, 5 ) ]

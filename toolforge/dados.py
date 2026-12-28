@@ -15,10 +15,8 @@ import time
 
 ETIQUETA = os.environ.get( 'RONDA_ETIQUETA', 'Ronda' )
 BANCO = os.environ.get( 'RONDA_BANCO', 'ptwiki' )
-API = os.environ.get( 'RONDA_API', 'https://pt.wikipedia.org/w/api.php' )
 CACHE = os.environ.get( 'RONDA_CACHE', os.path.join( os.path.expanduser( '~' ), 'cache-estatisticas.json' ) )
 VALIDADE = int( os.environ.get( 'RONDA_VALIDADE', '3600' ) )
-AGENTE = 'RondaEstatisticas/1.0 (https://ronda.toolforge.org; https://github.com/LittSun/Ronda)'
 
 # Domínios que contam como "o quê": discussão de usuário são avisos e boas-vindas
 DOMINIOS = { 0: 'Artigos', 1: 'Discussão', 2: 'Usuário', 3: 'Discussão de usuário', 4: 'Wikipédia',
@@ -33,6 +31,11 @@ REGISTROS = {
 	( 'move', 'move' ): 'Moções', ( 'move', 'move_redir' ): 'Moções', ( 'patrol', 'patrol' ): 'Patrulhas',
 	( 'rights', 'rights' ): 'Estatutos', ( 'merge', 'merge' ): 'Fusões de histórico',
 }
+
+
+def _utc():
+	"""Agora em UTC, sem fuso (como os carimbos do MediaWiki)"""
+	return datetime.datetime.now( datetime.timezone.utc ).replace( tzinfo=None )
 
 
 def nome_registro( tipo, acao ):
@@ -52,7 +55,16 @@ def _consultar( cur, sql, args=() ):
 	return [ tuple( ( c.decode( 'utf-8' ) if isinstance( c, ( bytes, bytearray ) ) else c ) for c in linha ) for linha in cur.fetchall() ]
 
 
-def coletar_banco():
+def coletar_banco( usuario=None ):
+	"""Estatísticas de todos, ou só das ações de `usuario` (página pessoal)"""
+	# Filtro opcional por usuário: junta a tabela de atores e compara o nome
+	rev_ator = ' JOIN actor_revision ON actor_id = rev_actor' if usuario else ''
+	log_ator = ' JOIN actor_logging ON actor_id = log_actor' if usuario else ''
+	so_ele = ' AND actor_name = %s' if usuario else ''
+
+	def args( *a ):
+		return a + ( ( usuario, ) if usuario else () )
+
 	conn = _conectar()
 	try:
 		with conn.cursor() as cur:
@@ -60,66 +72,60 @@ def coletar_banco():
 			if not linha:
 				return vazio()
 			tag = linha[ 0 ][ 0 ]
-			limite = ( datetime.datetime.utcnow() - datetime.timedelta( days=30 ) ).strftime( '%Y%m%d000000' )
+			limite = ( _utc() - datetime.timedelta( days=30 ) ).strftime( '%Y%m%d000000' )
 
 			edicoes_mes = _consultar( cur, '''
 				SELECT LEFT( rev_timestamp, 6 ), COUNT( * ) FROM change_tag
-				JOIN revision ON rev_id = ct_rev_id
-				WHERE ct_tag_id = %s GROUP BY 1''', ( tag, ) )
+				JOIN revision ON rev_id = ct_rev_id''' + rev_ator + '''
+				WHERE ct_tag_id = %s''' + so_ele + ' GROUP BY 1', args( tag ) )
 			registros_mes = _consultar( cur, '''
 				SELECT LEFT( log_timestamp, 6 ), log_type, log_action, COUNT( * ) FROM change_tag
-				JOIN logging ON log_id = ct_log_id
-				WHERE ct_tag_id = %s GROUP BY 1, 2, 3''', ( tag, ) )
+				JOIN logging ON log_id = ct_log_id''' + log_ator + '''
+				WHERE ct_tag_id = %s''' + so_ele + ' GROUP BY 1, 2, 3', args( tag ) )
 			edicoes_dia = _consultar( cur, '''
 				SELECT LEFT( rev_timestamp, 8 ), COUNT( * ) FROM change_tag
-				JOIN revision ON rev_id = ct_rev_id
-				WHERE ct_tag_id = %s AND rev_timestamp >= %s GROUP BY 1''', ( tag, limite ) )
+				JOIN revision ON rev_id = ct_rev_id''' + rev_ator + '''
+				WHERE ct_tag_id = %s AND rev_timestamp >= %s''' + so_ele + ' GROUP BY 1', args( tag, limite ) )
 			registros_dia = _consultar( cur, '''
 				SELECT LEFT( log_timestamp, 8 ), COUNT( * ) FROM change_tag
-				JOIN logging ON log_id = ct_log_id
-				WHERE ct_tag_id = %s AND log_timestamp >= %s GROUP BY 1''', ( tag, limite ) )
+				JOIN logging ON log_id = ct_log_id''' + log_ator + '''
+				WHERE ct_tag_id = %s AND log_timestamp >= %s''' + so_ele + ' GROUP BY 1', args( tag, limite ) )
 			dominios = _consultar( cur, '''
 				SELECT page_namespace, COUNT( * ) FROM change_tag
 				JOIN revision ON rev_id = ct_rev_id
-				JOIN page ON page_id = rev_page
-				WHERE ct_tag_id = %s GROUP BY 1''', ( tag, ) )
+				JOIN page ON page_id = rev_page''' + rev_ator + '''
+				WHERE ct_tag_id = %s''' + so_ele + ' GROUP BY 1', args( tag ) )
 			usuarios_edicoes = _consultar( cur, '''
 				SELECT actor_name, COUNT( * ), MAX( rev_timestamp ) FROM change_tag
 				JOIN revision ON rev_id = ct_rev_id
 				JOIN actor_revision ON actor_id = rev_actor
-				WHERE ct_tag_id = %s GROUP BY 1''', ( tag, ) )
+				WHERE ct_tag_id = %s''' + so_ele + ' GROUP BY 1', args( tag ) )
 			usuarios_registros = _consultar( cur, '''
 				SELECT actor_name, COUNT( * ), MAX( log_timestamp ) FROM change_tag
 				JOIN logging ON log_id = ct_log_id
 				JOIN actor_logging ON actor_id = log_actor
-				WHERE ct_tag_id = %s GROUP BY 1''', ( tag, ) )
-			try:
-				gadget = _consultar( cur, '''
-					SELECT qc_value FROM querycache
-					WHERE qc_type = 'GadgetUsage' AND qc_title = %s''', ( 'Ronda', ) )
-				gadget = int( gadget[ 0 ][ 0 ] ) if gadget else None
-			except Exception:
-				gadget = None
+				WHERE ct_tag_id = %s''' + so_ele + ' GROUP BY 1', args( tag ) )
+			gadget = None
+			if not usuario:
+				try:
+					g = _consultar( cur, '''
+						SELECT qc_value FROM querycache
+						WHERE qc_type = 'GadgetUsage' AND qc_title = %s''', ( 'Ronda', ) )
+					gadget = int( g[ 0 ][ 0 ] ) if g else None
+				except Exception:
+					gadget = None
 	finally:
 		conn.close()
 
 	return montar( edicoes_mes, registros_mes, edicoes_dia, registros_dia, dominios,
-		usuarios_edicoes, usuarios_registros, gadget, contar_script() )
+		usuarios_edicoes, usuarios_registros, gadget, None if usuario else contar_script() )
 
 
 def contar_script():
-	"""Contas que carregam o canal de testes (script de usuário): busca na common.js"""
-	try:
-		import requests
+	"""Contas que carregam o canal de testes (script de usuário)"""
+	import wiki
 
-		r = requests.get( API, params={
-			'action': 'query', 'list': 'search', 'format': 'json', 'formatversion': 2,
-			'srsearch': 'insource:"Ronda-loader.js" intitle:"common.js"', 'srnamespace': 2,
-			'srlimit': 1, 'srinfo': 'totalhits', 'srprop': ''
-		}, headers={ 'User-Agent': AGENTE }, timeout=10 )
-		return r.json()[ 'query' ][ 'searchinfo' ][ 'totalhits' ]
-	except Exception:
-		return None
+	return wiki.contar_script()
 
 
 # ---------------------------------------------------------------- montagem
@@ -149,7 +155,7 @@ def montar( edicoes_mes, registros_mes, edicoes_dia, registros_dia, dominios,
 		tipos[ nome ] = tipos.get( nome, 0 ) + int( n )
 
 	# Últimos 30 dias, com os dias sem nada
-	hoje = datetime.datetime.utcnow().date()
+	hoje = _utc().date()
 	dias = { ( hoje - datetime.timedelta( days=i ) ).isoformat(): [ 0, 0 ] for i in range( 29, -1, -1 ) }
 	for d, n in edicoes_dia:
 		if _dia( d ) in dias:
@@ -167,14 +173,14 @@ def montar( edicoes_mes, registros_mes, edicoes_dia, registros_dia, dominios,
 		u = usuarios.setdefault( nome, [ 0, 0, '' ] )
 		u[ 1 ] += int( n )
 		u[ 2 ] = max( u[ 2 ], ultimo )
-	limite_ativo = ( datetime.datetime.utcnow() - datetime.timedelta( days=30 ) ).strftime( '%Y%m%d%H%M%S' )
+	limite_ativo = ( _utc() - datetime.timedelta( days=30 ) ).strftime( '%Y%m%d%H%M%S' )
 	ranking = sorted( usuarios.items(), key=lambda kv: -( kv[ 1 ][ 0 ] + kv[ 1 ][ 1 ] ) )
 
 	total_edicoes = sum( v[ 0 ] for v in meses.values() )
 	total_registros = sum( v[ 1 ] for v in meses.values() )
 
 	return {
-		'gerado': datetime.datetime.utcnow().replace( microsecond=0 ).isoformat() + 'Z',
+		'gerado': _utc().replace( microsecond=0 ).isoformat() + 'Z',
 		'etiqueta': ETIQUETA,
 		'totais': {
 			'edicoes': total_edicoes,
@@ -201,7 +207,7 @@ def coletar_falso():
 	import random
 
 	rnd = random.Random( 7 )
-	hoje = datetime.datetime.utcnow()
+	hoje = _utc()
 	meses = [ ( hoje - datetime.timedelta( days=30 * i ) ).strftime( '%Y%m' ) for i in range( 2, -1, -1 ) ]
 	edicoes_mes = [ ( m, 400 * ( i + 1 ) + rnd.randint( 0, 200 ) ) for i, m in enumerate( meses ) ]
 	registros_mes = []
@@ -242,6 +248,15 @@ def estatisticas( forcar=False ):
 		json.dump( dados, f, ensure_ascii=False )
 	os.replace( tmp, CACHE )
 	return dados
+
+
+def do_usuario( usuario ):
+	"""Estatísticas só das ações de `usuario`, com cache em memória de 10 minutos"""
+	if os.environ.get( 'RONDA_FALSO' ) == '1':
+		return coletar_falso()
+	import wiki
+
+	return wiki.em_cache( 'pessoal:' + usuario, lambda: coletar_banco( usuario ) )
 
 
 if __name__ == '__main__':
