@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block titulo %}Estatísticas do Ronda: indisponível{% endblock %}
+{% block conteudo %}
+<h1>Estatísticas do Ronda</h1>
+<div class="cdx-message cdx-message--error" role="alert">
+	<span class="cdx-message__icon"></span>
+	<div class="cdx-message__content">
+		<p><strong>As estatísticas estão indisponíveis agora.</strong> Não foi possível consultar o banco de dados da Wikipédia. Tente de novo em alguns minutos.</p>
+		<p class="nota">{{ erro }}</p>
+	</div>
+</div>
+{% endblock %}

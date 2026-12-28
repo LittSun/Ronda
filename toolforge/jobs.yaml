@@ -1,0 +1,13 @@
+# toolforge jobs load jobs.yaml
+# Atualiza o cache das estatísticas de hora em hora, para que as visitas nunca esperem as consultas
+- name: atualizar-cache
+  command: cd $HOME/www/python/src && $HOME/www/python/venv/bin/python dados.py
+  image: python3.11
+  schedule: "17 * * * *"
+  emails: onfailure
+# Uma foto por dia de quantas contas usam o gadget e o canal de testes (página Adoção)
+- name: adocao
+  command: cd $HOME/www/python/src && $HOME/www/python/venv/bin/python adocao.py
+  image: python3.11
+  schedule: "43 3 * * *"
+  emails: onfailure

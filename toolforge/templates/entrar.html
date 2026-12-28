@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from '_graficos.html' import mensagem %}
+{% block titulo %}Minha página no Ronda{% endblock %}
+{% block conteudo %}
+<header>
+	<h1>Minha página</h1>
+	<p class="sub">As suas ações com o Ronda, os terceiros avisos que você deixou e o que aconteceu depois, e as eliminações semirrápidas que você propôs e ainda estão no prazo.</p>
+</header>
+{% if login %}
+<p><a class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--action-progressive cdx-button--weight-primary" href="{{ url_for( 'oauth.entrar', voltar=url_for( 'eu' ) ) }}">Entrar com a conta da Wikipédia</a></p>
+<p class="nota">O login só identifica a sua conta: a ferramenta não edita nada e não pede outras permissões. Tudo o que aparece aqui é público; o login serve para mostrar a página de quem está olhando.</p>
+{% else %}
+{{ mensagem( 'O login ainda não foi configurado nesta ferramenta.', 'warning' ) }}
+{% endif %}
+{% endblock %}

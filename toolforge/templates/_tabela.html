@@ -1,0 +1,23 @@
+{# Tabela do Codex (CdxTable, só CSS): titulo, colunas [(nome, numérica)], linhas [[valores]] #}
+{% macro tabela( titulo, colunas, linhas, vazio='Nada ainda.' ) %}
+<div class="cdx-table">
+	<div class="cdx-table__header">
+		<div class="cdx-table__header__caption" aria-hidden="true">{{ titulo }}</div>
+	</div>
+	<div class="cdx-table__table-wrapper">
+		<table class="cdx-table__table">
+			<caption>{{ titulo }}</caption>
+			<thead><tr>
+				{% for nome, numero in colunas %}<th scope="col"{% if numero %} class="cdx-table__table__cell--align-number"{% endif %}>{{ nome }}</th>{% endfor %}
+			</tr></thead>
+			<tbody>
+				{% for linha in linhas %}
+				<tr>{% for valor in linha %}<td{% if colunas[ loop.index0 ][ 1 ] %} class="cdx-table__table__cell--align-number"{% endif %}>{{ valor }}</td>{% endfor %}</tr>
+				{% else %}
+				<tr><td class="cdx-table__table__empty-state" colspan="{{ colunas|length }}"><p class="cdx-table__table__empty-state-content">{{ vazio }}</p></td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+</div>
+{% endmacro %}

@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% from '_tabela.html' import tabela %}
+{% from '_graficos.html' import atividade %}
+{% set wiki = 'https://pt.wikipedia.org/wiki/' %}
+{% block conteudo %}
+<header>
+	<h1>Estatísticas do Ronda</h1>
+	<p class="sub">Ações feitas com o <a href="{{ wiki }}Wikip%C3%A9dia:Scripts/Ronda">Ronda</a> na Wikipédia em português, pela etiqueta <a href="{{ wiki }}Especial:Mudan%C3%A7as_recentes?tagfilter={{ e.etiqueta|urlencode }}">{{ e.etiqueta }}</a>, desde o início.</p>
+</header>
+
+<section class="totais" aria-label="Totais">
+	{% macro cartao( numero, texto, ligacao=None ) %}
+	{% if ligacao %}<a class="cdx-card cdx-card--is-link" href="{{ ligacao }}">{% else %}<div class="cdx-card">{% endif %}
+		<span class="cdx-card__text">
+			<span class="cdx-card__text__title">{{ numero|milhar }}</span>
+			<span class="cdx-card__text__description">{{ texto }}</span>
+		</span>
+	{% if ligacao %}</a>{% else %}</div>{% endif %}
+	{% endmacro %}
+	{{ cartao( e.totais.acoes, 'ações' ) }}
+	{{ cartao( e.totais.edicoes, 'edições' ) }}
+	{{ cartao( e.totais.registros, 'registros' ) }}
+	{{ cartao( e.totais.usuarios, 'usuários (' ~ e.totais.usuarios_30_dias|milhar ~ ' nos últimos 30 dias)' ) }}
+	{{ cartao( e.totais.gadget, 'com o gadget', url_for( 'adocao_pagina' ) ) }}
+	{{ cartao( e.totais.script, 'no canal de testes (script)', url_for( 'adocao_pagina' ) ) }}
+</section>
+
+{{ atividade( e, maior_mes, maior_dia, rotulo_mes, rotulo_dia, dominios, registros ) }}
+
+<section>
+	{{ tabela( 'Quem mais usa', [ ( 'Usuário', False ), ( 'Edições', True ), ( 'Registros', True ), ( 'Total', True ) ], usuarios ) }}
+</section>
+{% endblock %}
+{% block rodape %}
+	Atualizado em {{ e.gerado.replace( 'T', ' ' ).replace( 'Z', ' UTC' ) }} (de hora em hora) ·
+	<a href="{{ url_for( 'api' ) }}">dados em JSON</a> ·
+{% endblock %}
