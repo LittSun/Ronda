@@ -28,6 +28,7 @@ Nos artigos, o diálogo abre com dois painéis:
 Outros botões de edição:
 * {{Wikipédia:Scripts/Ronda/Botão|Esboço}}: insere {{tl|Esboço}} ou {{tl|Esboço-tema}}, com sugestões de predefinições existentes, antes das categorias.
 * {{Wikipédia:Scripts/Ronda/Botão|Redirecionar}}: substitui o conteúdo por um redirecionamento. Em categorias, usa {{tl|Redirecionamento de categoria}}, com motivo. Também cria redirecionamentos em páginas inexistentes, que passam a ser vigiadas.
+** '''Criar redirecionamentos para esta página''': numa página que existe e não é redirecionamento, a outra opção do diálogo faz o caminho inverso. Digite os títulos, um por linha (até 50); cada um vira um redirecionamento para a página atual. Títulos que já existem ficam como estão, e o registro mostra se já redirecionam para cá. O Ronda sugere o título sem acentos e lembra o modo usado da última vez.
 * {{Wikipédia:Scripts/Ronda/Botão|Fusão}}: insere {{tl|f-de}} na página que permanece e {{tl|f-com}} na outra.
 * {{Wikipédia:Scripts/Ronda/Botão|Não assinou}}: insere {{tl|Não assinou}} na posição do cursor, ao editar discussões ou páginas do domínio Wikipédia.
 

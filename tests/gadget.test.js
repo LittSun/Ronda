@@ -145,7 +145,8 @@ test( 'Gadget: a partida é MediaWiki:Gadget-Ronda.js (gadget visível "Ronda")'
 	require( 'child_process' ).execFileSync( process.execPath, [ path.join( __dirname, '..', 'ferramentas', 'gerar-wiki.js' ), out ], { stdio: 'pipe' } );
 	const def = fs.readFileSync( path.join( out, 'gadget', 'Gadgets-definition.txt' ), 'utf8' );
 
-	assert.match( def, /^\* Ronda\[dependencies=ext\.gadget\.Ronda-core\]\|Ronda\.js$/m );
+	// A partida escolhe entre o núcleo do gadget e o canal de testes: não depende do núcleo
+	assert.match( def, /^\* Ronda\[dependencies=mediawiki\.user\]\|Ronda\.js$/m );
 	// Sem opções obsoletas (o filtro de edições acusa ResourceLoader, requiresES6, targets e top)
 	assert.doesNotMatch( def, /[[|](ResourceLoader|requiresES6|targets|top)\b/ );
 	assert.ok( fs.existsSync( path.join( out, 'gadget', 'Gadget-Ronda.js' ) ) );
@@ -166,4 +167,87 @@ test( 'Gadget: a descrição usa {{Descrição do gadget}}, com a documentação
 	assert.match( desc, /^\|discussão = Wikipédia Discussão:Scripts\/Ronda$/m );
 	assert.match( desc, /\n\}\}\n$/ );
 	fs.rmSync( out, { recursive: true } );
+} );
+
+/** Roda a partida do gadget (src/Ronda.js) num ambiente mínimo; devolve o que ela pediu */
+function partida( o ) {
+	const vm = require( 'node:vm' );
+	const pedidos = [], scripts = [], erros = [];
+	const D = ( ok ) => ( { then: ( a, b ) => ( ok ? a && a() : b && b( new Error( 'falhou' ) ) ) } );
+	const janela = {
+		ronda: o.ronda,
+		rondaLoaderStarted: o.carregadorIniciado,
+		console: { error: ( ...x ) => erros.push( x.join( ' ' ) ) },
+		mw: {
+			user: { options: { get: ( k ) => ( k === 'userjs-ronda-canal' ? o.canal || null : null ) } },
+			loader: {
+				using: ( n ) => {
+					pedidos.push( n );
+					janela.ronda = janela.ronda || { bootGadget: ( h ) => pedidos.push( 'boot:' + h.length ) };
+					return D( true );
+				},
+				getScript: ( u ) => {
+					scripts.push( u );
+					return D( !o.betaFalha );
+				}
+			}
+		}
+	};
+	janela.window = janela;
+	vm.runInNewContext( fs.readFileSync( path.join( __dirname, '..', 'src', 'Ronda.js' ), 'utf8' ), janela );
+	return { pedidos, scripts, erros, janela };
+}
+
+test( 'Partida do gadget: sem a opção, carrega o núcleo do gadget e os assistentes', () => {
+	const p = partida( {} );
+
+	assert.deepStrictEqual( p.pedidos, [ 'ext.gadget.Ronda-core', 'boot:4' ] );
+	assert.deepStrictEqual( p.scripts, [] );
+	assert.ok( !p.janela.rondaGadgetBeta );
+} );
+
+test( 'Partida do gadget: com "Usar a versão de teste", carrega o canal de testes e não o núcleo do gadget', () => {
+	const p = partida( { canal: 'beta' } );
+
+	assert.deepStrictEqual( p.pedidos, [], 'nada do gadget' );
+	assert.strictEqual( p.scripts.length, 1 );
+	assert.match( p.scripts[ 0 ], /^\/\/pt\.wikipedia\.org\/w\/index\.php\?title=Usu%C3%A1rio:Little_Sunshine\/Scripts\/Ronda-loader\.js&action=raw&ctype=text\/javascript$/ );
+	assert.strictEqual( p.janela.rondaGadgetBeta, true );
+} );
+
+test( 'Partida do gadget: se o canal de testes não baixar, volta para a versão do gadget', () => {
+	const p = partida( { canal: 'beta', betaFalha: true } );
+
+	assert.deepStrictEqual( p.pedidos, [ 'ext.gadget.Ronda-core', 'boot:4' ] );
+	assert.strictEqual( p.janela.rondaGadgetBeta, false );
+	assert.match( p.erros[ 0 ], /versão de teste não carregou/ );
+} );
+
+test( 'Partida do gadget: com o script de usuário já rodando, não carrega nada', () => {
+	for ( const o of [ { ronda: { version: 'x' } }, { carregadorIniciado: true }, { carregadorIniciado: true, canal: 'beta' } ] ) {
+		const p = partida( o );
+
+		assert.deepStrictEqual( p.pedidos.concat( p.scripts ), [], JSON.stringify( o ) );
+	}
+} );
+
+test( 'Preferências: "Usar a versão de teste" só para quem usa o gadget; salva a opção à parte e recarrega', async () => {
+	const s = criar();
+	s.ronda.openPreferences();
+	await s.ate( () => s.$( '.ronda-dialog fieldset' ).length > 0 );
+	assert.ok( !/Usar a versão de teste/.test( s.$( '.ronda-dialog' ).text() ), 'pelo script de usuário, não aparece' );
+
+	const a = criar( { loader: loaderGadget( 'ready', ( n, $ ) => $.Deferred().resolve().promise() ) } );
+	a.ronda.openPreferences();
+	await a.ate( () => a.$( '.ronda-dialog fieldset' ).length > 0 );
+	const $cb = a.$( '.ronda-dialog input[type=checkbox]' ).filter( ( i, el ) => /Usar a versão de teste/.test( a.$( el ).parent().text() ) );
+	assert.strictEqual( $cb.length, 1 );
+	assert.strictEqual( $cb.prop( 'checked' ), false );
+
+	$cb.prop( 'checked', true ).trigger( 'change' );
+	a.$( '.ui-dialog-buttonpane button' ).filter( ( i, b ) => /^Salvar/.test( a.$( b ).text() ) ).first().trigger( 'click' );
+	await a.ate( () => a.calls.some( ( c ) => c.optionname === 'userjs-ronda-canal' ) );
+	const c = a.calls.find( ( x ) => x.optionname === 'userjs-ronda-canal' );
+	assert.strictEqual( c.optionvalue, 'beta' );
+	assert.ok( a.calls.some( ( x ) => x.optionname === 'userjs-ronda' ), 'as demais preferências também' );
 } );

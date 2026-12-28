@@ -3385,10 +3385,182 @@ function done( $dlg, message, url, failed ) {
 
 /* ---------------- #R ---------------- */
 
+var REDIRECT_MODE_KEY = 'ronda-redirecionar-modo',
+	REDIRECTS_MAX = 50;
+
+/** Título como o MediaWiki guarda: espaços, sem [[ ]], primeira letra maiúscula */
+function plainTitle( t ) {
+	t = String( t || '' ).replace( /^\s*\[\[|\]\]\s*$/g, '' ).replace( /_/g, ' ' ).replace( /\s+/g, ' ' ).trim();
+	return t.charAt( 0 ).toUpperCase() + t.slice( 1 );
+}
+
+/**
+ * Títulos digitados (um por linha) para criar redirecionamentos para `page`: sem vazios,
+ * sem repetidos e sem a própria página; no máximo REDIRECTS_MAX.
+ */
+function redirectTitles( raw, page ) {
+	var seen = {};
+
+	page = plainTitle( page );
+	return String( raw || '' ).split( /\n/ ).map( plainTitle ).filter( function ( t ) {
+		if ( !t || t === page || seen[ t ] ) {
+			return false;
+		}
+		seen[ t ] = true;
+		return true;
+	} ).slice( 0, REDIRECTS_MAX );
+}
+
+/** O título sem acentos (para sugerir), ou null se for igual */
+function withoutAccents( title ) {
+	var t = title.normalize ? title.normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ) : title;
+
+	return t !== title ? t : null;
+}
+
+/**
+ * Situação de cada título antes de criar: { title, state, target }, com state 'criar',
+ * 'ja-redireciona' (já é redirecionamento para a página), 'existe' (página ou outro
+ * redirecionamento) ou 'invalido'.
+ */
+function redirectsPlan( titles, page ) {
+	page = plainTitle( page );
+	return ronda.api.get( { action: 'query', titles: titles.join( '|' ), prop: 'revisions', rvprop: 'content', rvslots: 'main' } )
+		.then( function ( data ) {
+			var q = data.query || {},
+				byTitle = {},
+				norm = {};
+
+			( q.normalized || [] ).forEach( function ( n ) {
+				norm[ n.from ] = n.to;
+			} );
+			( q.pages || [] ).forEach( function ( p ) {
+				byTitle[ p.title ] = p;
+			} );
+			return titles.map( function ( t ) {
+				var title = norm[ t ] || t,
+					p = byTitle[ title ] || byTitle[ t ],
+					target;
+
+				if ( !p || p.invalid ) {
+					return { title: t, state: 'invalido' };
+				}
+				if ( p.missing ) {
+					return { title: title, state: 'criar' };
+				}
+				target = p.revisions ? ronda.move.redirectTarget( p.revisions[ 0 ].slots.main.content ) : null;
+				return { title: title, state: target && plainTitle( target ) === page ? 'ja-redireciona' : 'existe', target: target };
+			} );
+		} );
+}
+
+/** Criar redirecionamentos para esta página (o caminho inverso do #R) */
+function redirectsHere( ctx ) {
+	var page = plainTitle( ctx.page ),
+		suggestion = withoutAccents( page ),
+		$titles = ronda.ui.textarea( '', ronda.msg( 'paginas-redir-aqui-titulos' ) ),
+		$reason = ronda.ui.text( '', ronda.msg( 'paginas-motivo-opcional' ) ),
+		$suggest = suggestion ? $( '<div class="ronda-redir-sugestao"></div>' ).append(
+			document.createTextNode( ronda.msg( 'paginas-redir-aqui-sugestao' ) + ' ' ),
+			$( '<a href="#" role="button"></a>' ).text( suggestion ).on( 'click', function ( e ) {
+				var v = $titles.val().replace( /\s+$/, '' );
+
+				e.preventDefault();
+				if ( redirectTitles( v, page ).indexOf( suggestion ) === -1 ) {
+					$titles.val( ( v ? v + '\n' : '' ) + suggestion ).trigger( 'input' );
+				}
+			} ) ) : null,
+		$progress = $( '<div class="ronda-progress"></div>' ).hide(),
+		$log = $( '<ul class="ronda-log"></ul>' ),
+		$el = $( '<div class="ronda-redir-aqui"></div>' ).append(
+			ronda.ui.message( 'highlight', ronda.msg( 'paginas-redir-aqui-info', page, REDIRECTS_MAX ) ),
+			ronda.ui.row( ronda.msg( 'paginas-redir-aqui-rotulo' ), $titles ),
+			$suggest,
+			ronda.ui.row( ronda.msg( 'core-motivo' ), $reason ),
+			$progress,
+			$log
+		);
+
+	function submit( $dlg ) {
+		var titles = redirectTitles( $titles.val(), page ),
+			reason = $reason.val().trim();
+
+		if ( !ronda.ui.require( $titles, titles.length > 0 ) ) {
+			return;
+		}
+		ronda.ui.setBusy( $dlg, true );
+		$log.empty();
+		redirectsPlan( titles, page ).then( function ( plan ) {
+			var tasks = [];
+
+			plan.forEach( function ( item ) {
+				if ( item.state === 'criar' ) {
+					tasks.push( { label: item.title, fn: function () {
+						return ronda.post( {
+							action: 'edit',
+							title: item.title,
+							text: redirectText( 0, page ),
+							summary: 'Redirecionamento: para [[' + page + ']]' + ( reason ? ' — ' + reason : '' ),
+							createonly: true,
+							watchlist: ronda.creationWatchlist(),
+							watchlistexpiry: ronda.watchExpiry( 'tag', ronda.creationWatchlist() )
+						} ).then( function () {
+							return ronda.msg( 'paginas-redir-aqui-criado' );
+						} );
+					} } );
+					return;
+				}
+				$( '<li></li>' ).addClass( item.state === 'ja-redireciona' ? '' : 'ui-state-highlight' ).text( item.title + ': ' + (
+					item.state === 'ja-redireciona' ? ronda.msg( 'paginas-redir-aqui-ja-redireciona' )
+						: item.state === 'invalido' ? ronda.msg( 'paginas-redir-aqui-invalido' )
+							: item.target ? ronda.msg( 'paginas-redir-aqui-redireciona-outra', item.target )
+								: ronda.msg( 'paginas-redir-aqui-existe' ) ) ).appendTo( $log );
+			} );
+			if ( !tasks.length ) {
+				ronda.ui.setBusy( $dlg, false );
+				mw.notify( ronda.msg( 'paginas-redir-aqui-nada' ), { type: 'warn', title: ronda.msg( 'core-nome' ) } );
+				return;
+			}
+			ronda.ui.runner( $dlg, $progress, $log, function ( code, data ) {
+				return ronda.errorText( code, data, { articleexists: ronda.msg( 'paginas-a-pagina-ja-existe' ) } );
+			} )( tasks, function ( ok, logger, info ) {
+				ronda.ui.notifyFinish( ok, info, ronda.msg( 'paginas-redir-aqui-feito', tasks.length - info.failed ),
+					ronda.msg( 'core-concluido-com-falhas', info.failed ) );
+				ronda.ui.finishButtons( $dlg, ok, [ {
+					text: ronda.msg( 'paginas-redir-aqui-ver' ),
+					'class': info.failed ? '' : 'ui-priority-primary ui-button-blue',
+					click: function () {
+						window.open( mw.util.getUrl( 'Especial:Páginas afluentes/' + page, { hidelinks: 1, hidetrans: 1 } ), '_blank' );
+					}
+				} ] );
+			} );
+		}, function ( code, data ) {
+			ronda.ui.setBusy( $dlg, false );
+			ronda.fail( code, data );
+		} );
+	}
+
+	return { $element: $el, submit: submit, $focus: $titles };
+}
+
+ronda.redirects = { titles: redirectTitles, plan: redirectsPlan, withoutAccents: withoutAccents };
+
 function openRedirect( ctx ) {
 	var isCat = ctx.ns === 14,
+		// Página que existe e não é redirecionamento: dá para criar redirecionamentos para ela
+		both = ctx.exists && !ctx.isRedirect && !isCat && !ronda.inEditForm(),
+		mode = both ? ronda.ui.radios( [
+			[ 'para', ronda.msg( 'paginas-redir-modo-para' ) ],
+			[ 'aqui', ronda.msg( 'paginas-redir-modo-aqui', plainTitle( ctx.page ) ) ]
+		], mw.storage.get( REDIRECT_MODE_KEY ) === 'aqui' && !ctx.prefill ? 'aqui' : 'para' ) : null,
+		here = both ? redirectsHere( ctx ) : null,
 		$target = prefixSearch( ronda.ui.text( ctx.prefill || '', ronda.msg( 'paginas-pagina-de-destino' ) ), ctx.ns ),
 		$reason = ronda.ui.text( '', isCat ? ronda.msg( 'paginas-motivo-obrigatorio-em-categorias' ) : ronda.msg( 'paginas-motivo-opcional' ) ),
+		$to = $( '<div class="ronda-redir-para"></div>' ).append(
+			ctx.exists ? ronda.ui.message( 'highlight', ronda.msg( 'paginas-todo-o-conteudo-atual-da-pagina' ) ) : null,
+			ronda.ui.row( ronda.msg( 'paginas-redirecionar-para' ), $target ),
+			ronda.ui.row( ronda.msg( 'core-motivo' ), $reason )
+		),
 		$dlg;
 
 	function submit() {
@@ -3425,26 +3597,60 @@ function openRedirect( ctx ) {
 		} );
 	}
 
+	function preview() {
+		var target = $target.val().trim();
+
+		if ( ronda.ui.require( $target, !!target && target !== ctx.page ) ) {
+			ronda.ui.previewEdit( ctx.page, redirectText( ctx.ns, target, $reason.val().trim() ) );
+		}
+	}
+
+	function cancel() {
+		ronda.ui.close( $dlg );
+	}
+
+	/** Botões e campos conforme o modo: transformar esta página ou criar redirecionamentos para ela */
+	function showMode() {
+		var toHere = mode && mode.value() === 'aqui';
+
+		$to.toggle( !toHere );
+		if ( here ) {
+			here.$element.toggle( toHere );
+		}
+		$dlg.dialog( 'option', 'title', toHere ? ronda.msg( 'paginas-redir-aqui-titulo', plainTitle( ctx.page ) ) : '#R — ' + ctx.page );
+		$dlg.dialog( 'option', 'buttons', toHere ? [
+			{ text: ronda.msg( 'paginas-redir-aqui-botao' ), 'class': 'ui-priority-primary ui-button-blue', click: function () {
+				here.submit( $dlg );
+			} },
+			{ text: ronda.msg( 'core-cancelar' ), click: cancel }
+		] : [
+			{ text: ronda.msg( 'paginas-redirecionar' ), 'class': 'ui-priority-primary ui-button-blue', click: submit },
+			{ text: ronda.msg( 'core-previa-botao' ), click: preview },
+			{ text: ronda.msg( 'core-cancelar' ), click: cancel }
+		] );
+		ronda.ui.primaryHint( $dlg );
+		( toHere ? here.$focus : $target ).trigger( 'focus' );
+	}
+
 	$dlg = ronda.ui.dialog( {
 		title: '#R — ' + ctx.page,
 		width: 520,
 		content: $( '<div></div>' ).append(
-			ctx.exists ? ronda.ui.message( 'highlight', ronda.msg( 'paginas-todo-o-conteudo-atual-da-pagina' ) ) : null,
-			ronda.ui.row( ronda.msg( 'paginas-redirecionar-para' ), $target ),
-			ronda.ui.row( ronda.msg( 'core-motivo' ), $reason )
+			mode ? ronda.ui.row( ronda.msg( 'paginas-redir-modo' ), mode.$element ) : null,
+			$to,
+			here ? here.$element : null
 		),
 		buttons: [ { text: ronda.msg( 'paginas-redirecionar' ), 'class': 'ui-priority-primary ui-button-blue', click: submit },
-			{ text: ronda.msg( 'core-previa-botao' ), click: function () {
-				var target = $target.val().trim();
-
-				if ( ronda.ui.require( $target, !!target && target !== ctx.page ) ) {
-					ronda.ui.previewEdit( ctx.page, redirectText( ctx.ns, target, $reason.val().trim() ) );
-				}
-			} },
-			{ text: ronda.msg( 'core-cancelar' ), click: function () {
-				ronda.ui.close( $dlg );
-			} } ]
+			{ text: ronda.msg( 'core-previa-botao' ), click: preview },
+			{ text: ronda.msg( 'core-cancelar' ), click: cancel } ]
 	} );
+	if ( mode ) {
+		mode.onChange( function () {
+			mw.storage.set( REDIRECT_MODE_KEY, mode.value() );
+			showMode();
+		} );
+		showMode();
+	}
 }
 
 /* ---------------- Esboço ---------------- */

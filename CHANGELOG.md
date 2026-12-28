@@ -3,6 +3,13 @@
 O número da versão fica em `ronda.version` (em `src/Ronda-core.js`) e no `package.json`, e aparece na dica do nome "Ronda" na barra.
 Esquema: `MAIOR.MENOR.CORREÇÃO` desde a 1.0, a primeira publicada como gadget (antes, `0.MENOR.CORREÇÃO`). Veja como subir a versão em [docs/desenvolvimento.md](docs/desenvolvimento.md#versões).
 
+## 1.1.0-beta.3 — 27/12/2026
+- **Gadget: versão de teste pelas preferências.** Em **Preferências › Geral**, quem usa o gadget pode marcar **Usar a versão de teste (beta)**: na próxima carga, a partida do gadget (`MediaWiki:Gadget-Ronda.js`) carrega o canal de testes (o mesmo `Ronda-loader.js` do script de usuário) no lugar do núcleo do gadget, sem mexer na common.js. Se o canal de testes não baixar, volta para a versão do gadget. Opção à parte, `userjs-ronda-canal` = `beta`; a dica do nome "Ronda" e o Diagnóstico dizem "versão de teste". Com o script de usuário na common.js, nada muda.
+- **Definição do gadget**: o gadget "Ronda" deixa de depender de `Ronda-core` (agora `dependencies=mediawiki.user`): a partida decide o que carregar. Ao publicar a 1.1.0 no gadget, atualize também `MediaWiki:Gadgets-definition`.
+
+## 1.1.0-beta.2 — 27/12/2026
+- **Redirecionar**: numa página que existe e não é redirecionamento, o diálogo ganha a escolha **O que fazer**: *Transformar esta página num redirecionamento para outra* (o de sempre, que continua sendo o padrão) ou **Criar redirecionamentos para "Página"**. No segundo, cada título digitado (um por linha, até 50) vira `#REDIRECIONAMENTO [[Página]]`, criado com `createonly`: títulos que já existem não são tocados, e o registro diz se já redirecionam para cá ou para outro lugar. Sugere o título sem acentos, quando diferente. O modo usado fica lembrado neste navegador. Pedido de quem cria verbetes e depois faz os redirecionamentos à mão.
+
 ## 1.1.0-beta.1 — 27/12/2026
 - **Manutenção**: nova marcação **Expandir por tradução** (grupo Conteúdo), com os campos idioma (obrigatório), página e uma segunda origem (idioma2, página2). A data entra sozinha (`data={{subst:DATA}}`). Por ser um convite a ampliar, e não um problema, fica fora de {{Múltiplos problemas}}.
 

@@ -10,7 +10,7 @@ Esta página reúne o que fazer quando algo não funciona como esperado e as dú
 == O Ronda está numa versão antiga ==
 Uma versão nova pode demorar alguns minutos para chegar, porque os servidores de cache da Wikimedia guardam cópias dos scripts.
 * '''Diagnóstico''' (no meta-painel e na paleta de comandos) mostra a versão em uso, de onde ela veio (gadget ou script de usuário) e a versão publicada.
-* '''No gadget''', as versões chegam pelo próprio MediaWiki, e o gadget recebe só as versões estáveis: o [[Wikipédia:Scripts/Ronda/Changelog|histórico de versões]] pode ter versões mais novas, que ainda estão no canal de testes. Se a versão publicada no gadget não chegou, recarregue a página sem cache (Ctrl+Shift+R).
+* '''No gadget''', as versões chegam pelo próprio MediaWiki, e o gadget recebe só as versões estáveis: o [[Wikipédia:Scripts/Ronda/Changelog|histórico de versões]] pode ter versões mais novas, que ainda estão no canal de testes. Se a versão publicada no gadget não chegou, recarregue a página sem cache (Ctrl+Shift+R). Com '''Usar a versão de teste (beta)''' marcada nas preferências, o gadget carrega o canal de testes (a dica do nome '''Ronda''' diz "versão de teste"); se ele não baixar, volta sozinho para a versão estável. Algo deu errado numa versão de teste: desmarque a opção e recarregue.
 * '''No canal de testes''', '''Forçar atualização do Ronda''' (no meta-painel e na paleta) baixa de novo todos os arquivos, sem o cache do navegador, e recarrega a página. Depois, avisa se a versão mudou ou se continua a mesma; quando a sua está atrás, o Diagnóstico também oferece a atualização.
 * Se nem assim a versão nova chegar, espere alguns minutos e tente de novo.
 
