@@ -155,7 +155,8 @@ Object.keys( FILES ).forEach( ( f ) => {
  * Os temas continuam nas páginas de usuário (ronda.config.themePath).
  */
 const GADGETS = [
-	{ name: 'Ronda', files: [ 'Ronda.js' ], deps: [ 'ext.gadget.Ronda-core' ] },
+	// A partida escolhe o que carregar (o núcleo do gadget ou o canal de testes): sem depender do núcleo
+	{ name: 'Ronda', files: [ 'Ronda.js' ], deps: [ 'mediawiki.user' ] },
 	{ name: 'Ronda-core', hidden: true, files: [ 'Ronda-mensagens.js', 'Ronda-core.js', 'Ronda.css' ],
 		deps: [ 'jquery.ui', 'mediawiki.api', 'mediawiki.util', 'mediawiki.user', 'mediawiki.storage', 'mediawiki.notification' ] },
 	{ name: 'Ronda-catalogo', hidden: true, files: [ 'Ronda-catalogo.js' ], deps: [ 'ext.gadget.Ronda-core' ] },

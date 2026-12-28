@@ -29,7 +29,7 @@ A barra fica acima do título da página. Os botões mudam conforme a página e 
 |-
 | {{Wikipédia:Scripts/Ronda/Botão|Esboço}} || Marca um artigo como esboço || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-
-| {{Wikipédia:Scripts/Ronda/Botão|Redirecionar}} || Cria um redirecionamento || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
+| {{Wikipédia:Scripts/Ronda/Botão|Redirecionar}} || Transforma a página num redirecionamento, ou cria redirecionamentos para ela || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-
 | {{Wikipédia:Scripts/Ronda/Botão|Fusão}} || Propõe a fusão de páginas || [[Wikipédia:Scripts/Ronda/Páginas#Manutenção e edição|Páginas]]
 |-

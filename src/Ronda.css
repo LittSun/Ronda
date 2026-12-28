@@ -1814,3 +1814,13 @@ html:not( .ronda-tema-original ) .ronda-dialog .ui-tabs .ui-tabs-nav li.ui-tabs-
 #ronda-toolbar .ronda-er-removida-perigo .ronda-er-removida-sinais {
 	color: var( --color-error, #d73333 );
 }
+
+/* #R › Criar redirecionamentos para esta página */
+.ronda-redir-aqui textarea {
+	min-height: 7em;
+}
+
+.ronda-redir-sugestao {
+	margin: -0.25em 0 0.5em;
+	font-size: 0.9em;
+}

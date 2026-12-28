@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '1.1.0-beta.1',
+		version: '1.1.0-beta.3',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -2984,7 +2984,8 @@ function placeToolbar( $bar ) {
 
 /** Nome "Ronda" na barra, com o ícone do Commons (via Especial:Caminho de ficheiro) */
 function brand() {
-	var $brand = $( '<span class="ronda-brand"></span>' ).attr( 'title', ronda.msg( 'core-nome-versao', ronda.version ) );
+	var $brand = $( '<span class="ronda-brand"></span>' ).attr( 'title', ronda.msg( 'core-nome-versao', ronda.version )
+		+ ( window.rondaGadgetBeta ? ' · ' + ronda.msg( 'core-canal-beta-curto' ) : '' ) );
 
 	if ( ronda.config.icon ) {
 		$( '<img alt="" height="18">' )
@@ -3848,6 +3849,7 @@ ronda.PREFS = [
 	[ 'prefetch', ronda.msg( 'core-pre-carregar-paineis' ), 'select', [ [ 'hover', ronda.msg( 'core-pre-carregar-hover' ) ],
 		[ 'always', ronda.msg( 'core-pre-carregar-sempre' ) ], [ 'off', ronda.msg( 'core-pre-carregar-nunca' ) ] ] ],
 	[ 'strips', ronda.msg( 'core-faixas-mostrar' ), 'strips' ],
+	[ 'channel', ronda.msg( 'core-canal-beta' ), 'channel' ],
 	{ section: 'Vigilância' },
 	[ 'watchlist', ronda.msg( 'core-paginas-editadas' ), 'select', [ [ 'preferences', ronda.msg( 'core-seguir-as-minhas-preferencias-do-mediawiki' ) ],
 		[ 'watch', ronda.msg( 'core-sempre-vigiar' ) ], [ 'nochange', ronda.msg( 'core-nao-mudar-a-vigilancia' ) ], [ 'unwatch', ronda.msg( 'core-deixar-de-vigiar' ) ] ] ],
@@ -4080,6 +4082,9 @@ ronda.openPreferences = function () {
 		startSheet = ronda.config.themeSheet || '',
 		startBase = ronda.config.themeBase !== false,
 		stripsBox = null,
+		// Versão de teste pelo gadget: só para quem usa o gadget (ou já está nela por ele)
+		channelStart = mw.user.options.get( ronda.CHANNEL_OPTION ) === 'beta',
+		channelBox = null,
 		initial, $dlg;
 
 	ronda.PREFS.forEach( function ( f ) {
@@ -4099,6 +4104,14 @@ ronda.openPreferences = function () {
 		type = f[ 2 ];
 		cur = getPath( base, path );
 
+		if ( type === 'channel' ) {
+			// Opção à parte (CHANNEL_OPTION), lida pela partida do gadget antes de carregar o Ronda
+			if ( ronda.source === 'gadget' || window.rondaGadgetBeta || channelStart ) {
+				channelBox = ronda.ui.checkbox( label, channelStart );
+				$fs.append( channelBox.$element, $( '<p class="ronda-pref-nota"></p>' ).text( ronda.msg( 'core-canal-beta-nota' ) ) );
+			}
+			return;
+		}
 		if ( type === 'strips' ) {
 			// Faixas de boas-vindas e novidades: opção à parte (STRIPS_OPTION), fora do JSON das preferências
 			stripsBox = ronda.ui.checkbox( label, stripsStart );
@@ -4294,14 +4307,18 @@ ronda.openPreferences = function () {
 	function save() {
 		var prefs = collect(),
 			strips = stripsBox ? stripsBox.isChecked() : stripsStart,
+			channel = channelBox ? channelBox.isChecked() : channelStart,
 			noTheme = { theme: '', themeSheet: '', themeBase: true },
-			onlyTheme = JSON.stringify( $.extend( {}, prefs, noTheme ) ) === JSON.stringify( $.extend( {}, initial, noTheme ) );
+			onlyTheme = channel === channelStart && JSON.stringify( $.extend( {}, prefs, noTheme ) ) === JSON.stringify( $.extend( {}, initial, noTheme ) );
 
 		ronda.ui.setBusy( $dlg, true );
 		// Sem o modo de simulação: preferências são sempre salvas de verdade
 		saveOption( ronda.PREFS_OPTION, JSON.stringify( prefs ) ).then( function () {
 			// Faixas de boas-vindas e novidades: reativar (ou desligar) também pelas preferências
 			return strips === stripsStart ? null : saveOption( ronda.STRIPS_OPTION, strips ? '' : 'off' );
+		} ).then( function () {
+			// Versão de teste: vale na próxima carga da página (recarregada logo abaixo)
+			return channel === channelStart ? null : saveOption( ronda.CHANNEL_OPTION, channel ? 'beta' : null );
 		} ).then( function () {
 			saved = true;
 			// Só o tema mudou: aplica na hora, sem recarregar
@@ -5019,6 +5036,7 @@ function addControls( $bar ) {
 
 ronda.NEWS_OPTION = 'userjs-ronda-novidades';  // última versão cujas novidades foram vistas
 ronda.STRIPS_OPTION = 'userjs-ronda-faixas';   // 'off' = nunca mais abrir faixas sozinho
+ronda.CHANNEL_OPTION = 'userjs-ronda-canal';   // 'beta' = o gadget carrega o canal de testes (Ronda.js)
 ronda.REPORT_PAGE = 'Wikipédia Discussão:Scripts/Ronda';
 ronda.CHANGELOG_PAGE = 'Wikipédia:Scripts/Ronda/Changelog';
 ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
@@ -5029,6 +5047,8 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '1.1.0-beta.3', 'Preferências › Geral: Usar a versão de teste (beta), para receber as novidades pelo próprio gadget antes de todos' ],
+		[ '1.1.0-beta.2', 'Redirecionar: novo modo Criar redirecionamentos para esta página, com vários títulos de uma vez (um por linha); os que já existem ficam como estão' ],
 		[ '1.1.0-beta.1', 'Manutenção: nova marcação Expandir por tradução (idioma e página de origem, até duas origens; data automática)' ],
 		[ '1.0.5', 'Filas: os links das páginas não seguem mais redirecionamentos (redirect=no)' ],
 		[ '1.0.4', 'Avisar: no lugar da opção "Incluir boas-vindas", o aviso Boas-vindas aparece sugerido e já marcado quando a discussão do usuário ainda não existe' ],
@@ -5355,7 +5375,8 @@ function loadState() {
 		failed = L && L.failed ? Object.keys( L.failed ) : [],
 		rows = [];
 
-	rows.push( [ ronda.msg( 'core-diag-carregamento' ), L ? ronda.msg( 'core-diag-pelo-carregador' )
+	rows.push( [ ronda.msg( 'core-diag-carregamento' ), L && window.rondaGadgetBeta ? ronda.msg( 'core-diag-pelo-gadget-beta' )
+		: L ? ronda.msg( 'core-diag-pelo-carregador' )
 		: ronda.source === 'gadget' ? ronda.msg( 'core-diag-pelo-gadget' ) : ronda.msg( 'core-diag-outro-caminho' ), true ] );
 	if ( ronda.gadgetFailed && Object.keys( ronda.gadgetFailed ).length ) {
 		rows.push( [ ronda.msg( 'core-diag-falhas' ), Object.keys( ronda.gadgetFailed ).map( function ( g ) {

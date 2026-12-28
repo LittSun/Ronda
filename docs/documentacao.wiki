@@ -50,7 +50,9 @@ Qualquer usuário registrado pode instalar o Ronda. Cada botão só aparece para
 == Instalação ==
 Ative o gadget em {{Preferências|gadget=Ronda}}.
 
-Para receber as versões novas antes de chegarem ao gadget (canal de testes), use o script de usuário no lugar do gadget: desmarque o gadget e adicione a linha abaixo à sua [[Especial:Minha página/common.js|common.js]] ou ao JavaScript do tema utilizado:
+Para receber as versões novas antes de chegarem ao gadget (canal de testes), marque '''Usar a versão de teste (beta)''' em '''Preferências do Ronda › Geral''' e recarregue a página; desmarque para voltar à versão estável. As versões de teste podem ter erros.
+
+Também dá para usar o canal de testes sem o gadget: desmarque o gadget e adicione a linha abaixo à sua [[Especial:Minha página/common.js|common.js]] ou ao JavaScript do tema utilizado:
 
 <syntaxhighlight lang="javascript" copy>
 importScript('Usuário:Little Sunshine/Scripts/Ronda-loader.js') // Ligação: [[Usuário:Little Sunshine/Scripts/Ronda-loader.js]]
