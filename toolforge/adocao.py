@@ -78,19 +78,16 @@ class Armazem:
 # ---------------------------------------------------------------- foto do dia
 
 def usuarios_do_gadget():
-	"""( contas com o gadget, quando o MediaWiki atualizou o número ) pela réplica; ( None, None ) se falhar"""
+	"""( contas com o gadget, quando o MediaWiki contou ) pela réplica; ( None, None ) se falhar"""
 	try:
 		import dados
 
 		conn = dados._conectar()
 		try:
 			with conn.cursor() as cur:
-				n = dados._consultar( cur, "SELECT qc_value FROM querycache WHERE qc_type = 'GadgetUsage' AND qc_title = %s",
-					( 'Ronda', ) )
-				t = dados._consultar( cur, "SELECT qci_timestamp FROM querycache_info WHERE qci_type = 'GadgetUsage'" )
+				return dados.usuarios_do_gadget( cur )
 		finally:
 			conn.close()
-		return ( int( n[ 0 ][ 0 ] ) if n else 0 ), ( str( t[ 0 ][ 0 ] ) if t else None )
 	except Exception:
 		return None, None
 

@@ -162,3 +162,38 @@ class TesteApp( unittest.TestCase ):
 
 if __name__ == '__main__':
 	unittest.main()
+
+
+class TesteGadgetUsage( unittest.TestCase ):
+	"""O número do gadget vem do querycache da Especial:GadgetUsage, pela preferência gadget-Ronda"""
+
+	class Cursor:
+		def __init__( self, titulos ):
+			self.titulos = titulos
+			self.linhas = []
+
+		def execute( self, sql, args=() ):
+			import fnmatch
+
+			if 'querycache_info' in sql:
+				self.linhas = [ ( b'20261228031500', ) ]
+				return
+			exato, padrao = args
+			self.linhas = [ ( n, ) for t, n in self.titulos
+				if t == exato or fnmatch.fnmatchcase( t, padrao.replace( '%', '*' ) ) ]
+
+		def fetchall( self ):
+			return self.linhas
+
+	def test_formato_atual( self ):
+		cur = self.Cursor( [ ( '{name=gadget-Ronda-core,optin=0,optout=0}', 99 ), ( '{name=gadget-Ronda,optin=7,optout=0}', 7 ),
+			( '{name=gadget-HotCat,optin=500,optout=3}', 500 ) ] )
+		self.assertEqual( dados.usuarios_do_gadget( cur ), ( 7, '20261228031500' ) )
+
+	def test_formato_antigo( self ):
+		cur = self.Cursor( [ ( 'gadget-Ronda', 5 ), ( 'gadget-Ronda-core', 1 ) ] )
+		self.assertEqual( dados.usuarios_do_gadget( cur )[ 0 ], 5 )
+
+	def test_sem_o_gadget_no_cache( self ):
+		cur = self.Cursor( [ ( '{name=gadget-HotCat,optin=500,optout=3}', 500 ) ] )
+		self.assertIsNone( dados.usuarios_do_gadget( cur )[ 0 ], 'ainda não contado: sem número, não zero' )
