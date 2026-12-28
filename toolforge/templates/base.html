@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Estatísticas do Ronda{% endblock %}</title>
+{# Codex: tokens claros, tokens escuros só no modo escuro do sistema, componentes e o estilo da página #}
+<link rel="stylesheet" href="{{ url_for( 'static', filename='codex/theme-wikimedia-ui-root.css' ) }}">
+<link rel="stylesheet" href="{{ url_for( 'static', filename='codex/theme-wikimedia-ui-mode-dark.css' ) }}" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="{{ url_for( 'static', filename='codex/codex.style.css' ) }}">
+<link rel="stylesheet" href="{{ url_for( 'static', filename='estilo.css' ) }}">
+</head>
+<body>
+<main>
+{% block conteudo %}{% endblock %}
+</main>
+</body>
+</html>

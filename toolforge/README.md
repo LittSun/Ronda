@@ -5,6 +5,8 @@ Página com o uso do Ronda na Wikipédia em português: ações por mês e por d
 - `/`: a página
 - `/api/estatisticas.json`: os mesmos dados em JSON
 
+A página usa o [Codex](https://doc.wikimedia.org/codex/), o sistema de design da Wikimedia: tokens de cor, tipografia e espaçamento (com modo escuro pela preferência do sistema) e os componentes de cartão, tabela e mensagem, só em CSS. Como o Codex é GPL-2.0+ e este repositório é MIT, os arquivos não ficam no git: `codex.py` os baixa do npm para `static/codex/`, conferindo a integridade.
+
 As consultas rodam no máximo uma vez por hora: o resultado fica em `~/cache-estatisticas.json`, e um job agendado o renova.
 
 ## Publicar no Toolforge
@@ -24,6 +26,7 @@ As consultas rodam no máximo uma vez por hora: o resultado fica em `~/cache-est
    python3 -m venv ~/www/python/venv
    ~/www/python/venv/bin/pip install -U pip
    ~/www/python/venv/bin/pip install -r ~/www/python/src/requirements.txt
+   ~/www/python/venv/bin/python ~/www/python/src/codex.py
    exit
    ```
 4. Gere o cache e suba o site:
@@ -40,6 +43,7 @@ As credenciais do banco ficam em `~/replica.my.cnf`, criado pelo Toolforge; a bi
 ```sh
 become ronda
 git -C ~/ronda pull
+toolforge webservice python3.11 shell -- ~/www/python/venv/bin/python ~/www/python/src/codex.py
 toolforge webservice python3.11 restart
 ```
 
@@ -50,6 +54,7 @@ Sem acesso ao banco, use os dados simulados:
 ```sh
 cd toolforge
 pip install flask
+python3 codex.py
 RONDA_FALSO=1 flask --app app run
 python3 -m unittest teste_dados
 ```
@@ -63,6 +68,8 @@ python3 -m unittest teste_dados
 | `RONDA_CACHE` | `~/cache-estatisticas.json` | arquivo do cache |
 | `RONDA_VALIDADE` | `3600` | segundos até o cache vencer |
 | `RONDA_FALSO` | | `1` usa dados simulados |
+
+Para trocar a versão do Codex, mude `VERSAO` em `codex.py` e rode de novo.
 
 ## Usuários
 

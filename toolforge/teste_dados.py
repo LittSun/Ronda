@@ -133,6 +133,13 @@ class TesteApp( unittest.TestCase ):
 		self.assertIn( 'Estatísticas do Ronda', html )
 		self.assertIn( 'Discussão de usuário', html )
 		self.assertIn( 'Exemplo 1', html )
+		# Codex: tokens, modo escuro só pela preferência do sistema, componentes
+		self.assertIn( 'codex/theme-wikimedia-ui-root.css', html )
+		self.assertIn( 'theme-wikimedia-ui-mode-dark.css" media="(prefers-color-scheme: dark)"', html )
+		self.assertIn( 'codex/codex.style.css', html )
+		self.assertEqual( html.count( 'class="cdx-table"' ), 3 )
+		self.assertEqual( html.count( 'cdx-card__text__title' ), 6 )
+		self.assertIn( 'Especial:Contribui%C3%A7%C3%B5es/Exemplo_1">Exemplo 1</a>', html )
 
 	def test_json( self ):
 		r = self.cliente.get( '/api/estatisticas.json' )
@@ -150,6 +157,7 @@ class TesteApp( unittest.TestCase ):
 		os.environ[ 'RONDA_FALSO' ] = '1'
 		self.assertEqual( r.status_code, 503 )
 		self.assertIn( 'indisponíveis', r.get_data( as_text=True ) )
+		self.assertIn( 'cdx-message--error', r.get_data( as_text=True ) )
 
 
 if __name__ == '__main__':
