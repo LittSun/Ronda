@@ -49,7 +49,7 @@ var uid = 0,
 	// recusa o pedido em vez de gravar a edição deslogada, como IP ou conta temporária
 	api = new mw.Api( { parameters: { formatversion: 2, assert: 'user' } } ),
 	ronda = window.ronda = {
-		version: '1.1.0-beta.3',
+		version: '1.1.0-beta.4',
 		api: api,
 		// Nome de quem está usando o Ronda (null deslogado). Fixo na sessão: lido uma vez,
 		// aqui; o resto do código usa ronda.me em vez de mw.config.get( 'wgUserName' )
@@ -2995,7 +2995,13 @@ function brand() {
 			} )
 			.appendTo( $brand );
 	}
-	return $brand.append( document.createTextNode( ronda.msg( 'core-nome' ) ) );
+	$brand.append( document.createTextNode( ronda.msg( 'core-nome' ) ) );
+	// Versão de teste: selo "beta" no nome (o meta-painel explica como voltar à estável)
+	if ( ronda.isTestVersion() ) {
+		$brand.append( $( '<span class="ronda-test-badge"></span>' ).text( ronda.msg( 'core-teste-selo' ) )
+			.attr( 'title', ronda.msg( 'core-teste-selo-dica', ronda.version ) ) );
+	}
+	return $brand;
 }
 
 /**
@@ -5037,6 +5043,37 @@ function addControls( $bar ) {
 ronda.NEWS_OPTION = 'userjs-ronda-novidades';  // última versão cujas novidades foram vistas
 ronda.STRIPS_OPTION = 'userjs-ronda-faixas';   // 'off' = nunca mais abrir faixas sozinho
 ronda.CHANNEL_OPTION = 'userjs-ronda-canal';   // 'beta' = o gadget carrega o canal de testes (Ronda.js)
+
+/** Versão de teste (com sufixo de pré-lançamento, ex.: 1.1.0-beta.3)? */
+ronda.isTestVersion = function () {
+	return String( ronda.version ).indexOf( '-' ) !== -1;
+};
+
+/**
+ * Aviso de versão de teste (meta-painel), com o caminho de volta para a estável:
+ * pelo gadget, desmarcar a opção nas preferências do Ronda; pelo script de usuário,
+ * ativar o gadget e tirar o Ronda da common.js. null numa versão fechada.
+ */
+ronda.testVersionNotice = function () {
+	var $text = $( '<span></span>' );
+
+	if ( !ronda.isTestVersion() ) {
+		return null;
+	}
+	if ( window.rondaGadgetBeta ) {
+		$text.append( document.createTextNode( ronda.msg( 'core-teste-aviso-gadget' ) + ' ' ),
+			$( '<a href="#" role="button"></a>' ).text( ronda.msg( 'core-teste-abrir-preferencias' ) ).on( 'click', function ( e ) {
+				e.preventDefault();
+				ronda.openPreferences();
+			} ) );
+	} else {
+		$text.append( document.createTextNode( ronda.msg( 'core-teste-aviso-script' ) + ' ' ),
+			$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Especial:Preferências' ) + '#mw-prefsection-gadgets' ).text( ronda.msg( 'core-teste-ativar-gadget' ) ),
+			document.createTextNode( ' · ' ),
+			$( '<a></a>' ).attr( 'href', mw.util.getUrl( 'Especial:Minha página/common.js', { action: 'edit' } ) ).text( ronda.msg( 'core-teste-editar-common' ) ) );
+	}
+	return ronda.ui.message( 'highlight', $text ).addClass( 'ronda-teste-aviso' );
+};
 ronda.REPORT_PAGE = 'Wikipédia Discussão:Scripts/Ronda';
 ronda.CHANGELOG_PAGE = 'Wikipédia:Scripts/Ronda/Changelog';
 ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
@@ -5047,6 +5084,7 @@ ronda.REPO_URL = 'https://github.com/LittSun/Ronda';
  * versões que a pessoa ainda não viu. Acrescente as da versão nova no início.
  */
 	ronda.news = [
+		[ '1.1.0-beta.4', 'Versão de teste: selo "beta" no nome Ronda e, no meta-painel, como voltar à versão estável' ],
 		[ '1.1.0-beta.3', 'Preferências › Geral: Usar a versão de teste (beta), para receber as novidades pelo próprio gadget antes de todos' ],
 		[ '1.1.0-beta.2', 'Redirecionar: novo modo Criar redirecionamentos para esta página, com vários títulos de uma vez (um por linha); os que já existem ficam como estão' ],
 		[ '1.1.0-beta.1', 'Manutenção: nova marcação Expandir por tradução (idioma e página de origem, até duas origens; data automática)' ],
@@ -5659,7 +5697,8 @@ ronda.openMeta = function () {
 		}
 
 		$version.append( $( '<b></b>' ).text( ronda.version ), document.createTextNode( ' · ' ),
-			$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version ).text( ronda.msg( 'core-meta-novidades-desta-versao' ) ) );
+			$( '<a></a>' ).attr( 'href', mw.util.getUrl( ronda.CHANGELOG_PAGE ) + '#' + ronda.version ).text( ronda.msg( 'core-meta-novidades-desta-versao' ) ),
+			ronda.testVersionNotice() );
 		// Só a série atual (ex.: 0.15.x); as anteriores ficam no changelog
 		( function () {
 			var all = newsGroups(),

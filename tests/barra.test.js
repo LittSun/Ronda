@@ -166,3 +166,18 @@ test( 'Carga dupla: a segunda cópia não registra módulos nem troca o Ronda em
 	assert.strictEqual( a.ronda.modules.length, antes );
 	assert.match( avisos.join(), /carregado duas vezes/ );
 } );
+
+test( 'Barra: selo "beta" no nome só numa versão de teste', () => {
+	const a = criar( { rights: [ 'edit' ], ctx: ARTIGO } );
+
+	a.window.mw.util.$content = a.$( '#mw-content-text' );
+	a.ronda.version = '1.1.0-beta.3';
+	a.ronda.renderToolbar();
+	assert.strictEqual( a.$( '#ronda-toolbar .ronda-brand .ronda-test-badge' ).text(), 'beta' );
+
+	const b = criar( { rights: [ 'edit' ], ctx: ARTIGO } );
+	b.window.mw.util.$content = b.$( '#mw-content-text' );
+	b.ronda.version = '1.1.0';
+	b.ronda.renderToolbar();
+	assert.strictEqual( b.$( '#ronda-toolbar .ronda-test-badge' ).length, 0 );
+} );

@@ -180,3 +180,34 @@ test( 'Versão publicada: do código; sem ele (ou sem a versão no código), do 
 	assert.strictEqual( ( await ler( com( { comment: 'Atualização do Ronda 1.0.0', slots: { main: { content: '// sem versão' } } } ) ) ).version, '1.0.0' );
 	assert.strictEqual( ( await ler( com( { comment: 'publicação manual', slots: { main: { content: '' } } } ) ) ).version, null );
 } );
+
+test( 'Versão de teste: aviso no meta-painel com o caminho de volta para a estável', async () => {
+	// Pelo script de usuário: ativar o gadget e tirar o Ronda da common.js
+	let a = comBarra();
+	a.ronda.version = '1.1.0-beta.3';
+	a.ronda.openMeta();
+	let $aviso = a.$( '#ronda-toolbar .ronda-teste-aviso' );
+
+	assert.strictEqual( $aviso.length, 1 );
+	assert.match( $aviso.text(), /versão de teste, do canal de testes/ );
+	assert.ok( $aviso.find( 'a' ).filter( ( i, el ) => /mw-prefsection-gadgets/.test( el.href ) ).length, 'ligação para os gadgets' );
+	assert.ok( $aviso.find( 'a' ).filter( ( i, el ) => /common\.js/.test( decodeURIComponent( el.href ) ) ).length, 'ligação para a common.js' );
+
+	// Pelo gadget, com "Usar a versão de teste": desmarcar a opção
+	a = comBarra();
+	a.ronda.version = '1.1.0-beta.3';
+	a.window.rondaGadgetBeta = true;
+	let abriu = 0;
+	a.ronda.openPreferences = () => abriu++;
+	a.ronda.openMeta();
+	$aviso = a.$( '#ronda-toolbar .ronda-teste-aviso' );
+	assert.match( $aviso.text(), /desmarque "Usar a versão de teste \(beta\)"/ );
+	$aviso.find( 'a' ).trigger( 'click' );
+	assert.strictEqual( abriu, 1, 'abre as preferências' );
+
+	// Versão fechada: sem aviso
+	a = comBarra();
+	a.ronda.version = '1.1.0';
+	a.ronda.openMeta();
+	assert.strictEqual( a.$( '#ronda-toolbar .ronda-teste-aviso' ).length, 0 );
+} );
